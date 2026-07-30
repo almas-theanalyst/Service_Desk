@@ -1,0 +1,46 @@
+<ams-page-header title="Physical verification" />
+
+<section class="progress">
+  @if (cycle(); as activeCycle) {
+    <div class="progress__head">
+      <span class="progress__name ams-display">{{ activeCycle.cycleName }}</span>
+      <ams-status-chip [status]="activeCycle.isActive ? 'Active' : 'Closed'" [dot]="true" />
+      <span class="progress__count ams-mono">{{ progressLabel() }}</span>
+    </div>
+    <dx-progress-bar
+      class="progress__bar"
+      [min]="0"
+      [max]="100"
+      [value]="progressPercent()"
+      [showStatus]="false"
+    />
+  } @else {
+    <span class="progress__loading">Loading the current cycle…</span>
+  }
+</section>
+
+<ams-entity-grid
+  [data]="rows()"
+  [columns]="columns"
+  [actions]="condition"
+  [actionsWidth]="340"
+  height="calc(100vh - 22rem)"
+  noDataText="Nothing to verify in this cycle."
+/>
+
+<ng-template #condition let-cell>
+  @if (cell.data.condition) {
+    <div class="verified">
+      <ams-status-chip [status]="cell.data.condition" [dot]="true" />
+      <span class="verified__meta">GPS + photo &middot; by {{ cell.data.verifiedBy }}</span>
+    </div>
+  } @else if (canRecord()) {
+    <div class="condition-actions">
+      @for (option of conditions; track option) {
+        <dx-button [text]="option" stylingMode="outlined" (onClick)="record(cell.data, option)" />
+      }
+    </div>
+  } @else {
+    <span class="verified__meta">Not yet verified</span>
+  }
+</ng-template>

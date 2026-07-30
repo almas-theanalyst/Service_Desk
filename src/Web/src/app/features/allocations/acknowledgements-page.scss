@@ -1,0 +1,33 @@
+.register {
+  margin-bottom: 1.5rem;
+}
+
+.section-title {
+  margin: 0 0 0.625rem;
+  font-size: 0.875rem;
+}
+
+.sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16.25rem, 1fr));
+  gap: 0.75rem;
+}
+
+.site {
+  background: var(--ams-surface);
+  border: 0.0625rem solid var(--ams-line);
+  border-radius: var(--ams-radius);
+  padding: 0.9375rem 1.0625rem;
+}
+
+.site__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ams-ink);
+}
+
+.site__meta {
+  font-size: 0.71875rem;
+  color: var(--ams-muted);
+  margin: 0.125rem 0 0.625rem;
+}
