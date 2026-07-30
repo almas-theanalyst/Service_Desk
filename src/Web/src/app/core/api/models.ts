@@ -297,30 +297,58 @@ export interface CreateTransferRequest {
 
 export type VerificationCondition = 'Good' | 'Repair' | 'Scrap' | 'Missing';
 
-/** pending: `GET /api/pv/cycles/current`. */
+/** `GET /api/verification/cycle` — the active cycle and its progress. */
 export interface VerificationCycle {
-  readonly id: number;
+  readonly cycleId: number;
   readonly cycleName: string;
-  readonly isActive: boolean;
   readonly verifiedCount: number;
   readonly totalCount: number;
 }
 
-/** pending: `GET /api/pv/cycles/{id}/assets`. */
+/**
+ * `GET /api/verification/assets`.
+ *
+ * `qrCodeValue` is carried so a scan resolves the way the Verification module
+ * judges it. The mobile app caches this roster and matches on the device — which
+ * is what lets it work in the stock rooms where verification actually happens
+ * and coverage does not.
+ */
 export interface VerificationRow {
   readonly assetId: number;
   readonly assetNumber: string;
   readonly assetName: string;
   readonly holderName: string | null;
   readonly locationName: string | null;
+  readonly isVerified: boolean;
   readonly condition: VerificationCondition | null;
-  readonly verifiedBy: string | null;
+  readonly verifiedOnUtc: string | null;
+  readonly qrCodeValue: string | null;
 }
 
+/**
+ * `POST /api/verification`.
+ *
+ * The evidence fields are optional here and mandatory in spirit: the mobile
+ * capture flow fills GPS, photo and the scanned QR value, and this desktop
+ * fallback sends condition alone. Modelling them as nullable rather than
+ * omitting them keeps one request type for both callers, so the desktop screen
+ * cannot quietly diverge from what the app sends.
+ */
 export interface RecordVerificationRequest {
   readonly assetId: number;
   readonly cycleId: number;
   readonly condition: VerificationCondition;
+  readonly scannedQrValue: string | null;
+  readonly gpsLatitude: number | null;
+  readonly gpsLongitude: number | null;
+  readonly photoPath: string | null;
+  readonly serialVerified: boolean;
+  readonly remarks: string | null;
+}
+
+/** `POST /api/verification/photo` — multipart, returns where the image landed. */
+export interface PhotoUploadResponse {
+  readonly photoPath: string;
 }
 
 /* ----------------------------------------------------------------- contracts */

@@ -4,7 +4,10 @@
   @if (cycle(); as activeCycle) {
     <div class="progress__head">
       <span class="progress__name ams-display">{{ activeCycle.cycleName }}</span>
-      <ams-status-chip [status]="activeCycle.isActive ? 'Active' : 'Closed'" [dot]="true" />
+      <!-- The endpoint returns the ACTIVE cycle or nothing at all, so a cycle in
+           hand is an active one; a closed/active toggle here would be a state the
+           screen can never actually show. -->
+      <ams-status-chip status="Active" [dot]="true" />
       <span class="progress__count ams-mono">{{ progressLabel() }}</span>
     </div>
     <dx-progress-bar

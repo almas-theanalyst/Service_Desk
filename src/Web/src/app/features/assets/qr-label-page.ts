@@ -77,7 +77,10 @@ import { QrCode } from '../../shared/ui/qr-code';
   styles: `
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(14.375rem, 1fr));
+      /* Wide enough for the QR block plus two whole button labels: at the
+         design's 230px the labels ellipsed to "Sc…" and "Re…", which is a
+         button that no longer says what it does. */
+      grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
       gap: 0.75rem;
     }
 
@@ -126,6 +129,7 @@ import { QrCode } from '../../shared/ui/qr-code';
     .card__actions {
       display: flex;
       gap: 0.3125rem;
+      flex-wrap: wrap;
     }
 
     /* Label-sheet layout: buttons and page chrome drop out, cards stop

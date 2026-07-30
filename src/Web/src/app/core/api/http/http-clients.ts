@@ -53,6 +53,7 @@ import type {
   NavBadges,
   NotificationItem,
   PendingApproval,
+  PhotoUploadResponse,
   RecordVerificationRequest,
   RecoveryCodesResponse,
   ReportSeries,
@@ -297,15 +298,32 @@ export class HttpVerificationApi extends VerificationApi {
   private readonly http = inject(HttpClient);
 
   override currentCycle(): Observable<VerificationCycle> {
-    return this.http.get<VerificationCycle>('/api/pv/cycles/current');
+    return this.http.get<VerificationCycle>('/api/verification/cycle');
   }
 
   override rows(cycleId: number): Observable<readonly VerificationRow[]> {
-    return this.http.get<readonly VerificationRow[]>(`/api/pv/cycles/${cycleId}/assets`);
+    const params = new HttpParams().set('cycleId', cycleId);
+    return this.http.get<readonly VerificationRow[]>('/api/verification/assets', { params });
   }
 
   override record(request: RecordVerificationRequest): Observable<void> {
-    return this.http.post<void>('/api/pv/verify', request);
+    return this.http.post<void>('/api/verification', request);
+  }
+
+  override uploadPhoto(
+    cycleId: number,
+    assetId: number,
+    photo: File,
+  ): Observable<PhotoUploadResponse> {
+    const body = new FormData();
+    body.append('file', photo, photo.name);
+
+    // Multipart, so no Content-Type header is set by hand: the browser has to
+    // append the boundary itself, and a hand-written header omits it and makes
+    // the server reject a body that is otherwise correct.
+    const params = new HttpParams().set('cycleId', cycleId).set('assetId', assetId);
+
+    return this.http.post<PhotoUploadResponse>('/api/verification/photo', body, { params });
   }
 }
 

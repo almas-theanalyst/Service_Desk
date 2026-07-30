@@ -32,6 +32,7 @@ import type {
   NavBadges,
   NotificationItem,
   PendingApproval,
+  PhotoUploadResponse,
   RecordVerificationRequest,
   RecoveryCodesResponse,
   ReportSeries,
@@ -129,6 +130,17 @@ export abstract class VerificationApi {
   abstract currentCycle(): Observable<VerificationCycle>;
   abstract rows(cycleId: number): Observable<readonly VerificationRow[]>;
   abstract record(request: RecordVerificationRequest): Observable<void>;
+  /**
+   * Uploads the photograph and returns where it landed, to be stored against the
+   * capture. Separate from `record` because the image is the largest part of a
+   * capture and the mobile app queues the two independently — a verification
+   * taken in a basement with no signal must not be blocked on the photo.
+   */
+  abstract uploadPhoto(
+    cycleId: number,
+    assetId: number,
+    photo: File,
+  ): Observable<PhotoUploadResponse>;
 }
 
 export abstract class ContractsApi {

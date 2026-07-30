@@ -71,7 +71,7 @@ export class PvCyclePage {
   protected readonly cycle = computed(() => this.cycleResource.value() ?? null);
 
   private readonly rowsResource = rxResource({
-    params: () => ({ id: this.cycle()?.id ?? null, version: this.refresh.version() }),
+    params: () => ({ id: this.cycle()?.cycleId ?? null, version: this.refresh.version() }),
     stream: ({ params }) => (params.id === null ? of([]) : this.verification.rows(params.id)),
   });
 
@@ -95,13 +95,28 @@ export class PvCyclePage {
   });
 
   protected record(row: VerificationRow, condition: VerificationCondition): void {
-    const cycleId = this.cycle()?.id;
+    const cycleId = this.cycle()?.cycleId;
 
     if (cycleId === undefined) {
       return;
     }
 
-    this.verification.record({ assetId: row.assetId, cycleId, condition }).subscribe({
+    this.verification
+      .record({
+        assetId: row.assetId,
+        cycleId,
+        condition,
+        // The evidence fields the mobile capture fills. This screen is the
+        // desktop fallback and takes none of them, and says so rather than
+        // sending a zero GPS fix that would read as a real location.
+        scannedQrValue: null,
+        gpsLatitude: null,
+        gpsLongitude: null,
+        photoPath: null,
+        serialVerified: false,
+        remarks: null,
+      })
+      .subscribe({
       next: () => {
         this.toast.success(`${row.assetNumber} recorded as ${condition}`);
         this.refresh.bump();

@@ -54,6 +54,7 @@ import type {
   NavBadges,
   NotificationItem,
   PendingApproval,
+  PhotoUploadResponse,
   RecordVerificationRequest,
   RecoveryCodesResponse,
   ReportSeries,
@@ -1016,9 +1017,8 @@ export class MockVerificationApi extends VerificationApi {
       const scope = this.inScope();
 
       return {
-        id: cycle.id,
+        cycleId: cycle.id,
         cycleName: cycle.cycleName,
-        isActive: cycle.isActive,
         verifiedCount: scope.filter((asset) =>
           this.store.verifications().some((row) => row.assetId === asset.id),
         ).length,
@@ -1038,11 +1038,29 @@ export class MockVerificationApi extends VerificationApi {
           assetName: asset.assetName,
           holderName: this.store.employeeName(asset.holderEmployeeId),
           locationName: this.store.locationName(asset.locationId),
+          isVerified: verification !== undefined,
           condition: verification?.condition ?? null,
-          verifiedBy: verification?.verifiedBy ?? null,
+          verifiedOnUtc: verification ? new Date().toISOString() : null,
+          qrCodeValue: asset.assetNumber,
         };
       }),
     );
+  }
+
+  /**
+   * Accepts the file and hands back a plausible path. Nothing is stored: the
+   * mock's job is to let the capture flow be exercised end to end, and a fake
+   * that pretended to persist an image would be the one part of it a reviewer
+   * could not tell was fake.
+   */
+  override uploadPhoto(
+    cycleId: number,
+    assetId: number,
+    photo: File,
+  ): Observable<PhotoUploadResponse> {
+    return respond(() => ({
+      photoPath: `verification/${cycleId}/${assetId}/${photo.name}`,
+    }));
   }
 
   override record(request: RecordVerificationRequest): Observable<void> {
