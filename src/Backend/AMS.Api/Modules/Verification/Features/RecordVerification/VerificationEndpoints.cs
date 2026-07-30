@@ -20,6 +20,14 @@ public sealed record CycleProgress(
     int TotalCount);
 
 /// <summary>One asset in the cycle, verified or not.</summary>
+/// <remarks>
+/// <see cref="QrCodeValue"/> is carried so the mobile app resolves a scan the way
+/// this module judges it. The app caches this roster and matches scans on the
+/// device — that is what lets it work in the stock rooms and plant rooms where
+/// verification happens and coverage does not. Without the registered QR value it
+/// could only match on the asset number, so every GUID tag would miss locally and
+/// send the auditor to the manual picker for a correctly-labelled asset.
+/// </remarks>
 public sealed record VerificationRow(
     int AssetId,
     string AssetNumber,
@@ -28,7 +36,8 @@ public sealed record VerificationRow(
     string? LocationName,
     bool IsVerified,
     string? Condition,
-    DateTime? VerifiedOnUtc);
+    DateTime? VerifiedOnUtc,
+    string? QrCodeValue);
 
 /// <summary>A capture from the mobile app or the desktop fallback.</summary>
 public sealed record RecordVerificationRequest(
@@ -164,7 +173,8 @@ internal static class VerificationEndpoints
                     entry.descriptor.CurrentLocationId is { } branchId ? branchNames.GetValueOrDefault(branchId) : null,
                     verifications.ContainsKey(entry.assetId),
                     verifications.GetValueOrDefault(entry.assetId)?.WorkingCondition.ToString(),
-                    verifications.GetValueOrDefault(entry.assetId)?.VerifiedOnUtc))
+                    verifications.GetValueOrDefault(entry.assetId)?.VerifiedOnUtc,
+                    entry.descriptor.QrCodeValue))
         ];
 
         return TypedResults.Ok<IReadOnlyCollection<VerificationRow>>(rows);

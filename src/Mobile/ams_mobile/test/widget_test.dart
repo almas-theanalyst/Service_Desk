@@ -10,26 +10,59 @@ import 'package:flutter_test/flutter_test.dart';
 /// `DECIMAL(9,6)` column.
 void main() {
   group('VerificationAsset.matchesScan', () {
-    const VerificationAsset asset = VerificationAsset(
+    // The common case: a tag has been issued and it is a GUID, nothing like the
+    // asset number. Matching on the number would flag this asset as mismatched
+    // on every correct scan.
+    const VerificationAsset tagged = VerificationAsset(
       assetId: 7,
       assetNumber: 'AMS-000123',
       assetName: 'ThinkPad T14',
+      qrCodeValue: '8f14e45f-ceea-467a-9575-27b0f1a1c3d2',
     );
 
-    test('matches its own tag', () {
-      expect(asset.matchesScan('AMS-000123'), isTrue);
+    // No tag issued yet, so the asset number is the best available expectation —
+    // the same fallback the server applies.
+    const VerificationAsset untagged = VerificationAsset(
+      assetId: 8,
+      assetNumber: 'AMS-000124',
+      assetName: 'Dock',
+    );
+
+    test('matches the registered QR value, not the asset number', () {
+      expect(tagged.matchesScan('8f14e45f-ceea-467a-9575-27b0f1a1c3d2'), isTrue);
+      expect(tagged.matchesScan('AMS-000123'), isFalse);
+    });
+
+    test('expects the QR value when one has been issued', () {
+      expect(tagged.expectedScanValue, '8f14e45f-ceea-467a-9575-27b0f1a1c3d2');
+    });
+
+    test('falls back to the asset number when no tag has been issued', () {
+      expect(untagged.expectedScanValue, 'AMS-000124');
+      expect(untagged.matchesScan('AMS-000124'), isTrue);
+    });
+
+    test('treats a blank QR value as no tag at all', () {
+      const VerificationAsset blank = VerificationAsset(
+        assetId: 9,
+        assetNumber: 'AMS-000125',
+        assetName: 'Monitor',
+        qrCodeValue: '   ',
+      );
+
+      expect(blank.expectedScanValue, 'AMS-000125');
     });
 
     test('ignores surrounding whitespace from the scanner', () {
-      expect(asset.matchesScan('  AMS-000123 '), isTrue);
+      expect(untagged.matchesScan('  AMS-000124 '), isTrue);
     });
 
     test('ignores case, which label printers and scanners disagree about', () {
-      expect(asset.matchesScan('ams-000123'), isTrue);
+      expect(tagged.matchesScan('8F14E45F-CEEA-467A-9575-27B0F1A1C3D2'), isTrue);
     });
 
     test('does not match a different tag', () {
-      expect(asset.matchesScan('AMS-999999'), isFalse);
+      expect(tagged.matchesScan('AMS-999999'), isFalse);
     });
   });
 
@@ -41,14 +74,15 @@ void main() {
       );
     });
 
-    test('ordinals match the API enum, which binds by number not by name', () {
-      // Modules/Verification/Domain: Good = 0, Repair = 1, Scrap = 2, Missing = 3.
-      // Reordering this enum would silently record every asset under the wrong
-      // condition, which is the point of pinning it here.
-      expect(WorkingCondition.good.ordinal, 0);
-      expect(WorkingCondition.repair.ordinal, 1);
-      expect(WorkingCondition.scrap.ordinal, 2);
-      expect(WorkingCondition.missing.ordinal, 3);
+    test('names match the API enum, which binds by name via the converter', () {
+      // The API registers a JsonStringEnumConverter, so the wire form is the
+      // member name — and the same spelling is what CK_PV_Condition allows in
+      // the column. This assertion caught the change from ordinals to names and
+      // is what would catch a rename in either direction.
+      expect(WorkingCondition.good.wireValue, 'Good');
+      expect(WorkingCondition.repair.wireValue, 'Repair');
+      expect(WorkingCondition.scrap.wireValue, 'Scrap');
+      expect(WorkingCondition.missing.wireValue, 'Missing');
     });
 
     test('parses stored values case-insensitively', () {
@@ -74,8 +108,8 @@ void main() {
           assetId: 7,
           assetNumber: 'AMS-000123',
           assetName: 'ThinkPad T14',
-          scannedQrValue: 'AMS-000123',
-          expectedQrValue: 'AMS-000123',
+          scannedQrValue: '8f14e45f-ceea-467a-9575-27b0f1a1c3d2',
+          expectedQrValue: '8f14e45f-ceea-467a-9575-27b0f1a1c3d2',
           gpsLatitude: latitude,
           gpsLongitude: longitude,
           workingCondition: WorkingCondition.repair,
@@ -83,8 +117,8 @@ void main() {
           capturedOnUtc: DateTime.utc(2026, 7, 30, 9, 15),
         );
 
-    test('sends the condition as the ordinal the API binds to', () {
-      expect(build().toJson()['condition'], 1);
+    test('sends the condition as the name the API binds to', () {
+      expect(build().toJson()['condition'], 'Repair');
     });
 
     test('sends coordinates at their captured precision, untouched', () {
@@ -105,7 +139,10 @@ void main() {
     });
 
     test('sends the raw scan so the server can flag a mismatch', () {
-      expect(build().toJson()['scannedQrValue'], 'AMS-000123');
+      expect(
+        build().toJson()['scannedQrValue'],
+        '8f14e45f-ceea-467a-9575-27b0f1a1c3d2',
+      );
     });
 
     test('round-trips through the SQLite row shape', () {
@@ -129,14 +166,67 @@ void main() {
         assetId: 7,
         assetNumber: 'AMS-000123',
         assetName: 'ThinkPad T14',
-        scannedQrValue: 'AMS-999999',
-        expectedQrValue: 'AMS-000123',
+        scannedQrValue: 'a11ce55f-0000-4000-8000-000000000000',
+        expectedQrValue: '8f14e45f-ceea-467a-9575-27b0f1a1c3d2',
         workingCondition: WorkingCondition.good,
         serialVerified: false,
         capturedOnUtc: DateTime.utc(2026, 7, 30),
       );
 
       expect(mismatched.hasQrMismatch, isTrue);
+    });
+
+    test('does not flag a GUID tag that matches the registered QR value', () {
+      // The regression the server-side fix was about: expectedQrValue is the
+      // registered QR value, not the asset number, so a correct GUID scan is
+      // clean rather than a mismatch on every single asset.
+      expect(build().hasQrMismatch, isFalse);
+    });
+  });
+
+  group('VerificationAsset serialization', () {
+    test('round-trips the QR value through the cached roster row', () {
+      const VerificationAsset asset = VerificationAsset(
+        assetId: 7,
+        assetNumber: 'AMS-000123',
+        assetName: 'ThinkPad T14',
+        qrCodeValue: '8f14e45f-ceea-467a-9575-27b0f1a1c3d2',
+        locationName: 'Chennai',
+      );
+
+      final VerificationAsset restored = VerificationAsset.fromRow(
+        asset.toRow(3),
+      );
+
+      expect(restored.qrCodeValue, '8f14e45f-ceea-467a-9575-27b0f1a1c3d2');
+      expect(restored.expectedScanValue, asset.expectedScanValue);
+    });
+
+    test('reads the QR value from the VerificationRow response', () {
+      final VerificationAsset asset = VerificationAsset.fromJson(
+        <String, dynamic>{
+          'assetId': 7,
+          'assetNumber': 'AMS-000123',
+          'assetName': 'ThinkPad T14',
+          'qrCodeValue': '8f14e45f-ceea-467a-9575-27b0f1a1c3d2',
+          'isVerified': false,
+        },
+      );
+
+      expect(asset.matchesScan('8f14e45f-ceea-467a-9575-27b0f1a1c3d2'), isTrue);
+    });
+
+    test('tolerates a response with no QR value and falls back safely', () {
+      final VerificationAsset asset = VerificationAsset.fromJson(
+        <String, dynamic>{
+          'assetId': 8,
+          'assetNumber': 'AMS-000124',
+          'assetName': 'Dock',
+        },
+      );
+
+      expect(asset.qrCodeValue, isNull);
+      expect(asset.matchesScan('AMS-000124'), isTrue);
     });
   });
 

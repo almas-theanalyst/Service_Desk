@@ -19,15 +19,22 @@ Specifications: `docs/AssetManagement_Modules.md` Module 14, `docs/ARCHITECTURE.
 4. **Save** — written to SQLite first, then sent. The queue drains itself when
    connectivity returns.
 
-## Four decisions worth knowing
+## Five decisions worth knowing
 
 **The raw scan is sent, not just the asset it resolved to.** `ScannedQrValue` travels
-verbatim, and the server compares it against `Assets.AssetNumber` and sets `HasQrMismatch`
-itself. A mismatch is a finding — a duplicated sticker, a label moved between machines, a
-re-tag that never reached the register — and the app surfaces it at capture time so the
-auditor knows while they are still standing there. The capture is **not** blocked: when a
-scan matches nothing in the cycle at all, the app offers the roster to pick from and sends
-the scan anyway. Refusing would throw away the observation along with the problem.
+verbatim and the server sets `HasQrMismatch` itself. A mismatch is a finding — a
+duplicated sticker, a label moved between machines, a re-tag that never reached the
+register — and the app surfaces it at capture time so the auditor knows while they are
+still standing there. The capture is **not** blocked: when a scan matches nothing in the
+cycle at all, the app offers the roster to pick from and sends the scan anyway. Refusing
+would throw away the observation along with the problem.
+
+**Scans resolve against `QrCodeValue`, then `AssetNumber`.** They are separate columns and
+the QR value is frequently a GUID, so matching on the asset number alone would flag every
+correctly-labelled asset as mismatched — turning the one signal physical verification
+exists to produce into noise. The fallback to the asset number applies only where no tag
+has been issued. This is deliberately the same rule the server applies, so the device and
+the server reach the same judgement rather than diverging.
 
 **Scans resolve offline.** The cycle roster from `GET /api/verification/assets` is cached
 in SQLite and matched locally. Asking the server to identify every scan would put the one
@@ -100,11 +107,19 @@ accept plain HTTP for a token and site photographs.
 All five exist. Two details of the record payload are dictated by how the API
 deserializes rather than by taste, and both are pinned by tests:
 
-- `condition` is sent as the **ordinal** (`Good = 0 … Missing = 3`). `WorkingCondition` is
-  a plain C# enum and no string-enum converter is registered, so a string is rejected
-  outright while the number always binds.
+- `condition` is sent as the **name** (`"Good"`, `"Repair"`, `"Scrap"`, `"Missing"`). The
+  API registers a `JsonStringEnumConverter`, and the same spelling is what the column
+  holds, so a condition has one representation rather than two. Inserting a member into
+  the server's enum would shift every ordinal after it and nothing would fail — the app
+  would keep sending the same number and the server would keep accepting it, now meaning
+  something else. A name either matches or is rejected.
 - `gpsLatitude` / `gpsLongitude` are sent as **strings**, which bind to `decimal?` via
   `AllowReadingFromString`.
+
+`GET /api/verification/assets` returns `qrCodeValue` on each row so the device can resolve
+a scan the way the server judges it. The app tolerates the field being absent and falls
+back to the asset number, but the fallback is a degradation: a GUID tag would then miss
+locally and send the auditor to the manual picker for a correctly-labelled asset.
 
 ### Known gap
 

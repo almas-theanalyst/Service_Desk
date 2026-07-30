@@ -22,17 +22,18 @@ enum WorkingCondition {
 
   const WorkingCondition(this.wireValue, this.label, this.icon, this.color);
 
-  /// Exact string the server stores. Must match the check constraint.
-  final String wireValue;
-
-  /// The value the API binds to, and the reason declaration order is fixed here.
+  /// The exact string the server stores, and the value that crosses the wire.
   ///
-  /// `Modules/Verification/Domain` declares `WorkingCondition` as
-  /// `Good = 0, Repair = 1, Scrap = 2, Missing = 3`, and the API registers no
-  /// string-enum converter — so the wire form is the ordinal. Reordering the
-  /// members of this enum would silently record every asset under the wrong
-  /// condition, which is why the order is asserted in the tests.
-  int get ordinal => index;
+  /// The API registers a `JsonStringEnumConverter`, so `WorkingCondition` binds
+  /// by **name**. That is also what the column holds — the enum is persisted
+  /// through `HasConversion<string>()` and constrained by `CK_PV_Condition` — so
+  /// one spelling now serves the wire, the database and the screen.
+  ///
+  /// Names rather than ordinals matter here beyond tidiness. Inserting a member
+  /// into the server's enum shifts every ordinal after it and nothing fails: the
+  /// app keeps sending the same number, the server keeps accepting it, and it
+  /// quietly means a different condition. A name either matches or is rejected.
+  final String wireValue;
 
   /// What the auditor reads on the button.
   final String label;

@@ -12,6 +12,7 @@ class VerificationAsset {
     required this.assetId,
     required this.assetNumber,
     required this.assetName,
+    this.qrCodeValue,
     this.holderName,
     this.locationName,
     this.isVerified = false,
@@ -25,6 +26,7 @@ class VerificationAsset {
         assetId: (json['assetId'] as num?)?.toInt() ?? 0,
         assetNumber: json['assetNumber'] as String? ?? '',
         assetName: json['assetName'] as String? ?? '',
+        qrCodeValue: json['qrCodeValue'] as String?,
         holderName: json['holderName'] as String?,
         locationName: json['locationName'] as String?,
         isVerified: json['isVerified'] as bool? ?? false,
@@ -40,6 +42,7 @@ class VerificationAsset {
         assetId: row['AssetId'] as int? ?? 0,
         assetNumber: row['AssetNumber'] as String? ?? '',
         assetName: row['AssetName'] as String? ?? '',
+        qrCodeValue: row['QrCodeValue'] as String?,
         holderName: row['HolderName'] as String?,
         locationName: row['LocationName'] as String?,
         isVerified: (row['IsVerified'] as int? ?? 0) == 1,
@@ -52,13 +55,17 @@ class VerificationAsset {
   /// `Assets.Id`.
   final int assetId;
 
-  /// `Assets.AssetNumber` — the one canonical number, and what the printed tag
-  /// is expected to encode. The server compares the raw scan against exactly
-  /// this when it decides whether to flag a mismatch.
+  /// `Assets.AssetNumber` — the one canonical number.
   final String assetNumber;
 
   /// `Assets.AssetName`.
   final String assetName;
+
+  /// `Assets.QRCodeValue` — what the printed label actually encodes.
+  ///
+  /// A separate column from [assetNumber] and frequently a GUID, which is the
+  /// whole reason it is carried. Null where no tag has been issued.
+  final String? qrCodeValue;
 
   /// Current holder, so the auditor can ask the right person.
   final String? holderName;
@@ -75,9 +82,21 @@ class VerificationAsset {
   /// When the existing verification was recorded.
   final DateTime? verifiedOnUtc;
 
+  /// The value a scan of this asset's own label is expected to produce.
+  ///
+  /// The registered QR value, falling back to the asset number only where no tag
+  /// has been issued — deliberately the same rule the server applies when it sets
+  /// `HasQrMismatch`. Matching on the asset number alone would flag every
+  /// correctly-labelled asset carrying a GUID tag, turning the one signal
+  /// physical verification exists to produce into noise.
+  String get expectedScanValue {
+    final String qr = qrCodeValue?.trim() ?? '';
+    return qr.isEmpty ? assetNumber : qr;
+  }
+
   /// True when [scanned] is this asset's own tag.
   bool matchesScan(String scanned) =>
-      assetNumber.trim().toLowerCase() == scanned.trim().toLowerCase();
+      expectedScanValue.trim().toLowerCase() == scanned.trim().toLowerCase();
 
   /// True when [text] appears in the number or the name — the picker's filter.
   bool matchesSearch(String text) {
@@ -94,6 +113,7 @@ class VerificationAsset {
     'AssetId': assetId,
     'AssetNumber': assetNumber,
     'AssetName': assetName,
+    'QrCodeValue': qrCodeValue,
     'HolderName': holderName,
     'LocationName': locationName,
     'IsVerified': isVerified ? 1 : 0,

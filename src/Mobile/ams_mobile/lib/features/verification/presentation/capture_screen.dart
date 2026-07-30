@@ -189,7 +189,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
               const SizedBox(height: 12),
               _QrMismatchNotice(
                 scanned: widget.scannedValue,
-                expected: widget.asset.assetNumber,
+                expected: widget.asset.expectedScanValue,
               ),
             ],
             if (widget.asset.isVerified) ...<Widget>[
@@ -333,7 +333,9 @@ class _AssetCard extends StatelessWidget {
 /// refusing the capture would throw away the observation along with the problem.
 /// The server reaches the same conclusion independently from the raw scan and
 /// sets `HasQrMismatch`; this notice exists so the auditor knows it at the time
-/// rather than reading about it in a report weeks later.
+/// rather than reading about it in a report weeks later. "On record" is therefore
+/// the asset's registered QR value — the same thing the server compares against —
+/// and not its asset number, which is a different column and usually differs.
 class _QrMismatchNotice extends StatelessWidget {
   const _QrMismatchNotice({required this.scanned, required this.expected});
 

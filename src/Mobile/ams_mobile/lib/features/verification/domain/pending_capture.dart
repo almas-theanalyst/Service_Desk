@@ -180,11 +180,9 @@ class PendingCapture {
   ///
   /// Two details are dictated by how the server deserializes, not by taste:
   ///
-  /// `condition` goes as its **ordinal**. `WorkingCondition` is a plain C# enum
-  /// and the API configures no string-enum converter, so under
-  /// `JsonSerializerDefaults.Web` a string is rejected outright while the number
-  /// always binds. [WorkingCondition.wireValue] stays the human-readable form
-  /// used on screen and in the local database.
+  /// `condition` goes as its **name**. The API registers a
+  /// `JsonStringEnumConverter`, and the same spelling is what the column holds,
+  /// so there is one representation of a condition rather than two.
   ///
   /// Coordinates go as **strings**, still at their captured six decimal places.
   /// The web defaults include `AllowReadingFromString`, so a quoted decimal binds
@@ -194,7 +192,7 @@ class PendingCapture {
   Map<String, dynamic> toJson() => <String, dynamic>{
     'assetId': assetId,
     'cycleId': cycleId,
-    'condition': workingCondition.ordinal,
+    'condition': workingCondition.wireValue,
     'scannedQrValue': scannedQrValue,
     'gpsLatitude': gpsLatitude,
     'gpsLongitude': gpsLongitude,

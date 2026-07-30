@@ -207,7 +207,7 @@ class VerificationController extends ChangeNotifier {
       );
     }
 
-    final VerificationAsset? match = await _roster.findByNumber(
+    final VerificationAsset? match = await _roster.findByScan(
       cycle.cycleId,
       scanned,
     );
@@ -251,7 +251,7 @@ class VerificationController extends ChangeNotifier {
         assetNumber: asset.assetNumber,
         assetName: asset.assetName,
         scannedQrValue: scannedValue,
-        expectedQrValue: asset.assetNumber,
+        expectedQrValue: asset.expectedScanValue,
         gpsLatitude: latitude,
         gpsLongitude: longitude,
         photoPath: photoPath,

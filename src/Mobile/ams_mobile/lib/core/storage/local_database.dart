@@ -94,6 +94,7 @@ CREATE TABLE $cycleAssetTable (
   AssetId       INTEGER NOT NULL,
   AssetNumber   TEXT    NOT NULL,
   AssetName     TEXT    NOT NULL,
+  QrCodeValue   TEXT,
   HolderName    TEXT,
   LocationName  TEXT,
   IsVerified    INTEGER NOT NULL DEFAULT 0,
@@ -103,8 +104,13 @@ CREATE TABLE $cycleAssetTable (
 )
 ''');
 
-        // Scans are matched on the asset number, so that lookup is the one the
-        // index has to serve — it runs once per scan with the auditor waiting.
+        // A scan is matched against the registered QR value first and the asset
+        // number second, so both columns need an index — the lookup runs once
+        // per scan with the auditor standing there waiting for it.
+        await db.execute(
+          'CREATE INDEX IX_CycleAsset_QrCodeValue ON $cycleAssetTable (QrCodeValue)',
+        );
+
         await db.execute(
           'CREATE INDEX IX_CycleAsset_Number ON $cycleAssetTable (AssetNumber)',
         );
