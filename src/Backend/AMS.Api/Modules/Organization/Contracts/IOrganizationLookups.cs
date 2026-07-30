@@ -18,6 +18,14 @@ public interface ILocationLookup
     Task<int?> GetHeadOfficeIdAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>Vendor names by id, for the modules that reference suppliers — contracts and purchases.</summary>
+public interface IVendorLookup
+{
+    Task<IReadOnlyDictionary<int, string>> GetNamesAsync(
+        IReadOnlyCollection<int> vendorIds,
+        CancellationToken cancellationToken);
+}
+
 /// <summary>Employee names by id, for modules that hold an <c>EmployeeId</c>.</summary>
 public interface IEmployeeLookup
 {

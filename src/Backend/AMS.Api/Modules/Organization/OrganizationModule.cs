@@ -21,6 +21,7 @@ internal sealed class OrganizationModule : IModule
         // not join to these tables, so the names they display come through here.
         services.AddScoped<ILocationLookup, LocationLookup>();
         services.AddScoped<IEmployeeLookup, EmployeeLookup>();
+        services.AddScoped<IVendorLookup, VendorLookup>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

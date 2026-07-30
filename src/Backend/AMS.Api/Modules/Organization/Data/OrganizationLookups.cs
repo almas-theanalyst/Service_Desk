@@ -37,6 +37,30 @@ internal sealed class LocationLookup(AmsDbContext db) : ILocationLookup
             .ConfigureAwait(false);
 }
 
+/// <summary>Implements the vendor-name port.</summary>
+internal sealed class VendorLookup(AmsDbContext db) : IVendorLookup
+{
+    public async Task<IReadOnlyDictionary<int, string>> GetNamesAsync(
+        IReadOnlyCollection<int> vendorIds,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(vendorIds);
+
+        if (vendorIds.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        int[] ids = [.. vendorIds.Distinct()];
+
+        return await db.Set<Vendor>()
+            .AsNoTracking()
+            .Where(vendor => ids.Contains(vendor.Id))
+            .ToDictionaryAsync(vendor => vendor.Id, vendor => vendor.VendorName, cancellationToken)
+            .ConfigureAwait(false);
+    }
+}
+
 /// <summary>Implements the employee-name port.</summary>
 internal sealed class EmployeeLookup(AmsDbContext db) : IEmployeeLookup
 {
