@@ -1,0 +1,59 @@
+<ams-page-header title="Organization">
+  <ams-segmented-filter [options]="tabs" [(value)]="tab" />
+</ams-page-header>
+
+@if (showAddRow()) {
+  <div class="add-row">
+    <dx-text-box
+      class="add-row__input"
+      [value]="newName()"
+      (valueChange)="newName.set($event)"
+      valueChangeEvent="input"
+      [placeholder]="addPlaceholder()"
+    />
+    <dx-button
+      type="default"
+      stylingMode="contained"
+      [text]="tab() === 'Locations' ? 'Add location' : 'Add department'"
+      [disabled]="busy() || !newName().trim()"
+      (onClick)="tab() === 'Locations' ? addLocation() : addDepartment()"
+    />
+  </div>
+}
+
+@switch (tab()) {
+  @case ('Locations') {
+    <ams-entity-grid
+      [data]="locationRows()"
+      [columns]="locationColumns"
+      noDataText="No branches yet."
+    />
+  }
+  @case ('Departments') {
+    <ams-entity-grid
+      [data]="departmentRows()"
+      [columns]="departmentColumns"
+      [actions]="canEdit() ? deptActions : null"
+      noDataText="No departments yet."
+    />
+
+    <ng-template #deptActions let-cell>
+      <dx-button
+        stylingMode="outlined"
+        text="Toggle"
+        (onClick)="toggleDepartment(cell.data.id)"
+      />
+    </ng-template>
+  }
+  @case ('Vendors') {
+    <ams-entity-grid [data]="vendorRows()" [columns]="vendorColumns" noDataText="No vendors on file." />
+  }
+  @case ('Employees') {
+    <ams-entity-grid
+      [data]="employeeRows()"
+      [columns]="employeeColumns"
+      [searchable]="true"
+      noDataText="No employees on file."
+    />
+  }
+}

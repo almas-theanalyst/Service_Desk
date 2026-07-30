@@ -1,0 +1,94 @@
+.discovered {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem;
+  margin-bottom: 1.125rem;
+}
+
+.health {
+  background: var(--ams-surface);
+  border: 0.0625rem solid var(--ams-line);
+  border-radius: var(--ams-radius);
+  overflow: hidden;
+}
+
+.health__head {
+  display: grid;
+  grid-template-columns: 8.125rem 6.25rem 6.875rem 6.875rem 6.875rem 6.875rem 1fr;
+  gap: 0.625rem;
+  padding: 0.625rem 1.125rem;
+  background: var(--ams-surface-alt);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ams-muted);
+}
+
+.health__row {
+  display: grid;
+  grid-template-columns: 8.125rem 6.25rem 6.875rem 6.875rem 6.875rem 6.875rem 1fr;
+  gap: 0.625rem;
+  align-items: center;
+  padding: 0.6875rem 1.125rem;
+  border-top: 0.0625rem solid var(--ams-hairline);
+}
+
+.cell--strong {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ams-ink);
+}
+
+.cell--muted {
+  font-size: 0.6875rem;
+  color: var(--ams-muted);
+}
+
+.cell--danger {
+  color: var(--ams-danger);
+  font-weight: 600;
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.bar {
+  flex: 1;
+  min-width: 2.5rem;
+}
+
+::ng-deep .bar.dx-progressbar .dx-progressbar-range {
+  background: var(--bar-color);
+}
+
+::ng-deep .bar.dx-progressbar .dx-progressbar-container {
+  background: var(--ams-hairline);
+  border-radius: var(--ams-pill);
+}
+
+.metric__value {
+  font-size: 0.625rem;
+  color: var(--ams-ink-dim);
+  width: 2rem;
+  flex: none;
+}
+
+.alerts {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  flex-wrap: wrap;
+}
+
+.alert-chip {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--ams-danger);
+  background: var(--ams-danger-soft);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--ams-pill);
+}

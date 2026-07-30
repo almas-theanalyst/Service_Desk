@@ -1,0 +1,30 @@
+<ams-page-header title="Reports" [count]="series().length ? ('' + series().length) : null" />
+
+<div class="grid">
+  @for (report of series(); track report.name) {
+    <section class="card">
+      <h2 class="card__title ams-display">{{ report.title }}</h2>
+
+      <dx-chart class="card__chart" [dataSource]="points(report)">
+        <dxi-chart-series argumentField="label" valueField="value" type="bar" />
+        <dxo-chart-argument-axis [visible]="true" />
+        <dxi-chart-value-axis [visible]="false" />
+        <!-- One series per chart: a legend reading "Series 1" is a label for
+             something the title already says. -->
+        <dxo-chart-legend [visible]="false" />
+      </dx-chart>
+
+      <!-- Unbounded height on purpose: a fixed one showed a single row of a
+           four-row report and looked like the data was missing rather than
+           scrolled. Every report here is a handful of points. -->
+      <ams-entity-grid
+        [data]="report.points"
+        [columns]="pointColumns"
+        [keyExpr]="'label'"
+        [allowExport]="true"
+        [exportName]="'ams-' + report.name"
+        noDataText="No data for this report yet."
+      />
+    </section>
+  }
+</div>

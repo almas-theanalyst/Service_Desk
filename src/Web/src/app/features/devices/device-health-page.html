@@ -1,0 +1,86 @@
+<ams-page-header title="Device monitoring" />
+
+@if (discovered().length > 0) {
+  <div class="discovered">
+    @for (device of discovered(); track device.id) {
+      <ams-approval-card
+        badge="Unregistered"
+        [primary]="device.hostName + ' · SN ' + device.serialNumber + ' · ' + device.operatingSystem"
+        acceptLabel="Register as asset"
+        dismissLabel="Ignore"
+        (accepted)="registerDiscovered(device.id)"
+        (dismissed)="ignoreDiscovered(device.id)"
+      />
+    }
+  </div>
+}
+
+@if (rows().length === 0) {
+  <ams-empty-state title="No monitored devices" message="Devices appear here once the discovery agent reports in." />
+} @else {
+  <div class="health">
+    <div class="health__head">
+      <span>Host</span>
+      <span>Asset</span>
+      <span>CPU</span>
+      <span>Memory</span>
+      <span>Disk C:</span>
+      <span>Last seen</span>
+      <span>Alerts</span>
+    </div>
+
+    @for (device of rows(); track device.id) {
+      <div class="health__row">
+        <span class="ams-mono cell--strong">{{ device.hostName }}</span>
+        <span class="ams-mono cell--muted">{{ device.assetNumber ?? '—' }}</span>
+
+        <span class="metric">
+          <dx-progress-bar
+            class="bar"
+            [style.--bar-color]="colorOf(device.cpuSeverity)"
+            [min]="0"
+            [max]="100"
+            [value]="device.cpuPercent"
+            [showStatus]="false"
+          />
+          <span class="metric__value ams-mono">{{ device.cpuPercent }}%</span>
+        </span>
+
+        <span class="metric">
+          <dx-progress-bar
+            class="bar"
+            [style.--bar-color]="colorOf(device.memorySeverity)"
+            [min]="0"
+            [max]="100"
+            [value]="device.memoryPercent"
+            [showStatus]="false"
+          />
+          <span class="metric__value ams-mono">{{ device.memoryPercent }}%</span>
+        </span>
+
+        <span class="metric">
+          <dx-progress-bar
+            class="bar"
+            [style.--bar-color]="colorOf(device.diskSeverity)"
+            [min]="0"
+            [max]="100"
+            [value]="device.diskPercent"
+            [showStatus]="false"
+          />
+          <span class="metric__value ams-mono">{{ device.diskPercent }}%</span>
+        </span>
+
+        <span class="cell--muted" [class.cell--danger]="device.isStale">{{ device.lastSeenLabel }}</span>
+
+        <span class="alerts">
+          @for (alert of device.alerts; track alert) {
+            <span class="alert-chip">{{ alert }}</span>
+          }
+          @if (device.alerts.length > 0) {
+            <dx-button stylingMode="outlined" text="Raise ticket" (onClick)="raiseTicket(device.id)" />
+          }
+        </span>
+      </div>
+    }
+  </div>
+}

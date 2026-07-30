@@ -1,0 +1,25 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 0.875rem;
+}
+
+.card {
+  background: var(--ams-surface);
+  border: 0.0625rem solid var(--ams-line);
+  border-radius: var(--ams-radius);
+  padding: 1.125rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  animation: ams-fade-up 0.35s both;
+}
+
+.card__title {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.card__chart {
+  height: 11.25rem;
+}
