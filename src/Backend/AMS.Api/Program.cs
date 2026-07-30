@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using AMS.Api.Common.Auth;
 using AMS.Api.Common.Configuration;
+using AMS.Api.Common.Development;
 using AMS.Api.Common.Health;
 using AMS.Api.Common.Modules;
 using AMS.Api.Common.Persistence;
@@ -43,6 +44,11 @@ WebApplication app = builder.Build();
 // a missing column, while every other screen works — which reads as "some pages
 // are broken" and is found one screen at a time.
 await app.ApplyAmsMigrationsAsync();
+
+// Reference data (capabilities, roles, status lookups) is not sample data —
+// endpoints fail without it, so it is seeded in every environment. The sample
+// branches and assets are gated on Development inside the seeder.
+await DevelopmentSeeder.SeedAsync(app);
 
 if (app.Environment.IsDevelopment())
 {

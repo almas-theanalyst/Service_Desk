@@ -76,7 +76,11 @@ internal static class MfaEndpoints
                 statusCode: StatusCodes.Status401Unauthorized);
         }
 
+        // Split query for the same reason as sign-in: three collection includes
+        // against one root multiply into a result set that repeats the whole
+        // user row, secrets and all, once per combination.
         User? user = await db.Set<User>()
+            .AsSplitQuery()
             .Include(entity => entity.Roles)
             .Include(entity => entity.Branches)
             .Include(entity => entity.CapabilityOverrides)

@@ -54,7 +54,13 @@ internal sealed class SignInService(
         string password,
         CancellationToken cancellationToken)
     {
+        // Split query, not one join. Three collection includes against a single
+        // root multiply: a user with 3 roles, 4 branches and 2 overrides returns
+        // 24 rows carrying the whole user record — password hash and encrypted
+        // MFA secret included — 24 times. EF warns about this at runtime, and
+        // sign-in is the one query every single request path begins with.
         User? user = await db.Set<User>()
+            .AsSplitQuery()
             .Include(entity => entity.Roles)
             .Include(entity => entity.Branches)
             .Include(entity => entity.CapabilityOverrides)
