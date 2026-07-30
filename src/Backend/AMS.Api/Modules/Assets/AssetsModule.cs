@@ -17,9 +17,11 @@ internal sealed class AssetsModule : IModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // Published port — the Organization screen's asset counts come through
-        // this, never through a join into Assets.Domain.
+        // Published ports. Other modules read asset descriptors and change asset
+        // state through these, never through a join into Assets.Domain.
         services.AddScoped<IAssetHoldingReads, AssetHoldingReads>();
+        services.AddScoped<IAssetDescriptorReads, AssetDescriptorReads>();
+        services.AddScoped<IAssetStateWrites, AssetStateWrites>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
