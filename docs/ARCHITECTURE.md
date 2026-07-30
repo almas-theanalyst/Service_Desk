@@ -1,0 +1,198 @@
+# AMS — IT Asset Management System
+
+Why this system is shaped the way it is. `.claude/skills/ams-standards/SKILL.md` states the rules; this document explains the reasoning behind them. Where the two disagree, this one wins and the skill file should be corrected.
+
+---
+
+## 1. Scope and locked decisions
+
+AMS tracks every IT asset the organisation owns, from purchase to disposal: who holds it, where it is, what has happened to it, what contract covers it, and what the machine itself reports about its own health.
+
+| Decision | Choice | Locked because |
+|---|---|---|
+| Database | SQL Server | Schema v2 already exists and is the agreed data model |
+| Backend | ASP.NET Core on .NET 10, modular monolith | Matches the sibling PTS repository; one deployable, module boundaries in code |
+| Web client | Angular 22 + DevExtreme 26 | Same as PTS — one control library, one theme, one set of habits |
+| Mobile | Flutter | Physical verification needs camera, GPS and offline queue on both platforms |
+| Ports | API 1600/1601, web dev server 1500 | PTS − 500, so both repos can run side by side |
+| Identity | Owned `Identity` schema, not ASP.NET Identity stores | Users, roles and capabilities are business data with their own screens |
+
+### The four roles
+
+SuperAdmin, BranchAdmin, Technician, Employee — but see §3. These are *seed data*, not an enum.
+
+---
+
+## 2. Solution structure
+
+```
+src/Backend/AMS.Api/     modules + HTTP host
+src/Backend/AMS.Worker/  Hangfire host: reminders, SAP drain, health alerts, purges
+src/Web/                 Angular
+src/Mobile/ams_mobile/   Flutter
+tools/AssetDiscoveryAgent/  .NET Worker Service, one per PC
+tests/                   unit, integration
+```
+
+Modules implement `IModule` and are discovered by reflection at startup. Adding a module is adding a folder — `Program.cs` has never changed for one and should not start now.
+
+### 2.1 The module map
+
+| Module | Schema | Owns |
+|---|---|---|
+| Identity | `Identity` | users, roles, capabilities, branch reach, MFA |
+| Organization | `Organization` | locations, departments, vendors, employees, application access |
+| Assets | `Assets` | the registry, 1:1 spec tables, the event timeline, custom fields |
+| Allocations | `Allocations` | issue, return, acknowledgements, customer sites |
+| Movements | `Movements` | shipments between branches |
+| Transfers | `Transfers` | employee/department/branch/cost-centre transfers |
+| ServiceDesk | `ServiceDesk` | tickets, asset issues, new-service requests |
+| Contracts | `Contracts` | AMC, licences, leases, reminders |
+| Verification | `Verification` | PV cycles and captures |
+| Notifications | `Notifications` | in-app alerts, SMTP profiles |
+| Reporting | — | read-only views, no tables of its own |
+| SapSync | `SapSync` | sync log, inbound pull, outbound drain |
+| Discovery | `Discovery` | agent inventory, health, unregistered devices |
+
+### 2.2 Why the boundary is enforced, not just documented
+
+Modules may only see each other's `Contracts/` namespace, and a NetArchTest fails the build otherwise.
+
+This is the rule that gets argued with, so: during this build the boundary was broken twice within twenty minutes — once joining `Assets.Domain` from an Organization query, once the reverse. Both were natural, both were convenient, and both would have permanently tied the two modules' storage together. The cost of the rule is an extra round trip per list page. The cost of not having it is that in six months no module can change its own tables.
+
+Ports are batched (`DescribeAsync(ids)`, never per-row). That is not premature optimisation — a per-row lookup inside a 200-row grid is 200 queries, and it looks fine on seed data.
+
+---
+
+## 3. Access control
+
+### 3.1 A user is not a role
+
+The original schema had `Users.RoleId` — one role each. Real organisations do not work that way: the person who runs the Chennai branch is also a technician, and the regional manager covers four branches.
+
+So:
+
+- `UserRole` — a user holds **many** roles.
+- `UserBranch` — a user reaches **many** branches, with one marked primary. `HasAllBranches` is a separate flag rather than "list every branch", because a regional admin should not lose sight of a branch opened next month.
+- `RoleCapability` — roles grant capabilities, and this is **editable data**. Taking `allocation.approve` away from BranchAdmin is an administrator's action, not a release.
+- `UserCapabilityOverride` — one person needing one extra permission does not become a new role that then accumulates members.
+
+### 3.2 Resolution, and why deny wins
+
+Effective capabilities = union of the user's roles' grants, plus per-user grants, minus per-user denies.
+
+Deny beating grant beating role is the direction a mistake should fail in. If precedence ran the other way, revoking someone's access would silently fail the moment anybody added them to another role — and the failure would be invisible, because nothing errors when a permission is quietly still present.
+
+Resolution happens once, at sign-in, and the result goes into the token as capability claims. The trade is explicit: a role change takes effect at the user's next sign-in, and in exchange every authorisation check is a claim lookup rather than a database round trip.
+
+### 3.3 Branch scope is explicit, not a query filter
+
+Soft delete *is* a global query filter, because "deleted" is a property of the row. Branch reach is not — it is a property of the *caller*. A model-level filter reading ambient request state produces a context whose results depend on who resolved it, including in Hangfire jobs where there is no caller at all. So `.InCallerBranches(caller)` is one visible line per read, and the architecture test asserts every scoped list has it.
+
+---
+
+## 4. Multi-factor authentication
+
+TOTP, because it works offline and needs no SMS gateway contract.
+
+Three decisions worth recording:
+
+**The challenge token has its own audience.** After a correct password, the user gets a token whose audience is `ams-mfa-challenge`, valid for five minutes, useful only at the verify endpoint. The tempting alternative — an access token with `MfaPending = true` — means every endpoint must remember to check the flag, and the first one that forgets is a complete bypass. A distinct audience makes the bearer middleware reject it everywhere by default.
+
+**Enrollment is two steps.** The secret is stored, but MFA is not enabled until the user proves they can produce a code from it. Enabling on generation locks out everyone whose QR scan silently failed.
+
+**`LastLoginOnUtc` is stamped after the second factor, not the first.** Recording it at password acceptance makes the audit trail claim access that was never granted.
+
+Recovery codes are hashed like passwords and marked used rather than deleted, so the trail shows one was spent.
+
+---
+
+## 5. The asset timeline
+
+Two audit trails exist and they answer different questions.
+
+`AssetEvent` is the business-meaningful stream: "Allocated to Arun Prakash". Append-only, never updated, never deleted. It carries name *snapshots* beside the real foreign keys, so an entry still reads correctly after an employee is renamed, while staying joinable.
+
+`AssetFieldAudit` is the field-level trail: `CurrentEmployeeId 3 → 7`. Written by a `SaveChanges` interceptor from EF's change tracker, so it captures edits made anywhere without each feature remembering to log them. Secrets are excluded by name — a change log that records a password hash is a second, unguarded copy of it.
+
+The timeline is for people. The field audit is for disputes.
+
+### 5.1 Why writes go through a port
+
+Allocation, return, movement receipt, transfer completion, physical verification and agent inventory all end the same way: the asset row moves and the timeline records why. Both writes must land together.
+
+`IAssetStateWrites` exists so that rule lives in one implementation instead of in six callers' good intentions. It enlists in the caller's transaction and never calls `SaveChanges` — the caller owns the boundary, because an approval also writes the approval row and the allocation row, and all of it commits or none of it.
+
+---
+
+## 6. Concurrency
+
+Three mechanisms, each for a different failure.
+
+**`rowversion`** on anything two people edit — catch `DbUpdateConcurrencyException`, prompt reload.
+
+**Filtered unique indexes** for rules that must survive a race. `UX_AssetAllocation_OneActivePerAsset` is the important one: two admins allocating the same spare laptop at the same instant both pass a read-then-write check, and only the database can stop the second. The loser surfaces as SQL error 2601 and is translated into a readable conflict.
+
+**A sequence** for request numbers. Counting rows and adding one is a read-then-write race that produces duplicate ticket numbers and rejects an innocent user for a reason they cannot act on.
+
+---
+
+## 7. Time
+
+Everything stored is UTC; Schema v2 defaults every `datetime2` to `SYSUTCDATETIME()`.
+
+But most of the questions this system answers are about *days*: "expires in 13 days", "not verified this cycle", "no heartbeat for 7 days", "1–3 years old". A day is a local-calendar concept, and deriving it from a UTC timestamp is off by one for half of every day, in a way that only shows up near midnight and gets dismissed as a fluke.
+
+`IClock` therefore exposes both `UtcNow` and `Today`, and `Today` resolves through the configured IANA zone. `InvariantGlobalization` stays off because without ICU that zone cannot be resolved at all.
+
+---
+
+## 8. SAP S/4HANA
+
+SAP is the system of record for financial fields. Those columns are read-only in the UI; the inbound pull upserts on `SapAssetNumber`.
+
+Outbound work is **queued, never inline**. A transfer that has already happened physically must not fail because SAP is unreachable, and an operator must never wait on a remote system to finish an action that is already true in the world. `SapSyncStatus = 'Pending'` is drained by the worker with retry and a circuit breaker.
+
+Because the inbound sync writes rows the API never sees, anything the API validates *and* SAP can write needs a check constraint as well as application validation.
+
+---
+
+## 9. The discovery agent
+
+A .NET Worker Service on each PC posts a full inventory daily and a health heartbeat every few minutes, authenticated by an API key whose hash — never the key — is stored.
+
+**Agent data is advisory.** It updates technical specifications and health. It never changes ownership, status or financial fields, and it never creates an asset. An unmatched machine goes to `DiscoveredDevices` for a human to review. Automatic creation from network discovery produces a registry full of plausible duplicates that nobody trusts, and an untrusted registry is the same as no registry.
+
+Software inventory comes from the registry uninstall keys, never `Win32_Product` — querying that class triggers an MSI repair on every installed product.
+
+Heartbeats are not queued when offline. Stale metrics are worthless; a CPU reading from four hours ago is not information.
+
+---
+
+## 10. Angular
+
+Standalone components, signals, zoneless, `OnPush`. The API client is generated from OpenAPI — a hand-written HTTP service is a second copy of the contract that drifts.
+
+**DevExtreme only** for interactive controls. The reason is not preference: a codebase that mixes native inputs with a control library ends up with two focus models, two validation stories and two sets of accessibility bugs, and the mix is invisible in review because both render fine.
+
+Route guards check capabilities, mirroring the server. The client hides what the server would refuse. It does not enforce anything — every guard has a server-side counterpart, and the server is the one that matters.
+
+---
+
+## 11. Testing
+
+Ordered by what fails expensively: capability resolution, branch scoping, the transactional paths, concurrency and idempotency, MFA, module boundaries.
+
+Every endpoint is tested on both halves. A suite of happy paths tells you the code runs, not that it is right — and in this system the interesting behaviour is almost entirely in the refusals: the asset that is already allocated, the transfer that is not approved yet, the branch the caller cannot see, the recovery code that was already spent.
+
+Not-found and not-permitted deliberately return the same response, and the tests assert that they stay indistinguishable.
+
+---
+
+## 12. Build order
+
+1. **Foundation** — Identity, Organization, Assets, QR tagging.
+2. **Lifecycle** — Allocations, acknowledgements, Movements, Transfers, timeline wired through the write port.
+3. **Operations** — ServiceDesk, Notifications, Verification and the mobile capture flow.
+4. **Integration** — Contracts and the reminder job, custom fields, SAP sync, exception reports and the dashboard.
+5. **Fleet** — discovery agent endpoints, rollout, licence compliance and health alerting.
