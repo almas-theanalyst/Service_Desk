@@ -29,4 +29,17 @@ public sealed class AmsOptions
     /// database is created empty. Never enabled outside Development.
     /// </summary>
     public bool SeedDevelopmentData { get; set; }
+
+    /// <summary>
+    /// Root directory for uploaded files — verification photos, return-condition
+    /// images, contract documents, request attachments.
+    /// </summary>
+    /// <remarks>
+    /// Files live on disk and the database holds only the path. A verification
+    /// photo is a few hundred kilobytes and there is one per asset per cycle;
+    /// putting those in the database turns every backup into a multi-gigabyte
+    /// operation to protect bytes that a file share already protects.
+    /// </remarks>
+    [Required]
+    public string FileStorageRoot { get; set; } = "App_Data/uploads";
 }

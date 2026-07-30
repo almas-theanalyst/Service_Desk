@@ -1,5 +1,6 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.Verification.Features.RecordVerification;
+using AMS.Api.Modules.Verification.Features.UploadPhoto;
 
 namespace AMS.Api.Modules.Verification;
 
@@ -27,6 +28,7 @@ internal sealed class VerificationModule : IModule
 
         endpoints.MapGroup("/api/verification")
                  .WithTags("Verification")
-                 .MapVerification();
+                 .MapVerification()
+                 .MapUploadPhoto();
     }
 }
