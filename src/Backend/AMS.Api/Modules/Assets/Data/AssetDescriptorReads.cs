@@ -34,4 +34,30 @@ internal sealed class AssetDescriptorReads(AmsDbContext db) : IAssetDescriptorRe
             .ToDictionaryAsync(descriptor => descriptor.Id, cancellationToken)
             .ConfigureAwait(false);
     }
+
+    public async Task<IReadOnlyList<int>> ListIdsInBranchesAsync(
+        IReadOnlyCollection<int> branchIds,
+        bool allBranches,
+        int take,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(branchIds);
+
+        IQueryable<Asset> query = db.Set<Asset>().AsNoTracking();
+
+        if (!allBranches)
+        {
+            int[] ids = [.. branchIds];
+
+            query = query.Where(asset => asset.CurrentLocationId == null
+                                      || ids.Contains(asset.CurrentLocationId.Value));
+        }
+
+        return await query
+            .OrderBy(asset => asset.AssetNumber)
+            .Select(asset => asset.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
 }

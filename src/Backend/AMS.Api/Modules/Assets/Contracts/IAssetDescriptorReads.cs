@@ -27,4 +27,22 @@ public interface IAssetDescriptorReads
     Task<IReadOnlyDictionary<int, AssetDescriptor>> DescribeAsync(
         IReadOnlyCollection<int> assetIds,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ids of the assets in a set of branches, ordered by asset number.
+    /// </summary>
+    /// <remarks>
+    /// Exists for the modules that need "everything in scope" rather than a set
+    /// of known ids — physical verification has to enumerate what *should* be
+    /// checked, which is the whole register, not the rows it already has.
+    /// <para>
+    /// Takes the branch reach as plain values rather than the caller's context,
+    /// so the port stays usable from a background job where there is no caller.
+    /// </para>
+    /// </remarks>
+    Task<IReadOnlyList<int>> ListIdsInBranchesAsync(
+        IReadOnlyCollection<int> branchIds,
+        bool allBranches,
+        int take,
+        CancellationToken cancellationToken);
 }
