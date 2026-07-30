@@ -1,0 +1,70 @@
+using AMS.Api.Common.Persistence;
+using AMS.Api.Modules.Organization.Contracts;
+using AMS.Api.Modules.Organization.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace AMS.Api.Modules.Organization.Data;
+
+/// <summary>Implements the branch-name port.</summary>
+internal sealed class LocationLookup(AmsDbContext db) : ILocationLookup
+{
+    public async Task<IReadOnlyDictionary<int, string>> GetNamesAsync(
+        IReadOnlyCollection<int> locationIds,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(locationIds);
+
+        if (locationIds.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        int[] ids = [.. locationIds.Distinct()];
+
+        return await db.Set<Location>()
+            .AsNoTracking()
+            .Where(location => ids.Contains(location.Id))
+            .ToDictionaryAsync(location => location.Id, location => location.LocationName, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<int?> GetHeadOfficeIdAsync(CancellationToken cancellationToken) =>
+        await db.Set<Location>()
+            .AsNoTracking()
+            .Where(location => location.IsHeadOffice)
+            .Select(location => (int?)location.Id)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+}
+
+/// <summary>Implements the employee-name port.</summary>
+internal sealed class EmployeeLookup(AmsDbContext db) : IEmployeeLookup
+{
+    public async Task<IReadOnlyDictionary<int, string>> GetNamesAsync(
+        IReadOnlyCollection<int> employeeIds,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(employeeIds);
+
+        if (employeeIds.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        int[] ids = [.. employeeIds.Distinct()];
+
+        return await db.Set<Employee>()
+            .AsNoTracking()
+            .Where(employee => ids.Contains(employee.Id))
+            .ToDictionaryAsync(employee => employee.Id, employee => employee.FullName, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<int?> GetReportingManagerIdAsync(int employeeId, CancellationToken cancellationToken) =>
+        await db.Set<Employee>()
+            .AsNoTracking()
+            .Where(employee => employee.Id == employeeId)
+            .Select(employee => employee.ReportingManagerId)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+}

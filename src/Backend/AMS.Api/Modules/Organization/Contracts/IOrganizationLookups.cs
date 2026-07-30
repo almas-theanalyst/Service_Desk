@@ -1,0 +1,30 @@
+namespace AMS.Api.Modules.Organization.Contracts;
+
+/// <summary>Branch names by id, for modules that hold a <c>LocationId</c> and need to show it.</summary>
+/// <remarks>
+/// The Organization module's published port. Every other module stores branch
+/// and employee ids but may not join to those tables — the whole point of the
+/// boundary is that Organization can restructure its own storage without
+/// breaking eight other modules' queries.
+/// </remarks>
+public interface ILocationLookup
+{
+    /// <summary>Names for the given branch ids. Ids with no row are simply absent.</summary>
+    Task<IReadOnlyDictionary<int, string>> GetNamesAsync(
+        IReadOnlyCollection<int> locationIds,
+        CancellationToken cancellationToken);
+
+    /// <summary>The head office's id, or null if none is flagged.</summary>
+    Task<int?> GetHeadOfficeIdAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Employee names by id, for modules that hold an <c>EmployeeId</c>.</summary>
+public interface IEmployeeLookup
+{
+    Task<IReadOnlyDictionary<int, string>> GetNamesAsync(
+        IReadOnlyCollection<int> employeeIds,
+        CancellationToken cancellationToken);
+
+    /// <summary>The employee's reporting manager, for approval routing.</summary>
+    Task<int?> GetReportingManagerIdAsync(int employeeId, CancellationToken cancellationToken);
+}
