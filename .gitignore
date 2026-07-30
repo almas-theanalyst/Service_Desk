@@ -1,0 +1,209 @@
+##############################################
+# .NET Core / ASP.NET Core / Visual Studio
+##############################################
+
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+[Pp]ublish[Pp]rofiles/*.pubxml.user
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.DotSettings.user
+
+# Build / test output
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.VisualState.xml
+TestResult.xml
+coverage*.json
+coverage*.xml
+coverage*.info
+*.coverage
+*.coveragexml
+BenchmarkDotNet.Artifacts/
+
+# NuGet
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+
+# ASP.NET scaffolding / secrets
+ScaffoldingReadMe.txt
+appsettings.*.local.json
+appsettings.Development.json
+secrets.json
+*.pfx
+*.p12
+*.key
+
+# EF Core
+*.mdf
+*.ldf
+*.ndf
+
+# MSBuild / misc
+*.tlog
+*.log
+*.tmp
+*.tmp_proj
+*_wpftmp.csproj
+*.cache
+*.ilk
+*.meta
+*.obj
+*.iobj
+*.pch
+*.pdb
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.svclog
+*.scc
+
+##############################################
+# Angular / Node
+##############################################
+
+# Dependencies
+node_modules/
+jspm_packages/
+bower_components/
+
+# Angular build output
+dist/
+tmp/
+out-tsc/
+/bazel-out
+.angular/
+.angular/cache/
+
+# Angular / Node test + tooling output
+/coverage/
+/libpeerconnection.log
+testem.log
+/typings
+.npm
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+
+# Package manager logs & lock noise
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-store/
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+##############################################
+# Tooling output
+##############################################
+.playwright-mcp/
+
+# Agent worktrees — temporary git worktrees created for parallel background
+# agents under .claude/worktrees/. Removed after merge, but a checkout Windows
+# cannot fully delete (an editor holding a file open) leaves the folder behind;
+# it must never be mistaken for uncommitted work. The real work is on main.
+.claude/worktrees/
+
+##############################################
+# Screenshots and browser automation output
+##############################################
+
+# Every UI screenshot goes here. Local evidence of how a screen looked at a
+# point in time — useful while building, not something to carry in the repo.
+screenshots/
+
+# Playwright MCP scratch output
+.playwright-mcp/
+
+##############################################
+# OS / editor junk
+##############################################
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+[Tt]humbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*~
+*.swp
+*.swo
+*.bak
+*.orig
+*.rej
+
+##############################################
+# Generated DevExtreme themes
+##############################################
+
+# Compiled by 'npm run theme:build' from src/Web/themes/*.scss. Source is
+# tracked, output is not - it is ~800 KB per theme and rebuilt on every start.
+src/Web/public/assets/themes/
+
+##############################################
+# Deploy runtime state (machine-local, never committed)
+##############################################
+
+# Site keys issued by RegisterSiteEndpoint (Provision-Site.ps1) - the
+# plaintext key is handed back exactly once and never belongs in source control.
+deploy/.site-keys/
+
+# Deploy-Wave.ps1's own record of which wave/site last completed, and when -
+# what the soak-days gate checks against. Machine-local, per environment.
+deploy/state/
+
+# ASP.NET Core Data Protection keyring — machine-specific secrets, never commit
+**/App_Data/dp-keys/

@@ -1,0 +1,32 @@
+## AMS banned APIs — enforced as build errors by BannedApiAnalyzers (RS0030).
+##
+## Format: T:Type, M:Method, P:Property, F:Field  — then ';' and the error message.
+## Every entry here exists because the banned call causes a silent, expensive
+## defect rather than a visible one.
+
+## --- Time: every stored timestamp is UTC, every displayed one is branch-local ---
+## Schema v2 defaults every datetime2 to SYSUTCDATETIME(). See docs/ARCHITECTURE.md §7.
+P:System.DateTime.Now;Use IClock.UtcNow. DateTime.Now writes server-local time into columns the schema defines as UTC, and the drift is invisible until a report is wrong.
+P:System.DateTime.Today;Use IClock.Today(branch). "Today" for expiry, ageing and PV deadlines is the branch's day, not the server's.
+P:System.DateTime.UtcNow;Inject IClock.UtcNow so expiry windows and ageing bands are testable without waiting for a real date.
+P:System.DateTimeOffset.Now;Use IClock.UtcNow.
+P:System.DateTimeOffset.UtcNow;Inject IClock.UtcNow.
+P:System.TimeProvider.System;Inject IClock rather than reaching for the ambient provider.
+
+## --- Money and quantities: asset cost feeds SAP financial postings ---
+M:System.Double.Parse(System.String);Use decimal with CultureInfo.InvariantCulture. SAP sends decimals as strings and locale-dependent parsing silently misreads purchase values.
+M:System.Decimal.Parse(System.String);Specify CultureInfo.InvariantCulture explicitly.
+M:System.Int32.Parse(System.String);Specify CultureInfo.InvariantCulture explicitly.
+T:System.Single;Use decimal for purchase cost, capitalization value and any currency amount. Binary floating point loses precision on totals.
+T:System.Double;Use decimal for money. Percentages from the discovery agent (CPU/RAM/disk/battery) are decimal too — they are compared against alert thresholds.
+
+## --- Blocking calls: an allocation or scan request must never stall a thread ---
+P:System.Threading.Tasks.Task`1.Result;Await the task. .Result deadlocks under load.
+M:System.Threading.Tasks.Task.Wait();Await the task instead of blocking a thread.
+M:System.Threading.Thread.Sleep(System.Int32);Use Task.Delay with a CancellationToken.
+
+## --- Fire-and-forget and swallowed failures ---
+M:System.Threading.Tasks.Task.Run(System.Action);Use a Hangfire job in AMS.Worker. Fire-and-forget email, SAP push and reminder work is lost on app-pool recycle.
+
+## --- Configuration and secrets ---
+M:System.Environment.GetEnvironmentVariable(System.String);Bind IConfiguration/IOptions instead, so settings are validated at startup.
