@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using AMS.Api.Common.Auth;
 using AMS.Api.Common.Configuration;
 using AMS.Api.Common.Health;
@@ -16,6 +17,18 @@ builder.Services
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+
+// Enums cross the wire as names, not ordinals.
+//
+// Every enum in this system is already persisted as a string
+// (HasConversion<string>()), so an integer on the wire was the odd one out: the
+// same value had two representations, and the fragile one faced the clients.
+// Inserting a member into WorkingCondition or TransferType shifts every ordinal
+// after it, and nothing fails — the mobile app keeps sending 2 and the server
+// keeps accepting it, now meaning something else. A name either matches or is
+// rejected outright.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddAmsTime();
 builder.Services.AddAmsAuth(builder.Configuration);
 builder.Services.AddAmsSecurity(builder.Configuration);

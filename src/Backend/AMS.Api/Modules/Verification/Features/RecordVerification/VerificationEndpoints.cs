@@ -224,10 +224,19 @@ internal static class VerificationEndpoints
                 PhysicalVerificationCycleId = request.CycleId,
                 AssetId = request.AssetId,
                 ScannedQrValue = request.ScannedQrValue,
+                // Compared against the asset's registered QR value, falling back
+                // to the asset number only when no QR value has been issued —
+                // the two are separate columns and are frequently different, so
+                // comparing a scan against the asset number flags a mismatch on
+                // every correctly-labelled asset that uses a GUID tag.
+                //
                 // Recorded rather than rejected: a label on the wrong machine is
                 // a finding, and refusing the capture would lose it.
                 HasQrMismatch = request.ScannedQrValue is not null
-                                && !string.Equals(request.ScannedQrValue, asset.AssetNumber, StringComparison.Ordinal),
+                                && !string.Equals(
+                                    request.ScannedQrValue,
+                                    asset.QrCodeValue ?? asset.AssetNumber,
+                                    StringComparison.Ordinal),
                 WorkingCondition = request.Condition,
                 SerialVerified = request.SerialVerified,
                 GpsLatitude = request.GpsLatitude,

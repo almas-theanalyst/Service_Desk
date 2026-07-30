@@ -30,7 +30,8 @@ internal sealed class AssetDescriptorReads(AmsDbContext db) : IAssetDescriptorRe
                 asset.AssetName,
                 asset.AssetStatus!.StatusName,
                 asset.CurrentLocationId,
-                asset.CurrentEmployeeId))
+                asset.CurrentEmployeeId,
+                asset.QrCodeValue))
             .ToDictionaryAsync(descriptor => descriptor.Id, cancellationToken)
             .ConfigureAwait(false);
     }

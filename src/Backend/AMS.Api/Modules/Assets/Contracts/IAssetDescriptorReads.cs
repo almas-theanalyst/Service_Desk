@@ -10,7 +10,8 @@ public sealed record AssetDescriptor(
     string AssetName,
     string StatusName,
     int? CurrentLocationId,
-    int? CurrentEmployeeId);
+    int? CurrentEmployeeId,
+    string? QrCodeValue);
 
 /// <summary>
 /// Resolves asset descriptors in bulk.
