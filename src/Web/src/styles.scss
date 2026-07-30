@@ -1,0 +1,236 @@
+/*
+ * Global tokens and the reset.
+ *
+ * The rule the rest of the app depends on: no component stylesheet contains a
+ * hex value. Everything reads a token from here or a `--dx-color-*` the theme
+ * publishes, so a palette change lands in one file and both themes stay
+ * correct (SKILL.md §7).
+ *
+ * Every dimension below the reset is in rem for the same reason the compiled
+ * theme is rewritten to rem (themes/build-themes.mjs): one root font-size is
+ * the whole density lever.
+ */
+
+:root {
+  /* Brand. Chrome only — logo, nav selection, buttons, focus. Never data. */
+  --ams-brand: #c8102e;
+  --ams-brand-strong: #a80d26;
+  --ams-brand-lift: #e4383f;
+
+  /* Ink and surfaces. */
+  --ams-ink: #191817;
+  --ams-ink-soft: #3f3b37;
+  --ams-ink-dim: #6b6660;
+  --ams-muted: #8b857d;
+  --ams-faint: #b5b0a8;
+  --ams-line: #ebe8e3;
+  --ams-hairline: #f3f1ed;
+  --ams-page: #f7f5f2;
+  --ams-surface: #ffffff;
+  --ams-surface-alt: #fbfaf8;
+  --ams-surface-sunken: #efede8;
+
+  /* Semantic status. Distinct from the brand on purpose: a red that means
+     "allocated" and a red that means "the button you press" are two different
+     jobs, and reusing one colour for both makes neither readable. */
+  --ams-ok: #3f6b3f;
+  --ams-ok-soft: #eaf2ea;
+  --ams-warn: #8a5a00;
+  --ams-warn-soft: #fbf1dc;
+  --ams-danger: #c8102e;
+  --ams-danger-soft: #fbeaed;
+  --ams-neutral: #8b857d;
+  --ams-neutral-soft: #f0ede8;
+
+  /* Priority. Four steps, low to critical. */
+  --ams-priority-low: #b5b0a8;
+  --ams-priority-medium: #e0a100;
+  --ams-priority-high: #c8102e;
+  --ams-priority-critical: #7a0a1d;
+
+  /* Brand washes, expressed once so components never mix their own. */
+  --ams-brand-wash: color-mix(in srgb, var(--ams-brand) 7%, var(--ams-surface));
+  --ams-brand-wash-strong: color-mix(in srgb, var(--ams-brand) 12%, var(--ams-surface));
+  --ams-brand-edge: color-mix(in srgb, var(--ams-brand) 26%, var(--ams-surface));
+
+  /* Type. */
+  --ams-font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --ams-font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --ams-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Geometry. */
+  --ams-radius-sm: 0.5rem;
+  --ams-radius: 0.9375rem;
+  --ams-radius-lg: 1.125rem;
+  --ams-pill: 6.1875rem;
+
+  /* Elevation. */
+  --ams-shadow-card: 0 0.625rem 1.625rem rgb(25 24 23 / 7%);
+  --ams-shadow-brand: 0 0.25rem 0.875rem rgb(200 16 46 / 25%);
+  --ams-shadow-modal: 0 1.875rem 4.375rem rgb(25 24 23 / 30%);
+}
+
+:root[data-theme='dark'] {
+  --ams-brand: #ef3945;
+  --ams-brand-strong: #c8102e;
+  --ams-brand-lift: #ff5f66;
+
+  --ams-ink: #f4f2ef;
+  --ams-ink-soft: #dcd8d2;
+  --ams-ink-dim: #b3ada5;
+  --ams-muted: #98928a;
+  --ams-faint: #7c766e;
+  --ams-line: #333230;
+  --ams-hairline: #2b2a28;
+  --ams-page: #161514;
+  --ams-surface: #201f1e;
+  --ams-surface-alt: #262523;
+  --ams-surface-sunken: #2d2c29;
+
+  --ams-ok: #7fb37f;
+  --ams-ok-soft: #23301f;
+  --ams-warn: #d9a441;
+  --ams-warn-soft: #33290f;
+  --ams-danger: #ef3945;
+  --ams-danger-soft: #351218;
+  --ams-neutral: #98928a;
+  --ams-neutral-soft: #2c2b28;
+
+  --ams-priority-low: #7c766e;
+  --ams-priority-medium: #d9a441;
+  --ams-priority-high: #ef3945;
+  --ams-priority-critical: #ff8a8a;
+
+  --ams-shadow-card: 0 0.625rem 1.625rem rgb(0 0 0 / 45%);
+  --ams-shadow-modal: 0 1.875rem 4.375rem rgb(0 0 0 / 60%);
+}
+
+/* The one place pixel values are permitted: the reset. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  background: var(--ams-page);
+  color: var(--ams-ink);
+  font-family: var(--ams-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+a {
+  color: var(--ams-brand);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ams-brand-strong);
+    text-decoration: underline;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--ams-brand) 18%, var(--ams-surface));
+}
+
+/* Shared motion. Declared globally because five features open the same kinds of
+   surface and three different fade-ups would read as three different apps. */
+@keyframes ams-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ams-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ams-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Numbers, codes and identifiers read in mono everywhere — an asset number that
+   changes width between screens is a different asset number to the eye. */
+.ams-mono {
+  font-family: var(--ams-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ams-display {
+  font-family: var(--ams-font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * DevExtreme surface alignment.
+ *
+ * Layout and surfaces only, never control internals (SKILL.md §7). These rules
+ * exist because the app's cards are square-cornered against DevExtreme's own
+ * radii otherwise, not to restyle any widget's behaviour.
+ */
+.dx-popup-wrapper > .dx-overlay-content {
+  border-radius: var(--ams-radius-lg);
+}
+
+.dx-datagrid,
+.dx-datagrid-headers,
+.dx-datagrid-rowsview {
+  background: transparent;
+}
+
+.dx-toast-content {
+  border-radius: var(--ams-pill);
+}
+
+/*
+ * Material uppercases button text. The AMS design does not, anywhere — and the
+ * difference is not cosmetic on this app: "New asset", "Receive return" and
+ * "Move to InProgress" are sentences describing an action, and shouting them
+ * costs the word shapes a reader scans for. Typography, not control internals.
+ */
+.dx-button .dx-button-text {
+  text-transform: none;
+  font-weight: 600;
+}

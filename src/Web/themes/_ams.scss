@@ -1,0 +1,19 @@
+// AMS brand palette — the single place either theme reads its colours from.
+//
+// #C8102E is the brand red the design system specifies (docs/ARCHITECTURE.md
+// §10, .claude/skills/ams-standards/SKILL.md §7). It is chrome, not data: logo,
+// nav selection, buttons and focus, never a leading chart series.
+$ams-red: #c8102e;
+
+// Material dark themes lighten the accent rather than reuse the light one — the
+// stock blue theme goes #1564C0 -> #90CAF9 for exactly this reason. #C8102E on
+// the dark surface (#292929) fails as both text and border contrast.
+//
+// Red is awkward here: lightening it far enough for 4.5:1 turns it pink, and a
+// pink accent is not the AMS mark. This value stays recognisably red and clears
+// the 3:1 bar for buttons, borders, focus rings and large text.
+$ams-red-dark-surface: #ef3945;
+
+// Set in the theme rather than patched over it afterwards, so DevExtreme's own
+// components render in IBM Plex Sans from first paint with no Roboto flash.
+$ams-font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
