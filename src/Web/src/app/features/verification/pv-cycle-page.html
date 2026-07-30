@@ -22,11 +22,14 @@
   }
 </section>
 
+<!-- Keyed on assetId: a verification row has no 'id', and the grid's default
+     key silently degrades to "no key found" and drops row identity. -->
 <ams-entity-grid
   [data]="rows()"
   [columns]="columns"
+  keyExpr="assetId"
   [actions]="condition"
-  [actionsWidth]="340"
+  [actionsWidth]="400"
   height="calc(100vh - 22rem)"
   noDataText="Nothing to verify in this cycle."
 />
@@ -35,7 +38,7 @@
   @if (cell.data.condition) {
     <div class="verified">
       <ams-status-chip [status]="cell.data.condition" [dot]="true" />
-      <span class="verified__meta">GPS + photo &middot; by {{ cell.data.verifiedBy }}</span>
+      <span class="verified__meta">Captured &middot; {{ cell.data.verifiedOnUtc | date: 'd MMM' }}</span>
     </div>
   } @else if (canRecord()) {
     <div class="condition-actions">

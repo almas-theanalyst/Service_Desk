@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DxButtonModule, DxProgressBarModule } from 'devextreme-angular';
@@ -16,8 +17,8 @@ import { StatusChip } from '../../shared/ui/status-chip';
 const COLUMNS: readonly AmsGridColumn[] = [
   { dataField: 'assetNumber', caption: 'Asset #', width: 105, kind: 'mono' },
   { dataField: 'assetName', caption: 'Name', kind: 'strong' },
-  { dataField: 'holderName', caption: 'Holder', width: 150 },
-  { dataField: 'locationName', caption: 'Location', width: 150 },
+  { dataField: 'holderName', caption: 'Holder', width: 130 },
+  { dataField: 'locationName', caption: 'Location', width: 130 },
 ];
 
 const CONDITIONS: readonly VerificationCondition[] = ['Good', 'Repair', 'Scrap', 'Missing'];
@@ -46,7 +47,7 @@ const CONDITIONS: readonly VerificationCondition[] = ['Good', 'Repair', 'Scrap',
  */
 @Component({
   selector: 'ams-pv-cycle-page',
-  imports: [DxButtonModule, DxProgressBarModule, EntityGrid, PageHeader, StatusChip],
+  imports: [DatePipe, DxButtonModule, DxProgressBarModule, EntityGrid, PageHeader, StatusChip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pv-cycle-page.html',
   styleUrl: './pv-cycle-page.scss',
