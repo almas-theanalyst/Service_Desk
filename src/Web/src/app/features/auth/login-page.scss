@@ -1,0 +1,210 @@
+.stage {
+  display: flex;
+  height: 100vh;
+  min-height: 0;
+}
+
+.hero {
+  flex: 1.1;
+  min-width: 20rem;
+  background: linear-gradient(155deg, var(--ams-brand-strong) 0%, var(--ams-brand) 45%, var(--ams-brand-lift) 100%);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 3.5rem;
+}
+
+.hero__glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 55% at 85% 10%, rgb(255 255 255 / 14%), transparent 60%);
+}
+
+.hero__ring {
+  position: absolute;
+  border: 0.0625rem solid rgb(255 255 255 / 18%);
+  border-radius: var(--ams-pill);
+}
+
+.hero__ring--outer {
+  top: -5.625rem;
+  right: -5.625rem;
+  width: 21.25rem;
+  height: 21.25rem;
+}
+
+.hero__ring--inner {
+  top: -2.5rem;
+  right: -2.5rem;
+  width: 15rem;
+  height: 15rem;
+  border-color: rgb(255 255 255 / 14%);
+}
+
+.hero__brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: auto;
+}
+
+.hero__mark {
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: 0.625rem;
+  background: rgb(255 255 255 / 15%);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.15625rem;
+  padding: 0.6875rem;
+}
+
+.hero__tile {
+  background: #fff;
+  border-radius: 0.125rem;
+}
+
+.hero__tile--soft {
+  opacity: 0.55;
+}
+
+.hero__name {
+  font-family: var(--ams-font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+
+.hero__copy {
+  position: relative;
+}
+
+.hero__headline {
+  margin: 0;
+  font-family: var(--ams-font-display);
+  font-size: clamp(1.875rem, 3.6vw, 2.875rem);
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  max-width: 26.25rem;
+  animation: ams-fade-up 0.5s both;
+}
+
+.hero__sub {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 75%);
+  max-width: 23.75rem;
+  line-height: 1.6;
+  animation: ams-fade-up 0.5s 0.1s both;
+}
+
+.hero__stats {
+  display: flex;
+  gap: 1.375rem;
+  margin-top: 1.625rem;
+  animation: ams-fade-up 0.5s 0.18s both;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat__value {
+  font-family: var(--ams-font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.stat__label {
+  font-size: 0.6875rem;
+  color: rgb(255 255 255 / 70%);
+}
+
+.stat__rule {
+  width: 0.0625rem;
+  background: rgb(255 255 255 / 25%);
+}
+
+.panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ams-surface);
+  padding: 2.5rem;
+}
+
+.form {
+  width: 100%;
+  max-width: 23.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  animation: ams-fade-up 0.4s 0.1s both;
+}
+
+.form__title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.form__hint {
+  margin: -0.5rem 0 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--ams-muted);
+  line-height: 1.55;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+
+.field__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ams-ink-dim);
+}
+
+::ng-deep .code .dx-texteditor-input {
+  font-family: var(--ams-font-mono);
+  font-size: 1.125rem;
+  letter-spacing: 0.35em;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ams-danger);
+}
+
+.submit {
+  margin-top: 0.25rem;
+}
+
+.demo {
+  margin: 0.5rem 0 0;
+  font-size: 0.71875rem;
+  line-height: 1.6;
+  color: var(--ams-muted);
+  background: var(--ams-surface-alt);
+  border: 0.0625rem solid var(--ams-line);
+  border-radius: var(--ams-radius-sm);
+  padding: 0.625rem 0.75rem;
+}
+
+@media (width <= 60rem) {
+  .hero {
+    display: none;
+  }
+}

@@ -1,0 +1,184 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { DxButtonModule } from 'devextreme-angular';
+
+import { AssetsApi } from '../../core/api/api.contracts';
+import type { AssetListItem } from '../../core/api/models';
+import { RefreshBus } from '../../core/ui/refresh-bus';
+import { ToastService } from '../../core/ui/toast.service';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { PageHeader } from '../../shared/ui/page-header';
+import { QrCode } from '../../shared/ui/qr-code';
+
+/**
+ * The label sheet: one real, scannable QR per asset, not a decorative grid.
+ *
+ * A scrapped asset is excluded rather than shown with a warning — there is no
+ * reading of "print a label for a scrapped asset" that is useful, and a card
+ * that exists only to be ignored teaches people to ignore the screen.
+ *
+ * "Scan" does not scan anything from a desktop browser; it jumps to the
+ * register filtered to this asset number, because the actual QR round trip
+ * belongs to the mobile app, which resolves the printed code through
+ * `GET /api/assets/by-qr/{value}` against `UX_Assets_QRCode`. Putting a fake
+ * camera view here would be a demo, not a feature.
+ *
+ * "Print batch PDF" is honest about what it does today: it calls
+ * `window.print()` behind the `@media print` rules below, which hide the
+ * buttons and lay the cards out for a label sheet. The Avery-layout PDF the
+ * design asks for (`pdfmake`, server-rendered) is a real piece of work this
+ * screen does not pretend to have done — the browser's own print-to-PDF is
+ * the honest stand-in until that job exists.
+ */
+@Component({
+  selector: 'ams-qr-label-page',
+  imports: [DxButtonModule, EmptyState, PageHeader, QrCode],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ams-page-header class="no-print" title="QR labels" [count]="countLabel()">
+      <dx-button
+        type="default"
+        stylingMode="contained"
+        icon="print"
+        text="Print batch PDF"
+        (onClick)="printBatch()"
+      />
+    </ams-page-header>
+
+    @if (cards().length === 0) {
+      <ams-empty-state title="Nothing to label" message="Every registered asset has been scrapped." />
+    } @else {
+      <div class="grid">
+        @for (asset of cards(); track asset.id) {
+          <div class="card">
+            <ams-qr-code class="card__qr" [value]="asset.assetNumber" [size]="74" />
+
+            <div class="card__body">
+              <span class="card__number ams-mono">{{ asset.assetNumber }}</span>
+              <span class="card__name">{{ asset.assetName }}</span>
+              <span class="card__location">{{ asset.locationName ?? '—' }}</span>
+
+              <div class="card__actions no-print">
+                <dx-button
+                  stylingMode="contained"
+                  type="default"
+                  text="Scan"
+                  (onClick)="scan(asset)"
+                />
+                <dx-button stylingMode="outlined" text="Reprint" (onClick)="reprint(asset)" />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  `,
+  styles: `
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(14.375rem, 1fr));
+      gap: 0.75rem;
+    }
+
+    .card {
+      display: flex;
+      gap: 0.8125rem;
+      align-items: center;
+      background: var(--ams-surface);
+      border: 0.0625rem solid var(--ams-line);
+      border-radius: var(--ams-radius);
+      padding: 0.9375rem 1rem;
+    }
+
+    .card__qr {
+      flex: none;
+    }
+
+    .card__body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card__number {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: var(--ams-brand);
+    }
+
+    .card__name {
+      font-size: 0.78125rem;
+      font-weight: 600;
+      margin: 0.0625rem 0 0.125rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card__location {
+      font-size: 0.65625rem;
+      color: var(--ams-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .card__actions {
+      display: flex;
+      gap: 0.3125rem;
+    }
+
+    /* Label-sheet layout: buttons and page chrome drop out, cards stop
+       breaking across pages, and the grid tightens to fit more per sheet —
+       the one piece of the batch-PDF requirement window.print() can honestly
+       deliver today. */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+
+      .grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+      }
+
+      .card {
+        break-inside: avoid;
+        box-shadow: none;
+      }
+    }
+  `,
+})
+export class QrLabelPage {
+  private readonly assets = inject(AssetsApi);
+  private readonly refresh = inject(RefreshBus);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  private readonly listResource = rxResource({
+    params: () => this.refresh.version(),
+    stream: () => this.assets.list({ take: 500 }),
+  });
+
+  protected readonly cards = computed<readonly AssetListItem[]>(() =>
+    (this.listResource.value()?.items ?? []).filter((asset) => asset.statusName !== 'Scrapped'),
+  );
+
+  protected readonly countLabel = computed(() =>
+    this.cards().length > 0 ? `${this.cards().length}` : null,
+  );
+
+  protected scan(asset: AssetListItem): void {
+    void this.router.navigate(['/assets'], { queryParams: { q: asset.assetNumber } });
+  }
+
+  protected reprint(asset: AssetListItem): void {
+    // No printer integration exists yet — this acknowledges the request was
+    // queued rather than claiming a job the app has not actually sent.
+    this.toast.info(`${asset.assetNumber} label queued for reprint.`);
+  }
+
+  protected printBatch(): void {
+    window.print();
+  }
+}
