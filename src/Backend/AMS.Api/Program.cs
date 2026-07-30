@@ -1,0 +1,58 @@
+using AMS.Api.Common.Auth;
+using AMS.Api.Common.Configuration;
+using AMS.Api.Common.Health;
+using AMS.Api.Common.Modules;
+using AMS.Api.Common.Persistence;
+using AMS.Api.Common.Security;
+using AMS.Api.Common.Time;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddOptions<AmsOptions>()
+    .Bind(builder.Configuration.GetSection(AmsOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddAmsTime();
+builder.Services.AddAmsAuth(builder.Configuration);
+builder.Services.AddAmsSecurity(builder.Configuration);
+builder.Services.AddAmsPersistence(builder.Configuration);
+builder.Services.AddAmsHealthChecks();
+builder.Services.AddAmsModules(builder.Configuration);
+
+WebApplication app = builder.Build();
+
+// Before anything serves a request. A database behind this build starts
+// perfectly well and then returns 500 from whichever endpoints happen to touch
+// a missing column, while every other screen works — which reads as "some pages
+// are broken" and is found one screen at a time.
+await app.ApplyAmsMigrationsAsync();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+else
+{
+    app.UseHsts();
+}
+
+app.UseAmsSecurityHeaders();
+app.UseHttpsRedirection();
+app.UseCors(SecurityRegistrationExtensions.WebClientCors);
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapAmsHealthChecks();
+app.MapAmsModules();
+
+await app.RunAsync();
+
+/// <summary>
+/// Exposed so integration tests can drive the host through <c>WebApplicationFactory</c>.
+/// </summary>
+public partial class Program;

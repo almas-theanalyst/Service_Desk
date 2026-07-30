@@ -29,8 +29,12 @@
 
   <ItemGroup Label="Security">
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.10" />
-    <!-- PasswordHasher only — Users/Roles are owned tables from Schema v2, not ASP.NET Identity's. -->
-    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.10" />
+    <!--
+      PasswordHasher comes from Microsoft.Extensions.Identity.Core, which the
+      ASP.NET Core shared framework already carries — referencing it explicitly
+      is redundant (NU1510). Users/Roles are owned tables from Schema v2, so
+      only the hasher is used, not the Identity stores.
+    -->
   </ItemGroup>
 
   <ItemGroup Label="Persistence">
