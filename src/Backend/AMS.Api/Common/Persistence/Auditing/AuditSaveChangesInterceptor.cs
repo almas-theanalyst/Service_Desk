@@ -25,6 +25,12 @@ internal sealed class AuditSaveChangesInterceptor(IClock clock, IAuditIdentity i
     private static readonly HashSet<string> ExcludedFields = new(StringComparer.Ordinal)
     {
         "PasswordHash",
+        // The TOTP shared secret. Without this entry, any edit to a user row —
+        // a rename, a lockout, a branch change — copies the encrypted secret
+        // into the audit table as old and new values, which is a second copy of
+        // the second factor sitting in a table nobody guards as carefully.
+        "MfaSecretEncrypted",
+        "CodeHash",
         "LicenseKeyEncrypted",
         "SmtpPasswordEncrypted",
         "OsKeyEncrypted",
