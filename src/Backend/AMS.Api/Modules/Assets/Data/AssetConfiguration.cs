@@ -114,6 +114,12 @@ internal sealed class AssetEventConfiguration : IEntityTypeConfiguration<AssetEv
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AssetEvent", "Assets");
+        // Matching soft-delete filter. Asset is filtered on IsDeleted, and this
+        // is the required end of that relationship — without the same filter
+        // here, querying this table directly returns rows whose asset has been
+        // deleted, which is the one thing the soft delete was supposed to stop.
+        builder.HasQueryFilter(assetEvent => !assetEvent.Asset!.IsDeleted);
+
         builder.HasKey(assetEvent => assetEvent.Id);
 
         builder.Property(assetEvent => assetEvent.EventType).HasMaxLength(50).IsRequired();
@@ -142,6 +148,12 @@ internal sealed class AssetHardwareDetailConfiguration : IEntityTypeConfiguratio
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AssetHardwareDetail", "Assets");
+        // Matching soft-delete filter. Asset is filtered on IsDeleted, and this
+        // is the required end of that relationship — without the same filter
+        // here, querying this table directly returns rows whose asset has been
+        // deleted, which is the one thing the soft delete was supposed to stop.
+        builder.HasQueryFilter(detail => !detail.Asset!.IsDeleted);
+
         builder.HasKey(detail => detail.AssetId);
 
         builder.Property(detail => detail.Make).HasMaxLength(100);
@@ -169,6 +181,12 @@ internal sealed class AssetSoftwareDetailConfiguration : IEntityTypeConfiguratio
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AssetSoftwareDetail", "Assets");
+        // Matching soft-delete filter. Asset is filtered on IsDeleted, and this
+        // is the required end of that relationship — without the same filter
+        // here, querying this table directly returns rows whose asset has been
+        // deleted, which is the one thing the soft delete was supposed to stop.
+        builder.HasQueryFilter(detail => !detail.Asset!.IsDeleted);
+
         builder.HasKey(detail => detail.AssetId);
 
         builder.Property(detail => detail.OperatingSystem).HasMaxLength(120);
@@ -193,6 +211,12 @@ internal sealed class AssetPurchaseDetailConfiguration : IEntityTypeConfiguratio
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("AssetPurchaseDetail", "Assets");
+        // Matching soft-delete filter. Asset is filtered on IsDeleted, and this
+        // is the required end of that relationship — without the same filter
+        // here, querying this table directly returns rows whose asset has been
+        // deleted, which is the one thing the soft delete was supposed to stop.
+        builder.HasQueryFilter(detail => !detail.Asset!.IsDeleted);
+
         builder.HasKey(detail => detail.AssetId);
 
         builder.Property(detail => detail.PurchaseOrderNumber).HasMaxLength(50);

@@ -43,6 +43,12 @@ internal sealed class ContractAssetConfiguration : IEntityTypeConfiguration<Cont
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("ContractAsset", "Contracts");
+        // Matching soft-delete filter. Contract is filtered on IsDeleted, and this
+        // is the required end of that relationship — without the same filter
+        // here, querying this table directly returns rows whose contract has been
+        // deleted, which is the one thing the soft delete was supposed to stop.
+        builder.HasQueryFilter(link => !link.Contract!.IsDeleted);
+
         builder.HasKey(link => link.Id);
 
         builder.HasOne(link => link.Contract)
@@ -65,6 +71,12 @@ internal sealed class ContractDocumentConfiguration : IEntityTypeConfiguration<C
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("ContractDocument", "Contracts");
+        // Matching soft-delete filter. Contract is filtered on IsDeleted, and this
+        // is the required end of that relationship — without the same filter
+        // here, querying this table directly returns rows whose contract has been
+        // deleted, which is the one thing the soft delete was supposed to stop.
+        builder.HasQueryFilter(document => !document.Contract!.IsDeleted);
+
         builder.HasKey(document => document.Id);
 
         builder.Property(document => document.FilePath).HasMaxLength(400).IsRequired();
@@ -84,6 +96,12 @@ internal sealed class ContractReminderLogConfiguration : IEntityTypeConfiguratio
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("ContractReminderLog", "Contracts");
+        // Matching soft-delete filter. Contract is filtered on IsDeleted, and this
+        // is the required end of that relationship — without the same filter
+        // here, querying this table directly returns rows whose contract has been
+        // deleted, which is the one thing the soft delete was supposed to stop.
+        builder.HasQueryFilter(log => !log.Contract!.IsDeleted);
+
         builder.HasKey(log => log.Id);
 
         builder.Property(log => log.SentTo).HasMaxLength(400);

@@ -41,6 +41,15 @@ public sealed class AmsDbContext(DbContextOptions<AmsDbContext> options) : DbCon
             audit.HasIndex(row => new { row.AssetId, row.ChangedOnUtc }).HasDatabaseName("IX_AFA_Asset");
         });
 
+        // Backs RequestNumberGenerator. Declared here rather than in the
+        // ServiceDesk module's configuration because a sequence is a schema
+        // object, not an entity, and EF only picks it up from the model root.
+        // Without it the generator's SELECT NEXT VALUE FOR fails at runtime with
+        // "invalid object name" — and only on the first ticket anyone raises.
+        modelBuilder.HasSequence<long>("RequestNumberSequence", "ServiceDesk")
+                    .StartsAt(1)
+                    .IncrementsBy(1);
+
         ApplySoftDeleteFilters(modelBuilder);
         ApplyDecimalPrecision(modelBuilder);
     }
