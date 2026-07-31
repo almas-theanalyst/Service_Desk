@@ -15,6 +15,14 @@ internal sealed class AssetHealthConfiguration : IEntityTypeConfiguration<AssetH
         // Keyed on the asset: one current reading per machine, overwritten in place.
         builder.HasKey(health => health.AssetId);
 
+        // The key is supplied, never generated. EF assumes an int primary key is
+        // an identity column unless a relationship tells it otherwise — and this
+        // module may not declare one to Assets.Domain, so nothing tells it. The
+        // result was SQL rejecting every heartbeat with "cannot insert explicit
+        // value for identity column", which is the module boundary and an EF
+        // convention interacting in a way neither one is wrong about.
+        builder.Property(health => health.AssetId).ValueGeneratedNever();
+
         builder.Property(health => health.Hostname).HasMaxLength(100).IsRequired();
         builder.Property(health => health.LoggedInUser).HasMaxLength(150);
 

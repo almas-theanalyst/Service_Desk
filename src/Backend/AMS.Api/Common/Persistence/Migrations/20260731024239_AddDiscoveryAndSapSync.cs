@@ -45,8 +45,7 @@ namespace AMS.Api.Common.Persistence.Migrations
                 schema: "Discovery",
                 columns: table => new
                 {
-                    AssetId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
+                    AssetId = table.Column<int>(type: "int", nullable: false),
                     Hostname = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     CpuPercent = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     MemoryPercent = table.Column<decimal>(type: "decimal(5,2)", nullable: false),

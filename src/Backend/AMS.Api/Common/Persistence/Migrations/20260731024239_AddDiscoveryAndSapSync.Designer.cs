@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AMS.Api.Common.Persistence.Migrations
 {
     [DbContext(typeof(AmsDbContext))]
-    [Migration("20260731010418_AddDiscoveryAndSapSync")]
+    [Migration("20260731024239_AddDiscoveryAndSapSync")]
     partial class AddDiscoveryAndSapSync
     {
         /// <inheritdoc />
@@ -1048,10 +1048,7 @@ namespace AMS.Api.Common.Persistence.Migrations
             modelBuilder.Entity("AMS.Api.Modules.Discovery.Domain.AssetHealth", b =>
                 {
                     b.Property<int>("AssetId")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssetId"));
 
                     b.Property<decimal?>("BatteryHealthPercent")
                         .HasColumnType("decimal(5,2)");

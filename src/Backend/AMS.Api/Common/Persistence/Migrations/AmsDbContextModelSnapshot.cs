@@ -1045,10 +1045,7 @@ namespace AMS.Api.Common.Persistence.Migrations
             modelBuilder.Entity("AMS.Api.Modules.Discovery.Domain.AssetHealth", b =>
                 {
                     b.Property<int>("AssetId")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssetId"));
 
                     b.Property<decimal?>("BatteryHealthPercent")
                         .HasColumnType("decimal(5,2)");
