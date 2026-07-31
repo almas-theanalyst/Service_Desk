@@ -11,6 +11,8 @@ import { AmsGridColumn, EntityGrid } from '../../shared/ui/entity-grid';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SegmentedFilter } from '../../shared/ui/segmented-filter';
 
+import { MasterEditDialog, MasterKind, MasterRow } from './master-edit-dialog';
+
 const TABS = ['Locations', 'Departments', 'Vendors', 'Employees'];
 
 const LOCATION_COLUMNS: readonly AmsGridColumn[] = [
@@ -56,7 +58,14 @@ const EMPLOYEE_COLUMNS: readonly AmsGridColumn[] = [
  */
 @Component({
   selector: 'ams-org-master-page',
-  imports: [DxButtonModule, DxTextBoxModule, EntityGrid, PageHeader, SegmentedFilter],
+  imports: [
+    DxButtonModule,
+    DxTextBoxModule,
+    EntityGrid,
+    MasterEditDialog,
+    PageHeader,
+    SegmentedFilter,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './org-master-page.html',
   styleUrl: './org-master-page.scss',
@@ -74,6 +83,18 @@ export class OrgMasterPage {
   protected readonly tab = signal('Locations');
 
   protected readonly newName = signal('');
+
+  protected readonly editOpen = signal(false);
+
+  /**
+   * The row being corrected, and which list it came from.
+   *
+   * Kept separate from `tab()` so closing the dialog does not clear the form
+   * mid-animation when somebody switches tab behind it.
+   */
+  protected readonly editRow = signal<MasterRow>(null);
+
+  protected readonly editKind = signal<MasterKind>('Locations');
 
   protected readonly busy = signal(false);
 
@@ -160,6 +181,38 @@ export class OrgMasterPage {
     this.organization.addDepartment(name).subscribe({
       next: () => this.onAdded(name, 'Department'),
       error: (error: unknown) => this.onAddFailed(error),
+    });
+  }
+
+  protected openEdit(row: MasterRow): void {
+    this.editKind.set(this.tab() as MasterKind);
+    this.editRow.set(row);
+    this.editOpen.set(true);
+  }
+
+  protected onSaved(): void {
+    this.editRow.set(null);
+    this.locations.reload();
+    this.vendors.reload();
+    this.employees.reload();
+  }
+
+  /**
+   * Deactivates an employee.
+   *
+   * Their allocations, acknowledgements and ticket history all point at this
+   * row, so removing it would orphan every one of them. The server marks them
+   * inactive; nothing is deleted.
+   */
+  protected deactivate(row: { id: number; fullName: string }): void {
+    this.organization.deactivateEmployee(row.id).subscribe({
+      next: () => {
+        this.toast.success(`${row.fullName} deactivated. Their history is kept.`);
+        this.employees.reload();
+        this.refresh.bump();
+      },
+      error: (error: unknown) =>
+        this.toast.failure(error, 'The employee could not be deactivated.'),
     });
   }
 

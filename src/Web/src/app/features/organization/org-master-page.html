@@ -26,6 +26,7 @@
     <ams-entity-grid
       [data]="locationRows()"
       [columns]="locationColumns"
+      [actions]="canEdit() ? editAction : null"
       noDataText="No branches yet."
     />
   }
@@ -46,14 +47,39 @@
     </ng-template>
   }
   @case ('Vendors') {
-    <ams-entity-grid [data]="vendorRows()" [columns]="vendorColumns" noDataText="No vendors on file." />
+    <ams-entity-grid
+      [data]="vendorRows()"
+      [columns]="vendorColumns"
+      [actions]="canEdit() ? editAction : null"
+      noDataText="No vendors on file."
+    />
   }
   @case ('Employees') {
     <ams-entity-grid
       [data]="employeeRows()"
       [columns]="employeeColumns"
       [searchable]="true"
+      [actions]="canEdit() ? employeeActions : null"
+      [actionsWidth]="200"
       noDataText="No employees on file."
     />
+
+    <ng-template #employeeActions let-cell>
+      <dx-button stylingMode="text" text="Edit" (onClick)="openEdit(cell.data)" />
+      <!-- Deactivate, never delete: an employee who has left still holds the
+           history of everything they were ever allocated. -->
+      <dx-button stylingMode="text" text="Deactivate" (onClick)="deactivate(cell.data)" />
+    </ng-template>
   }
 }
+
+<ng-template #editAction let-cell>
+  <dx-button stylingMode="text" text="Edit" (onClick)="openEdit(cell.data)" />
+</ng-template>
+
+<ams-master-edit-dialog
+  [(visible)]="editOpen"
+  [kind]="editKind()"
+  [row]="editRow()"
+  (saved)="onSaved()"
+/>
