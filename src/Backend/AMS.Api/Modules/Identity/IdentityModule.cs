@@ -1,6 +1,7 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Common.Security;
 using AMS.Api.Modules.Identity.Data;
+using AMS.Api.Modules.Identity.Features.ChangePassword;
 using AMS.Api.Modules.Identity.Features.ManageRoles;
 using AMS.Api.Modules.Identity.Features.Mfa;
 using AMS.Api.Modules.Identity.Features.SignIn;
@@ -45,6 +46,7 @@ internal sealed class IdentityModule : IModule
                  .RequireRateLimiting(SecurityRegistrationExtensions.CredentialRateLimit)
                  .MapSignIn()
                  .MapMfa()
-                 .MapRoleAdmin();
+                 .MapRoleAdmin()
+                 .MapChangePassword();
     }
 }
