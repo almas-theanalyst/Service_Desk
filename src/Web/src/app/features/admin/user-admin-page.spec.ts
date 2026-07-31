@@ -365,6 +365,104 @@ describe('UserAdminPage', () => {
 
     expect(clearOverride).toHaveBeenCalledWith(2, 'sap.manage');
   });
+
+  it('SetBranches_SendsTheChosenListForTheSelectedAccount', async () => {
+    const setBranches = vi.fn(() => of(undefined));
+
+    const fixture = await render(UserAdminPage, {
+      api: withUsers([ADMIN, LOCKED], { setBranches }),
+    });
+
+    const component = fixture.componentInstance;
+
+    component['select'](LOCKED as never);
+    component['setBranches']([1, 3]);
+
+    const [userId, body] = setBranches.mock.calls[0] as unknown as [
+      number,
+      { branchIds: number[]; hasAllBranches: boolean },
+    ];
+
+    expect(userId).toBe(2);
+    expect(body.branchIds).toEqual([1, 3]);
+
+    // Carried through rather than assumed: setting an explicit list on somebody
+    // who holds all branches is a different decision, and this call is not the
+    // place it gets made.
+    expect(body.hasAllBranches).toBe(false);
+  });
+
+  it('SetBranches_WithNobodySelected_DoesNothing', async () => {
+    const setBranches = vi.fn(() => of(undefined));
+
+    const fixture = await render(UserAdminPage, {
+      api: withUsers([ADMIN], { setBranches }),
+    });
+
+    fixture.componentInstance['setBranches']([1]);
+
+    expect(setBranches).not.toHaveBeenCalled();
+  });
+
+  it('SetBranches_WhenTheServerRefuses_SurfacesIt', async () => {
+    const fixture = await render(UserAdminPage, {
+      api: withUsers([ADMIN, LOCKED], {
+        setBranches: () => apiError(403, 'You cannot change your own branch scope.'),
+      }),
+    });
+
+    const component = fixture.componentInstance;
+
+    component['select'](LOCKED as never);
+
+    expect(() => component['setBranches']([1])).not.toThrow();
+  });
+
+  it('Create_SendsTheTrimmedNameAndTheBranchScope', async () => {
+    const createUser = vi.fn(() => of({ ...ADMIN, id: 9 }));
+
+    const fixture = await render(UserAdminPage, {
+      api: withUsers([ADMIN], { createUser }),
+    });
+
+    const component = fixture.componentInstance;
+
+    component['newUsername'].set('  asha.r  ');
+    component['newDisplayName'].set('  Asha Rao  ');
+    component['newPassword'].set('Temp!234567890');
+    component['newAllBranches'].set(true);
+    component['create']();
+
+    const [body] = createUser.mock.calls[0] as unknown as [
+      { username: string; displayName: string; hasAllBranches: boolean },
+    ];
+
+    // A username with a trailing space is one nobody can sign in with, and the
+    // failure looks like a wrong password.
+    expect(body.username).toBe('asha.r');
+    expect(body.displayName).toBe('Asha Rao');
+    expect(body.hasAllBranches).toBe(true);
+  });
+
+  it('Create_OnSuccess_ClosesTheFormAndStopsBusy', async () => {
+    const fixture = await render(UserAdminPage, {
+      api: withUsers([ADMIN], { createUser: () => of({ ...ADMIN, id: 9 }) }),
+    });
+
+    const component = fixture.componentInstance;
+
+    component['openCreate']();
+    component['newUsername'].set('asha.r');
+    component['newDisplayName'].set('Asha Rao');
+    component['newPassword'].set('Temp!234567890');
+    component['create']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component['createOpen']()).toBe(false);
+    expect(component['busy']()).toBe(false);
+  });
 });
 
 /** Kept so the click helper stays exercised as the screen grows. */

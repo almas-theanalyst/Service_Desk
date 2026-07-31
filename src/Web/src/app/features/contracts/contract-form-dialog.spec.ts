@@ -177,4 +177,161 @@ describe('ContractFormDialog', () => {
     expect(document.querySelector('[role="alert"]')).not.toBeNull();
     expect(dialogText().length).toBeGreaterThan(0);
   });
+
+  it('Create_WithNoNumberOrName_RefusesAndSaysWhichFieldsMatter', async () => {
+    const create = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractFormDialog, { api: api({ create }) });
+
+    fixture.componentInstance['submit']();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(fixture.componentInstance['error']()).toContain('number and name');
+  });
+
+  it('Create_WithNoDates_Refuses', async () => {
+    const create = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractFormDialog, { api: api({ create }) });
+
+    const component = fixture.componentInstance;
+
+    component['contractNumber'].set('CON-2026-09');
+    component['contractName'].set('Printer AMC');
+    component['submit']();
+
+    // A contract with no period cannot be reported on, chased for renewal, or
+    // shown as expiring — the three things the register exists to do.
+    expect(create).not.toHaveBeenCalled();
+    expect(component['error']()).toContain('Start and end dates');
+  });
+
+  it('Create_WithAnEndDateBeforeTheStart_Refuses', async () => {
+    const create = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractFormDialog, { api: api({ create }) });
+
+    const component = fixture.componentInstance;
+
+    component['contractNumber'].set('CON-2026-09');
+    component['contractName'].set('Printer AMC');
+    component['setStartDate']('2026-12-31');
+    component['setEndDate']('2026-01-01');
+    component['submit']();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(component['error']()).toContain('after the start date');
+  });
+
+  it('Create_WithTheSameDayForBoth_Refuses', async () => {
+    const create = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractFormDialog, { api: api({ create }) });
+
+    const component = fixture.componentInstance;
+
+    component['contractNumber'].set('CON-2026-09');
+    component['contractName'].set('Printer AMC');
+    component['setStartDate']('2026-06-01');
+    component['setEndDate']('2026-06-01');
+    component['submit']();
+
+    // A zero-length contract is a typo every time, and it would sit in the
+    // expiry report as permanently overdue.
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('Create_SendsDatesAsPlainDaysNotTimestamps', async () => {
+    const create = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractFormDialog, { api: api({ create }) });
+
+    const component = fixture.componentInstance;
+
+    component['contractNumber'].set('CON-2026-09');
+    component['contractName'].set('Printer AMC');
+    component['setStartDate']('2026-01-01');
+    component['setEndDate']('2026-12-31');
+    component['submit']();
+
+    const [body] = create.mock.calls[0] as unknown as [
+      { startDate: string; endDate: string; vendorId: number | null },
+    ];
+
+    // The column is a date, not a datetime. Sending an ISO timestamp would put
+    // the contract a day out for anybody east of UTC, which is everybody here.
+    expect(body.startDate).toBe('2026-01-01');
+    expect(body.endDate).toBe('2026-12-31');
+  });
+
+  it('Create_WithoutAVendor_StillWorks', async () => {
+    const create = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractFormDialog, { api: api({ create }) });
+
+    const component = fixture.componentInstance;
+
+    component['contractNumber'].set('CON-2026-09');
+    component['contractName'].set('Printer AMC');
+    component['setStartDate']('2026-01-01');
+    component['setEndDate']('2026-12-31');
+    component['submit']();
+
+    const [body] = create.mock.calls[0] as unknown as [{ vendorId: number | null }];
+
+    // Plenty of cover is bought through a reseller nobody has set up as a
+    // vendor yet, and blocking the record on that loses the renewal date.
+    expect(body.vendorId).toBeNull();
+  });
+
+  it('SetStartDate_WithNothing_ClearsIt', async () => {
+    const fixture = await render(ContractFormDialog, { api: api() });
+
+    const component = fixture.componentInstance;
+
+    component['setStartDate']('2026-01-01');
+
+    expect(component['startDate']()).not.toBeNull();
+
+    component['setStartDate'](null);
+
+    // Clearing a date has to actually clear it: leaving the old one would save
+    // a period the user believes they removed.
+    expect(component['startDate']()).toBeNull();
+  });
+
+  it('SetEndDate_WithNothing_ClearsIt', async () => {
+    const fixture = await render(ContractFormDialog, { api: api() });
+
+    const component = fixture.componentInstance;
+
+    component['setEndDate']('2026-12-31');
+    component['setEndDate'](null);
+
+    expect(component['endDate']()).toBeNull();
+  });
+
+  it('Create_WhenTheServerRefuses_StopsShowingItAsBusy', async () => {
+    const fixture = await render(ContractFormDialog, {
+      api: api({ create: () => apiError(409, 'CON-2026-09 already exists.') }),
+    });
+
+    const component = fixture.componentInstance;
+
+    component['visible'].set(true);
+    component['contractNumber'].set('CON-2026-09');
+    component['contractName'].set('Printer AMC');
+    component['setStartDate']('2026-01-01');
+    component['setEndDate']('2026-12-31');
+    component['submit']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // A dialog stuck on "Saving…" is one the user force-refreshes out of,
+    // losing everything they typed. It also stays open, because a refused
+    // create has not saved anything and closing would discard the form.
+    expect(component['busy']()).toBe(false);
+    expect(component['visible']()).toBe(true);
+  });
 });

@@ -109,10 +109,10 @@
               "json-summary"
             ],
             "coverageThresholds": {
-              "lines": 90,
-              "branches": 84,
-              "statements": 87,
-              "functions": 79
+              "lines": 91,
+              "branches": 85,
+              "statements": 88,
+              "functions": 80
             },
             "coverageInclude": [
               "src/app/**/*.ts"

@@ -261,4 +261,99 @@ describe('MasterEditDialog', () => {
 
     expect(addVendor).not.toHaveBeenCalled();
   });
+
+  it('AddLocation_SendsTheCodeAndTheName', async () => {
+    const addLocation = vi.fn(() => of({ id: 8, name: 'Chennai' }));
+
+    const fixture = await render(MasterEditDialog, {
+      api: api({ addLocation }),
+      inputs: { kind: 'Locations' },
+    });
+
+    const component = fixture.componentInstance;
+
+    component['code'].set('  MAA  ');
+    component['name'].set('  Chennai  ');
+    component['submit']();
+
+    // Trimmed, because the code is what everything else joins on and " MAA"
+    // matches nothing.
+    expect(addLocation).toHaveBeenCalledWith('MAA', 'Chennai');
+  });
+
+  it('UpdateLocation_OnTheHeadOffice_KeepsItTheHeadOffice', async () => {
+    const updateLocation = vi.fn(() => of(undefined));
+
+    const fixture = await render(MasterEditDialog, {
+      api: api({ updateLocation }),
+      inputs: {
+        kind: 'Locations',
+        row: { ...LOCATION, id: 1, locationCode: 'HO', locationName: 'Head Office', isHeadOffice: true },
+      },
+    });
+
+    fixture.componentInstance['name'].set('Head Office (Bengaluru)');
+    fixture.componentInstance['submit']();
+
+    const [, body] = updateLocation.mock.calls[0] as unknown as [
+      number,
+      { isHeadOffice: boolean },
+    ];
+
+    // The form never asks about this, so it has to be carried through. Renaming
+    // the head office would otherwise demote it, and there is exactly one.
+    expect(body.isHeadOffice).toBe(true);
+  });
+
+  it('AddEmployee_SendsTheCodeNameAndBranch', async () => {
+    const addEmployee = vi.fn(() => of({ id: 12, name: 'Asha Rao' }));
+
+    const fixture = await render(MasterEditDialog, {
+      api: api({ addEmployee }),
+      inputs: { kind: 'Employees' },
+    });
+
+    const component = fixture.componentInstance;
+
+    component['code'].set('EMP-0012');
+    component['name'].set('Asha Rao');
+    component['locationId'].set(3);
+    component['submit']();
+
+    const [body] = addEmployee.mock.calls[0] as unknown as [
+      { employeeCode: string; fullName: string; locationId: number | null; email: string | null },
+    ];
+
+    expect(body.employeeCode).toBe('EMP-0012');
+    expect(body.fullName).toBe('Asha Rao');
+    expect(body.locationId).toBe(3);
+
+    // Blank optional fields go as null, not "". An empty string is a value the
+    // register then has to display, and "" is not a contact address.
+    expect(body.email).toBeNull();
+  });
+
+  it('Employee_WithANameButNoCode_CannotBeSaved', async () => {
+    const fixture = await render(MasterEditDialog, {
+      api: api(),
+      inputs: { kind: 'Employees' },
+    });
+
+    fixture.componentInstance['name'].set('Asha Rao');
+
+    // Unlike a vendor, an employee needs both: the code is what allocations,
+    // transfers and acknowledgements all reference.
+    expect(fixture.componentInstance['canSubmit']()).toBe(false);
+  });
+
+  it('Employee_WithACodeButNoName_CannotBeSaved', async () => {
+    const fixture = await render(MasterEditDialog, {
+      api: api(),
+      inputs: { kind: 'Employees' },
+    });
+
+    fixture.componentInstance['code'].set('EMP-0012');
+
+    expect(fixture.componentInstance['canSubmit']()).toBe(false);
+  });
 });
