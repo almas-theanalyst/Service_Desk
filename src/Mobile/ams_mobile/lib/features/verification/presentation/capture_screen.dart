@@ -41,7 +41,6 @@ class CaptureScreen extends StatefulWidget {
 
 class _CaptureScreenState extends State<CaptureScreen> {
   final TextEditingController _remarks = TextEditingController();
-  final LocationService _location = const LocationService();
 
   WorkingCondition _condition = WorkingCondition.good;
   bool _serialVerified = false;
@@ -74,7 +73,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
     });
 
     try {
-      final GpsFix fix = await _location.current();
+      // Read from the provider, like PhotoService above it. Both are device
+      // capabilities that have to be substitutable — a screen that constructs
+      // its own cannot be exercised anywhere without a real handset.
+      final GpsFix fix = await context.read<LocationService>().current();
 
       if (!mounted) {
         return;

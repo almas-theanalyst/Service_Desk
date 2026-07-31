@@ -5,6 +5,7 @@ import 'core/api/api_client.dart';
 import 'core/auth/auth_service.dart';
 import 'core/auth/token_store.dart';
 import 'core/connectivity/connectivity_service.dart';
+import 'core/device/location_service.dart';
 import 'core/device/photo_service.dart';
 import 'core/storage/local_database.dart';
 import 'core/storage/setting_store.dart';
@@ -35,6 +36,7 @@ class _AmsMobileAppState extends State<AmsMobileApp> {
   late final AuthService _auth;
   late final ApiClient _client;
   late final PhotoService _photos;
+  late final LocationService _location;
   late final VerificationController _verification;
 
   @override
@@ -44,6 +46,7 @@ class _AmsMobileAppState extends State<AmsMobileApp> {
     _database = LocalDatabase();
     _connectivity = ConnectivityService();
     _photos = PhotoService();
+    _location = const LocationService();
     _auth = AuthService(tokens: TokenStore());
 
     // The client reads the token through a callback rather than holding the
@@ -90,6 +93,7 @@ class _AmsMobileAppState extends State<AmsMobileApp> {
       ChangeNotifierProvider<ConnectivityService>.value(value: _connectivity),
       ChangeNotifierProvider<VerificationController>.value(value: _verification),
       Provider<PhotoService>.value(value: _photos),
+      Provider<LocationService>.value(value: _location),
     ],
     child: MaterialApp(
       title: 'AMS Physical Verification',

@@ -85,8 +85,15 @@ class FakeApi implements VerificationApi {
 class FakeCaptureDao implements PendingCaptureDao {
   final List<PendingCapture> rows = <PendingCapture>[];
 
+  /// Set to make the next insert fail the way the unique index does.
+  Object? insertFailure;
+
   @override
   Future<PendingCapture> insert(PendingCapture capture) async {
+    if (insertFailure case final Object failure) {
+      throw failure;
+    }
+
     rows.add(capture);
     return capture;
   }
@@ -201,8 +208,11 @@ class FakeConnectivity extends ChangeNotifier implements ConnectivityService {
 class FakePhotos implements PhotoService {
   final List<String> discarded = <String>[];
 
+  /// What the camera returns; null stands for the auditor cancelling.
+  String? nextPath;
+
   @override
-  Future<String?> capture() async => null;
+  Future<String?> capture() async => nextPath;
 
   @override
   Future<void> discard(String? path) async {
