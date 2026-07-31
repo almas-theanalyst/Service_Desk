@@ -1,6 +1,7 @@
 using AMS.Api.Common.Persistence;
 using AMS.Api.Common.Time;
 using AMS.Api.Modules.Assets.Contracts;
+using AMS.Api.Modules.SapSync.Contracts;
 using AMS.Api.Modules.SapSync.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -22,7 +23,7 @@ internal sealed class SapAssetPullService(
     AmsDbContext db,
     IClock clock,
     IOptions<SapOptions> options,
-    ILogger<SapAssetPullService> logger)
+    ILogger<SapAssetPullService> logger) : ISapAssetPull
 {
     /// <summary>The watermark row this feed owns.</summary>
     public const string SyncType = "AssetPull";

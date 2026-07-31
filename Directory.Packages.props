@@ -56,6 +56,16 @@
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.8.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Email">
+    <!--
+      MailKit rather than System.Net.Mail.SmtpClient, which Microsoft documents as obsolete
+      for new development and which cannot negotiate STARTTLS correctly against several
+      common corporate relays. MimeKit comes with it and is what builds the message.
+      Pinned at 4.17.0, not 4.14.x: the audit gate rejects those for GHSA-9j88-vvj5-vhgr.
+    -->
+    <PackageVersion Include="MailKit" Version="4.17.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Background jobs">
     <!--
       Hangfire hosts every recurring job in AMS.Worker: contract expiry reminders

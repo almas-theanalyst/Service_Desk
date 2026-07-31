@@ -191,6 +191,24 @@ A .NET Worker Service on each PC posts a full inventory daily and a health heart
 
 Software inventory comes from the registry uninstall keys, never `Win32_Product` — querying that class triggers an MSI repair on every installed product.
 
+### 9.4 What the worker runs
+
+Hangfire, with job state in the AssetManagement database rather than a separate Redis: one thing to back up, one thing to restore, and these jobs are far too low-volume for SQL Server storage to be the bottleneck.
+
+| Job | Cadence | Why that cadence |
+| --- | --- | --- |
+| Email outbox drain | every minute | An email about an approval is worth little an hour after the approval |
+| SAP transfer drain | every 5 minutes | Immediate enough to feel live, rare enough not to hammer SAP |
+| Device health alerts | hourly | A disk filling up is a problem measured in days |
+| SAP asset pull | 02:00 daily | Financial fields change on a finance department's cadence |
+| Health history purge | 03:30 daily | After the pull, well away from any working hour |
+
+Every job is a thin wrapper: it resolves a service published by the module that owns the data and calls it. The scheduling lives in the worker; the rules live in the module. A job that reached into another module's `Domain` directly would be the boundary broken by the one caller the architecture test does not scan — `AMS.Worker` is a different assembly.
+
+`AssetHealthHistory` is the only table that grows without bound — every machine writes a row every few minutes — so it is the only thing anything deletes. Ninety days answers "was it like this last quarter" and keeps a database restore from becoming the slow part of a disaster recovery.
+
+Email is queued and drained for the same reason the SAP push is: an approval that already happened must not fail because a mail server is down, and nobody should wait on SMTP to learn whether their allocation went through. The row is also the record that the system tried — a send that happens inline and fails leaves nothing behind but a log line, and "did they ever get told?" is the question that actually gets asked. Five attempts covers a mail server restarting; past that the message is marked Failed, because a bad address retried forever fills the log with one failure and hides every other.
+
 Heartbeats are not queued when offline. Stale metrics are worthless; a CPU reading from four hours ago is not information.
 
 ### 9.1 Resolving the queue
@@ -236,6 +254,16 @@ Ordered by what fails expensively: capability resolution, branch scoping, the tr
 Every endpoint is tested on both halves. A suite of happy paths tells you the code runs, not that it is right — and in this system the interesting behaviour is almost entirely in the refusals: the asset that is already allocated, the transfer that is not approved yet, the branch the caller cannot see, the recovery code that was already spent.
 
 Not-found and not-permitted deliberately return the same response, and the tests assert that they stay indistinguishable.
+
+### 11.1 The coverage gate
+
+`tools/Check-Coverage.ps1` runs both suites and fails below **90% line coverage** — currently 94.6%.
+
+The threshold is not in `coverage.runsettings`, and that is deliberate: the XPlat collector accepts a `Threshold` element and then ignores it. A run at 91% passes a bar set to 99 without a word, which is worse than no gate at all because it reads as a guarantee in the build log. The script parses the report and sets the exit code.
+
+It merges the two reports by file and line rather than summing them. Both suites measure the same assembly, so adding them counts every source line twice — once as covered by the suite that exercises it and once as uncovered by the suite that does not, which reads as roughly half the real figure.
+
+Excluded: generated EF migrations, which every run already proves by creating a database from them, and the two `Program.cs` files, which are host wiring. 90 rather than 100 because a number that can only be reached by testing generated code gets reached by testing generated code, and a suite padded with assertions nobody believes is worse than a smaller one everybody does.
 
 The reports are the exception to "test through the API and trust EF": they are hand-written SQL, so a column rename elsewhere breaks them at runtime rather than at build time. Every report therefore has an integration test that asserts a real figure against seeded rows, and the shared helper puts the response body into the failure message — "expected 200, got 500" without the server's complaint turns a typo into a bisect.
 

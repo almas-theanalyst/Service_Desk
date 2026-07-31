@@ -24,6 +24,15 @@ internal sealed class NotificationsModule : IModule
         // Published port: other modules raise alerts inside their own
         // transaction, so a notification commits with the thing it is about.
         services.AddScoped<INotificationWriter, NotificationWriter>();
+        services.AddScoped<IEmailDispatcher, EmailDispatcher>();
+
+        // The sender is an interface so the drain can be tested without an SMTP
+        // server standing behind it. Everything above it is ordinary code; only
+        // this last hop needs a real socket.
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<EmailOutboxDrainService>();
+        services.AddScoped<IEmailOutboxDrain>(
+            provider => provider.GetRequiredService<EmailOutboxDrainService>());
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

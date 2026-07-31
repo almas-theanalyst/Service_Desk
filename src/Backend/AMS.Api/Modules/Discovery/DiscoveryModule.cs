@@ -1,4 +1,5 @@
 using AMS.Api.Common.Abstractions;
+using AMS.Api.Modules.Discovery.Contracts;
 using AMS.Api.Modules.Discovery.Data;
 using AMS.Api.Modules.Discovery.Features.AgentIntake;
 using AMS.Api.Modules.Discovery.Features.ListDevices;
@@ -30,6 +31,12 @@ internal sealed class DiscoveryModule : IModule
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<AgentApiKeyAuthenticator>();
+        services.AddScoped<DeviceHealthAlertService>();
+        services.AddScoped<HealthHistoryPurgeService>();
+        services.AddScoped<IDeviceHealthAlerting>(
+            provider => provider.GetRequiredService<DeviceHealthAlertService>());
+        services.AddScoped<IHealthHistoryPurge>(
+            provider => provider.GetRequiredService<HealthHistoryPurgeService>());
         services.AddScoped<AgentApiKeyFilter>();
     }
 

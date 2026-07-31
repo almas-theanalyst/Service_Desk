@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Coverage settings for both test projects.
+
+  Format and exclusions only. The threshold is NOT here: the XPlat collector
+  accepts a Threshold element and then ignores it, so a run at 91% passes a bar
+  set to 99 without a word. A gate that does not gate is worse than none,
+  because it reads as a guarantee in the build log. The real gate is
+  tools/Check-Coverage.ps1, which parses the report and sets the exit code.
+
+  What is excluded below is excluded because covering it would assert that a
+  code generator generated code.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+
+          <!--
+            EF migrations: generated, and asserting on them asserts that the
+            generator ran. They are proven by the suite creating a database from
+            them on every single run, which is a stronger check than any unit
+            test of the file would be.
+
+            AMS.Worker/Program.cs: Hangfire registration. Testing it means
+            starting a scheduler and waiting for a cron to fire; the jobs
+            themselves are thin wrappers over module services that are tested
+            directly.
+          -->
+          <ExcludeByFile>
+            **/Common/Persistence/Migrations/**/*.cs,
+            **/AMS.Worker/Program.cs,
+            **/AMS.Api/Program.cs
+          </ExcludeByFile>
+
+          <!-- Generated code and compiler scaffolding. -->
+          <ExcludeByAttribute>
+            Obsolete,
+            GeneratedCodeAttribute,
+            CompilerGeneratedAttribute,
+            ExcludeFromCodeCoverageAttribute
+          </ExcludeByAttribute>
+
+          <Include>[AMS.Api]*,[AMS.Worker]*</Include>
+
+          <UseSourceLink>true</UseSourceLink>
+          <SkipAutoProps>true</SkipAutoProps>
+          <DeterministicReport>true</DeterministicReport>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

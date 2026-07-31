@@ -1,6 +1,7 @@
 using AMS.Api.Common.Persistence;
 using AMS.Api.Common.Time;
 using AMS.Api.Modules.Assets.Contracts;
+using AMS.Api.Modules.SapSync.Contracts;
 using AMS.Api.Modules.SapSync.Domain;
 using AMS.Api.Modules.Transfers.Contracts;
 using Microsoft.Extensions.Options;
@@ -23,7 +24,7 @@ internal sealed class SapTransferDrainService(
     AmsDbContext db,
     IClock clock,
     IOptions<SapOptions> options,
-    ILogger<SapTransferDrainService> logger)
+    ILogger<SapTransferDrainService> logger) : ISapTransferDrain
 {
     public const string SyncType = "TransferPush";
 

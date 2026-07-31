@@ -1,7 +1,7 @@
-using AMS.Api.Common.Persistence;
-using AMS.Api.Common.Time;
-using AMS.Api.Modules.Transfers.Domain;
-using Microsoft.EntityFrameworkCore;
+using AMS.Api.Modules.SapSync.Contracts;
+using AMS.Api.Modules.SapSync.Data;
+using AMS.Api.Modules.SapSync.Domain;
+using Microsoft.Extensions.Options;
 
 namespace AMS.Worker.Jobs;
 
@@ -22,13 +22,10 @@ namespace AMS.Worker.Jobs;
 /// </para>
 /// </remarks>
 internal sealed class SapOutboundDrainJob(
-    AmsDbContext db,
-    IClock clock,
+    ISapTransferDrain drain,
+    IOptions<SapOptions> options,
     ILogger<SapOutboundDrainJob> logger) : IRecurringJob
 {
-    /// <summary>Rows per run. Bounded so one bad batch cannot hold the job open indefinitely.</summary>
-    private const int BatchSize = 100;
-
     /// <summary>Stable Hangfire identifier. Changing it orphans the existing registration.</summary>
     public const string Id = "sap:outbound-drain";
 
@@ -37,34 +34,22 @@ internal sealed class SapOutboundDrainJob(
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        List<AssetTransferRequest> pending = await db.Set<AssetTransferRequest>()
-            .Where(request => request.SapSyncStatus == SapSyncStatus.Pending)
-            .OrderBy(request => request.CompletedOnUtc)
-            .Take(BatchSize)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        if (pending.Count == 0)
+        if (!options.Value.Enabled)
         {
+            // Rows stay Pending. Marking them Sent because the integration is
+            // switched off would claim a push that never happened, and the whole
+            // point of the status column is that an unsynced transfer is visible.
             return;
         }
 
-        foreach (AssetTransferRequest request in pending)
-        {
-            // The SAP client lands here (ARCHITECTURE §8). Until it does, rows
-            // stay Pending rather than being marked Sent — claiming a push that
-            // did not happen would make the failure invisible, and the whole
-            // point of the status column is that an unsynced transfer is
-            // visible on the SAP dashboard.
-            logger.LogInformation(
-                "Transfer {TransferId} is queued for SAP (completed {CompletedOn})",
-                request.Id,
-                request.CompletedOnUtc);
-        }
+        SapDrainResult result = await drain.RunAsync(cancellationToken).ConfigureAwait(false);
 
-        logger.LogInformation(
-            "{Count} transfers awaiting SAP push at {CheckedOn}",
-            pending.Count,
-            clock.UtcNow);
+        if (result.Sent > 0 || result.Failed > 0)
+        {
+            logger.LogInformation(
+                "SAP drain posted {Sent} transfers and failed {Failed}.",
+                result.Sent,
+                result.Failed);
+        }
     }
 }

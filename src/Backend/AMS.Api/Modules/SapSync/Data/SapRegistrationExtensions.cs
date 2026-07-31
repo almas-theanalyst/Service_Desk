@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
+using AMS.Api.Modules.SapSync.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace AMS.Api.Modules.SapSync.Data;
@@ -56,6 +57,11 @@ internal static class SapRegistrationExtensions
 
         services.AddScoped<SapAssetPullService>();
         services.AddScoped<SapTransferDrainService>();
+
+        // Also as their published interfaces, which is how the worker — a
+        // different assembly — reaches them without seeing the implementation.
+        services.AddScoped<ISapAssetPull>(provider => provider.GetRequiredService<SapAssetPullService>());
+        services.AddScoped<ISapTransferDrain>(provider => provider.GetRequiredService<SapTransferDrainService>());
 
         return services;
     }

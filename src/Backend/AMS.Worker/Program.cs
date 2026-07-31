@@ -22,8 +22,16 @@ builder.Services.AddAmsPersistence(builder.Configuration);
 // HTTP-bound identity that AddAmsPersistence installs.
 builder.Services.AddScoped<IAuditIdentity>(_ => new BackgroundAuditIdentity("worker"));
 
+// The jobs themselves are thin: each resolves a service that lives in the
+// module owning the data and calls it. Putting the logic here instead would
+// mean the worker reaching across every module boundary the API respects, in
+// the one assembly the architecture test does not scan.
 builder.Services.AddScoped<ContractExpiryReminderJob>();
 builder.Services.AddScoped<SapOutboundDrainJob>();
+builder.Services.AddScoped<SapAssetPullJob>();
+builder.Services.AddScoped<DeviceHealthAlertJob>();
+builder.Services.AddScoped<HealthHistoryPurgeJob>();
+builder.Services.AddScoped<EmailOutboxDrainJob>();
 
 builder.Services.AddHangfire(configuration => configuration
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
@@ -69,6 +77,26 @@ using (IServiceScope scope = host.Services.CreateScope())
         SapOutboundDrainJob.Id,
         job => job.RunAsync(CancellationToken.None),
         SapOutboundDrainJob.Cron);
+
+    manager.AddOrUpdate<SapAssetPullJob>(
+        SapAssetPullJob.Id,
+        job => job.RunAsync(CancellationToken.None),
+        SapAssetPullJob.Cron);
+
+    manager.AddOrUpdate<DeviceHealthAlertJob>(
+        DeviceHealthAlertJob.Id,
+        job => job.RunAsync(CancellationToken.None),
+        DeviceHealthAlertJob.Cron);
+
+    manager.AddOrUpdate<HealthHistoryPurgeJob>(
+        HealthHistoryPurgeJob.Id,
+        job => job.RunAsync(CancellationToken.None),
+        HealthHistoryPurgeJob.Cron);
+
+    manager.AddOrUpdate<EmailOutboxDrainJob>(
+        EmailOutboxDrainJob.Id,
+        job => job.RunAsync(CancellationToken.None),
+        EmailOutboxDrainJob.Cron);
 }
 
 await host.RunAsync();
