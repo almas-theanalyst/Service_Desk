@@ -42,4 +42,16 @@ public sealed class AmsOptions
     /// </remarks>
     [Required]
     public string FileStorageRoot { get; set; } = "App_Data/uploads";
+
+    /// <summary>
+    /// Sign-in and MFA attempts allowed per minute, per client address.
+    /// </summary>
+    /// <remarks>
+    /// Configurable rather than a constant because the right number differs by
+    /// deployment: a site behind a NAT gateway presents hundreds of users from
+    /// one address, and a limit tuned for direct connections locks all of them
+    /// out. The default suits a direct-connection deployment.
+    /// </remarks>
+    [Range(1, 10_000)]
+    public int CredentialAttemptsPerMinute { get; set; } = 10;
 }

@@ -117,14 +117,11 @@ internal static class ReturnAssetEndpoint
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        allocation.ReturnedOnUtc = clock.UtcNow;
-        allocation.ReceivedByUserId = caller.UserId;
-
-        await assetWrites.SetHolderAsync(
+        await db.ExecuteInTransactionAsync(async token =>
+            {
+            allocation.ReturnedOnUtc = clock.UtcNow;
+            allocation.ReceivedByUserId = caller.UserId;
+            await assetWrites.SetHolderAsync(
             allocation.AssetId,
             null,
             new AssetEventEntry(
@@ -133,16 +130,14 @@ internal static class ReturnAssetEndpoint
                 EmployeeId: allocation.EmployeeId,
                 LocationId: allocation.LocationId,
                 AllocationId: allocation.Id),
-            cancellationToken).ConfigureAwait(false);
-
-        await assetWrites.SetStatusAsync(
+            token).ConfigureAwait(false);
+            await assetWrites.SetStatusAsync(
             allocation.AssetId,
             "In Stock",
             new AssetEventEntry("StatusChanged", "Status set to In Stock", AllocationId: allocation.Id),
-            cancellationToken).ConfigureAwait(false);
-
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            token).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
 
         return TypedResults.NoContent();
     }

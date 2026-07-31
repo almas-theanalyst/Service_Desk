@@ -246,42 +246,36 @@ internal static class TransferEndpoints
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        switch (request.TransferType)
-        {
+        await db.ExecuteInTransactionAsync(async token =>
+            {
+            switch (request.TransferType)
+            {
             case TransferType.Employee:
                 await assetWrites.SetHolderAsync(
                     request.AssetId,
                     request.ToEmployeeId,
                     new AssetEventEntry("Transferred", "Transferred to a new holder", EmployeeId: request.ToEmployeeId),
-                    cancellationToken).ConfigureAwait(false);
+                    token).ConfigureAwait(false);
                 break;
-
             case TransferType.Branch:
                 await assetWrites.SetLocationAsync(
                     request.AssetId,
                     request.ToLocationId!.Value,
                     new AssetEventEntry("Transferred", "Transferred to a new branch", LocationId: request.ToLocationId),
-                    cancellationToken).ConfigureAwait(false);
+                    token).ConfigureAwait(false);
                 break;
-
             default:
                 await assetWrites.AppendEventAsync(
                     request.AssetId,
                     new AssetEventEntry("Transferred", $"{request.TransferType} transfer completed"),
-                    cancellationToken).ConfigureAwait(false);
+                    token).ConfigureAwait(false);
                 break;
-        }
-
-        request.Status = TransferStatus.Completed;
-        request.CompletedOnUtc = clock.UtcNow;
-        request.SapSyncStatus = SapSyncStatus.Pending;
-
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            request.Status = TransferStatus.Completed;
+            request.CompletedOnUtc = clock.UtcNow;
+            request.SapSyncStatus = SapSyncStatus.Pending;
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
 
         return TypedResults.NoContent();
     }

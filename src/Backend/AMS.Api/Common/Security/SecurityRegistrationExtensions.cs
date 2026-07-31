@@ -31,6 +31,10 @@ public static class SecurityRegistrationExtensions
             .AllowAnyMethod()
             .AllowCredentials()));
 
+        int permitLimit = configuration
+            .GetSection(Configuration.AmsOptions.SectionName)
+            .GetValue<int?>(nameof(Configuration.AmsOptions.CredentialAttemptsPerMinute)) ?? 10;
+
         services.AddRateLimiter(limiter =>
         {
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -43,7 +47,7 @@ public static class SecurityRegistrationExtensions
                     context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 10,
+                        PermitLimit = permitLimit,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0,
                     }));

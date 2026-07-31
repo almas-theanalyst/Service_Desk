@@ -145,55 +145,54 @@ internal static class ApproveAllocationEndpoint
 
         string employeeName = names.GetValueOrDefault(approval.EmployeeId) ?? "an employee";
 
-        await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
-
         try
         {
-            AssetAllocation allocation = new()
+            await db.ExecuteInTransactionAsync(async token =>
             {
-                AssetId = approval.AssetId,
-                EmployeeId = approval.EmployeeId,
-                LocationId = approval.LocationId,
-                AllocatedOnUtc = clock.UtcNow,
-            };
+                AssetAllocation allocation = new()
+                {
+                    AssetId = approval.AssetId,
+                    EmployeeId = approval.EmployeeId,
+                    LocationId = approval.LocationId,
+                    AllocatedOnUtc = clock.UtcNow,
+                };
 
-            db.Add(allocation);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                db.Add(allocation);
+                await db.SaveChangesAsync(token).ConfigureAwait(false);
 
-            approval.Status = AllocationApprovalStatus.Approved;
-            approval.DecidedByUserId = caller.UserId;
-            approval.DecidedOnUtc = clock.UtcNow;
-            approval.AllocationId = allocation.Id;
+                approval.Status = AllocationApprovalStatus.Approved;
+                approval.DecidedByUserId = caller.UserId;
+                approval.DecidedOnUtc = clock.UtcNow;
+                approval.AllocationId = allocation.Id;
 
-            await assetWrites.SetHolderAsync(
-                approval.AssetId,
-                approval.EmployeeId,
-                new AssetEventEntry(
+                await assetWrites.SetHolderAsync(
+                    approval.AssetId,
+                    approval.EmployeeId,
+                    new AssetEventEntry(
+                        "Allocated",
+                        $"Allocated to {employeeName}",
+                        EmployeeId: approval.EmployeeId,
+                        LocationId: approval.LocationId,
+                        AllocationId: allocation.Id),
+                    token).ConfigureAwait(false);
+
+                await assetWrites.SetStatusAsync(
+                    approval.AssetId,
                     "Allocated",
-                    $"Allocated to {employeeName}",
-                    EmployeeId: approval.EmployeeId,
-                    LocationId: approval.LocationId,
-                    AllocationId: allocation.Id),
-                cancellationToken).ConfigureAwait(false);
+                    new AssetEventEntry("StatusChanged", "Status set to Allocated", AllocationId: allocation.Id),
+                    token).ConfigureAwait(false);
 
-            await assetWrites.SetStatusAsync(
-                approval.AssetId,
-                "Allocated",
-                new AssetEventEntry("StatusChanged", "Status set to Allocated", AllocationId: allocation.Id),
-                cancellationToken).ConfigureAwait(false);
-
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return true;
+            }, cancellationToken).ConfigureAwait(false);
 
             return TypedResults.NoContent();
         }
         catch (DbUpdateException exception)
             when (exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation })
         {
-            await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-
+            // The strategy disposed the transaction without committing, so the
+            // rollback has already happened. A unique violation is not transient
+            // and is never retried — it is turned into a readable conflict here.
             return TypedResults.Problem(
                 "This asset was allocated by someone else a moment ago. Reload the queue.",
                 statusCode: StatusCodes.Status409Conflict);

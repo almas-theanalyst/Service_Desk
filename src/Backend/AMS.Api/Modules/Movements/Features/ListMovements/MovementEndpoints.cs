@@ -121,15 +121,12 @@ internal static class MovementEndpoints
             .GetNamesAsync([movement.ToLocationId], cancellationToken)
             .ConfigureAwait(false);
 
-        await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        movement.Status = MovementStatus.Received;
-        movement.ReceivedOnUtc = clock.UtcNow;
-        movement.ReceivedByUserId = caller.UserId;
-
-        await assetWrites.SetLocationAsync(
+        await db.ExecuteInTransactionAsync(async token =>
+            {
+            movement.Status = MovementStatus.Received;
+            movement.ReceivedOnUtc = clock.UtcNow;
+            movement.ReceivedByUserId = caller.UserId;
+            await assetWrites.SetLocationAsync(
             movement.AssetId,
             movement.ToLocationId,
             new AssetEventEntry(
@@ -137,10 +134,9 @@ internal static class MovementEndpoints
                 $"Received at {names.GetValueOrDefault(movement.ToLocationId) ?? "destination"}",
                 LocationId: movement.ToLocationId,
                 MovementId: movement.Id),
-            cancellationToken).ConfigureAwait(false);
-
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            token).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
 
         return TypedResults.NoContent();
     }

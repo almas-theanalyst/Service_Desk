@@ -223,13 +223,11 @@ internal static class VerificationEndpoints
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(cancellationToken)
-            .ConfigureAwait(false);
-
         try
         {
-            db.Add(new PhysicalVerification
+            await db.ExecuteInTransactionAsync(async token =>
+            {
+                db.Add(new PhysicalVerification
             {
                 PhysicalVerificationCycleId = request.CycleId,
                 AssetId = request.AssetId,
@@ -283,16 +281,17 @@ internal static class VerificationEndpoints
                     cancellationToken).ConfigureAwait(false);
             }
 
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return true;
+            }, cancellationToken).ConfigureAwait(false);
 
             return TypedResults.Created($"/api/verification/{request.AssetId}");
         }
         catch (DbUpdateException exception)
             when (exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation })
         {
-            await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-
+            // Already rolled back by the execution strategy. A duplicate is not
+            // transient and is never retried — the mobile client's offline queue
+            // gets a conflict it can treat as success.
             return TypedResults.Problem(
                 "This asset has already been verified in this cycle.",
                 statusCode: StatusCodes.Status409Conflict);
