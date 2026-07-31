@@ -110,8 +110,8 @@
             ],
             "coverageThresholds": {
               "lines": 73,
-              "branches": 76,
-              "statements": 71,
+              "branches": 77,
+              "statements": 72,
               "functions": 44
             }
           }

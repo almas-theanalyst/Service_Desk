@@ -38,10 +38,23 @@ export class ToastService {
     this.show(text, 'info');
   }
 
-  /** Turns whatever a failed call threw into something worth reading. */
+  /**
+   * Turns whatever a failed call threw into something worth reading.
+   *
+   * The server writes its refusals carefully — "Asset number LAP-2026-0184 is
+   * already in use", "That subcategory does not belong to the chosen category"
+   * — and each is the difference between somebody fixing their input and
+   * somebody raising a ticket. They arrive as RFC 9457 problem details inside
+   * an `HttpErrorResponse`, which is *not* an `Error`, so reading only
+   * `Error.message` threw every one of them away and showed the caller's
+   * generic wording instead.
+   *
+   * The fallback is still used when the body says nothing actionable — a 500
+   * with an empty body is better described by the caller than by
+   * "Http failure response for /api/assets: 500 Internal Server Error".
+   */
   failure(error: unknown, fallback: string): void {
-    const text = error instanceof Error && error.message ? error.message : fallback;
-    this.show(text, 'error');
+    this.show(describe(error) ?? fallback, 'error');
   }
 
   dismiss(): void {
@@ -51,4 +64,38 @@ export class ToastService {
   private show(text: string, kind: ToastKind): void {
     this.current.set({ text, kind, issuedAt: Date.now() });
   }
+}
+
+/** The most specific message the failure carries, or null if it carries none. */
+function describe(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null) {
+    return null;
+  }
+
+  const body = (error as { error?: unknown }).error;
+
+  if (typeof body === 'string' && body.trim()) {
+    return body;
+  }
+
+  if (typeof body === 'object' && body !== null) {
+    // Detail before title: "Asset number X is already in use" says more than
+    // "Conflict", and problem details carry both.
+    const detail = (body as { detail?: unknown }).detail;
+
+    if (typeof detail === 'string' && detail.trim()) {
+      return detail;
+    }
+
+    const title = (body as { title?: unknown }).title;
+
+    if (typeof title === 'string' && title.trim()) {
+      return title;
+    }
+  }
+
+  // A plain Error thrown client-side. Checked last so an HttpErrorResponse —
+  // whose own `message` is the unreadable "Http failure response for ..." —
+  // never reaches it.
+  return error instanceof Error && error.message ? error.message : null;
 }
