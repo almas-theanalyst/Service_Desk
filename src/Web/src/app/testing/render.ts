@@ -6,6 +6,23 @@ import { SessionService } from '../core/auth/session.service';
 
 import { Overrides, provideApiStubs } from './api-stubs';
 
+/**
+ * Canvas, enough of it for DevExtreme to start.
+ *
+ * `dx-chart` probes which image formats it could export to by calling
+ * `toDataURL` and reading the result — jsdom returns null without the native
+ * `canvas` package, and the probe throws before a single bar is drawn. Adding
+ * that package pulls a C++ toolchain into the build for a test that never
+ * exports anything, so the two methods it touches are stubbed instead.
+ *
+ * Run at import time because the probe happens during the chart's own
+ * construction, before any spec body gets a chance to arrange anything.
+ */
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.toDataURL = (): string => 'data:image/png;base64,';
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
+}
+
 /** What a spec passes in: API data per client, and the caller's capabilities. */
 export interface RenderOptions {
   readonly api?: Record<string, Overrides>;
