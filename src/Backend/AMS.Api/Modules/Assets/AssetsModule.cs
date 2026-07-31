@@ -22,6 +22,7 @@ internal sealed class AssetsModule : IModule
         services.AddScoped<IAssetHoldingReads, AssetHoldingReads>();
         services.AddScoped<IAssetDescriptorReads, AssetDescriptorReads>();
         services.AddScoped<IAssetStateWrites, AssetStateWrites>();
+        services.AddScoped<IAssetInventoryWrites, AssetInventoryWrites>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
