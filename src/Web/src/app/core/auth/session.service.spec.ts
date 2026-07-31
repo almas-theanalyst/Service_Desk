@@ -9,6 +9,7 @@ function response(overrides: Partial<SignInResponse> = {}): SignInResponse {
   return {
     token: 'token',
     expiresOnUtc: new Date(Date.now() + 60_000).toISOString(),
+    userId: 7,
     displayName: 'Vikram Singh',
     roles: ['SuperAdmin'],
     capabilities: ['asset.view'],

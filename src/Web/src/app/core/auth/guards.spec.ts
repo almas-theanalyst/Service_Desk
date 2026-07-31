@@ -10,10 +10,11 @@ import { SessionService } from './session.service';
 const ROUTE = {} as ActivatedRouteSnapshot;
 const STATE = { url: '/assets' } as RouterStateSnapshot;
 
-function signIn(capabilities: readonly string[]): void {
+function signIn(capabilities: string[]): void {
   const response: SignInResponse = {
     token: 'token',
     expiresOnUtc: new Date(Date.now() + 60_000).toISOString(),
+    userId: 12,
     displayName: 'Suresh Kumar',
     roles: ['Technician'],
     capabilities,
