@@ -1,6 +1,7 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.Notifications.Contracts;
 using AMS.Api.Modules.Notifications.Data;
+using AMS.Api.Modules.Notifications.Features.EmailSettings;
 using AMS.Api.Modules.Notifications.Features.ListNotifications;
 
 namespace AMS.Api.Modules.Notifications;
@@ -42,5 +43,11 @@ internal sealed class NotificationsModule : IModule
         endpoints.MapGroup("/api/notifications")
                  .WithTags("Notifications")
                  .MapNotifications();
+
+        // A separate group: configuring where mail goes out from is an
+        // administrator's settings screen, not part of anybody's alert list.
+        endpoints.MapGroup("/api/settings")
+                 .WithTags("Settings")
+                 .MapEmailSettings();
     }
 }

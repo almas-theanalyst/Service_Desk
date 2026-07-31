@@ -34,7 +34,9 @@ public sealed record CreateRequestRequest(
     string? Description,
     RequestPriority Priority,
     int? AssetId,
-    int? OnBehalfOfEmployeeId);
+    int? OnBehalfOfEmployeeId,
+    int? RequestCategoryId,
+    int? RequestSubCategoryId);
 
 /// <summary>The queue, a ticket's history, and raising one.</summary>
 internal static class ServiceRequestEndpoints
@@ -165,6 +167,37 @@ internal static class ServiceRequestEndpoints
             return TypedResults.Problem("A subject is required.", statusCode: StatusCodes.Status400BadRequest);
         }
 
+        // A subcategory that belongs to a different category would classify the
+        // ticket as two unrelated things at once, and every report grouping on
+        // either column would then disagree with the other.
+        if (request.RequestSubCategoryId is { } subCategoryId)
+        {
+            bool belongs = await db.Set<RequestSubCategory>()
+                .AnyAsync(
+                    sub => sub.Id == subCategoryId
+                        && sub.IsActive
+                        && sub.RequestCategoryId == request.RequestCategoryId,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!belongs)
+            {
+                return TypedResults.Problem(
+                    "That subcategory does not belong to the chosen category.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+        }
+
+        if (request.RequestCategoryId is { } categoryId
+            && !await db.Set<RequestCategory>()
+                .AnyAsync(category => category.Id == categoryId && category.IsActive, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            return TypedResults.Problem(
+                "That category is not one tickets can be raised under.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
         RequestStatus? openStatus = await db.Set<RequestStatus>()
             .FirstOrDefaultAsync(status => !status.IsClosedState, cancellationToken)
             .ConfigureAwait(false);
@@ -187,6 +220,8 @@ internal static class ServiceRequestEndpoints
             Priority = request.Priority,
             RequestStatusId = openStatus.Id,
             AssetId = request.AssetId,
+            RequestCategoryId = request.RequestCategoryId,
+            RequestSubCategoryId = request.RequestSubCategoryId,
             RequestedByEmployeeId = caller.EmployeeId ?? 0,
             OnBehalfOfEmployeeId = request.OnBehalfOfEmployeeId,
             LocationId = caller.BranchIds.FirstOrDefault(),
