@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, model, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { of } from 'rxjs';
 import {
   DxButtonModule,
   DxCheckBoxModule,
@@ -13,6 +24,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
 
 import { ContractsApi, OrganizationApi } from '../../core/api/api.contracts';
 import { ContractType } from '../../core/api/models';
+import type { ContractDetail } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 
@@ -42,6 +54,11 @@ const TYPE_OPTIONS: { label: string; value: ContractType }[] = [
  * `ContractReminderLogs`) is the entire reason a contract's end date matters
  * to anyone after this dialog closes.
  */
+/** A 409 from the concurrency check, as HttpClient surfaces it. */
+function isConflict(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { status?: number }).status === 409;
+}
+
 @Component({
   selector: 'ams-contract-form-dialog',
   imports: [
@@ -59,7 +76,7 @@ const TYPE_OPTIONS: { label: string; value: ContractType }[] = [
     <dx-popup
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
-      title="New contract"
+      [title]="editing() ? 'Edit contract' : 'New contract'"
       [width]="440"
       [height]="'auto'"
       [showCloseButton]="true"
@@ -223,11 +240,49 @@ export class ContractFormDialog {
   private readonly refresh = inject(RefreshBus);
   private readonly toast = inject(ToastService);
 
+  /**
+   * The contract being corrected, by id, or null to register a new one.
+   *
+   * The detail is read fresh rather than taken from the list row, for two
+   * reasons: the row carries no rowVersion, and editing against a copy that has
+   * been sitting on screen invites a conflict the user could have avoided by
+   * seeing the current values first.
+   */
+  readonly contractId = input<number | null>(null);
+
   readonly visible = model(false);
 
   readonly created = output<void>();
 
+  readonly saved = output<void>();
+
   protected readonly typeOptions = TYPE_OPTIONS;
+
+  protected readonly editing = computed(() => this.contractId() !== null);
+
+  private readonly detail = rxResource({
+    params: () => this.contractId(),
+    stream: ({ params }) =>
+      params === null ? of(null) : this.contracts.get(params),
+  });
+
+  /** Fills the form once the current values arrive. */
+  private readonly prefill = effect(() => {
+    const contract = this.detail.value();
+
+    if (!contract) {
+      return;
+    }
+
+    this.contractNumber.set(contract.contractNumber);
+    this.contractName.set(contract.contractName);
+    // Both dates: submit validates that the end follows the start, so leaving
+    // the start empty would refuse an edit on a field nobody touched.
+    this.startDate.set(new Date(contract.startDate));
+    this.endDate.set(new Date(contract.endDate));
+    this.contractValue.set(contract.contractValue);
+    this.autoRenew.set(contract.autoRenew);
+  });
 
   protected readonly contractNumber = signal('');
   protected readonly contractName = signal('');
@@ -277,6 +332,14 @@ export class ContractFormDialog {
     this.busy.set(true);
     this.error.set(null);
 
+    const editing = this.detail.value();
+
+    if (editing) {
+      this.saveEdit(editing, end);
+
+      return;
+    }
+
     this.contracts
       .create({
         contractNumber: this.contractNumber().trim(),
@@ -302,6 +365,46 @@ export class ContractFormDialog {
         error: (error: unknown) => {
           this.busy.set(false);
           this.toast.failure(error, 'The contract could not be created.');
+        },
+      });
+  }
+
+  /**
+   * Saves a correction.
+   *
+   * Sends the rowVersion the row was listed with, so an edit made against a
+   * stale copy is refused rather than overwriting whatever somebody else
+   * changed. A 409 means exactly that, and the honest answer is to reload
+   * rather than retry with the same version.
+   */
+  private saveEdit(contract: ContractDetail, end: Date): void {
+    this.contracts
+      .update(contract.id, {
+        contractName: this.contractName().trim(),
+        vendorId: this.vendorId(),
+        startDate: contract.startDate,
+        endDate: end.toISOString().slice(0, 10),
+        contractValue: this.contractValue(),
+        licensedSeats: null,
+        autoRenew: this.autoRenew(),
+        remarks: null,
+        rowVersion: contract.rowVersion,
+      })
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.toast.success(`${this.contractName().trim()} updated`);
+          this.visible.set(false);
+          this.refresh.bump();
+          this.saved.emit();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.error.set(
+            isConflict(error)
+              ? 'Somebody else changed this contract while you were editing. Close and reopen it to see their version.'
+              : 'The contract could not be saved.',
+          );
         },
       });
   }

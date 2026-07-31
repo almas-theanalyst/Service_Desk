@@ -80,11 +80,26 @@ const COLUMNS: readonly AmsGridColumn[] = [
         </span>
         @if (canManage()) {
           <dx-button stylingMode="text" text="Renew" (onClick)="openRenew(cell.data)" />
+          <dx-button stylingMode="text" text="Edit" (onClick)="openEdit(cell.data)" />
+          <dx-button stylingMode="text" text="Delete" (onClick)="openDelete(cell.data)" />
         }
       </div>
     </ng-template>
 
-    <ams-contract-form-dialog [(visible)]="formOpen" (created)="page.reload()" />
+    <ams-contract-form-dialog
+      [(visible)]="formOpen"
+      [contractId]="editTarget()"
+      (created)="page.reload()"
+      (saved)="page.reload()"
+    />
+
+    <ams-confirm-dialog
+      [(visible)]="deleteVisible"
+      title="Delete this contract?"
+      [message]="deleteMessage()"
+      confirmLabel="Delete contract"
+      (confirmed)="confirmDelete()"
+    />
 
     <ams-confirm-dialog
       [(visible)]="renewVisible"
@@ -142,6 +157,12 @@ export class ContractListPage {
 
   protected readonly renewTarget = signal<ContractListItem | null>(null);
 
+  protected readonly editTarget = signal<number | null>(null);
+
+  protected readonly deleteVisible = signal(false);
+
+  protected readonly deleteTarget = signal<ContractListItem | null>(null);
+
   protected readonly page = rxResource({
     params: () => this.refresh.version(),
     stream: () => this.contracts.list(),
@@ -177,6 +198,49 @@ export class ContractListPage {
 
   protected expiryLabel(daysToExpiry: number): string {
     return daysToExpiry < 0 ? `${Math.abs(daysToExpiry)}d overdue` : `${daysToExpiry} days`;
+  }
+
+  protected openEdit(contract: ContractListItem): void {
+    this.editTarget.set(contract.id);
+    this.formOpen.set(true);
+  }
+
+  /**
+   * Asks before deleting, and says what is lost.
+   *
+   * Deleting a contract is the one destructive action on this screen: the
+   * coverage rows go with it, so an asset that was under warranty stops
+   * appearing in the expiry report with no trace of why.
+   */
+  protected openDelete(contract: ContractListItem): void {
+    this.deleteTarget.set(contract);
+    this.deleteVisible.set(true);
+  }
+
+  protected deleteMessage = computed(() => {
+    const target = this.deleteTarget();
+
+    return target === null
+      ? ''
+      : `${target.contractName} and its asset coverage will be removed. Assets it covered stop appearing in the expiry report.`;
+  });
+
+  protected confirmDelete(): void {
+    const target = this.deleteTarget();
+
+    if (target === null) {
+      return;
+    }
+
+    this.contracts.delete(target.id).subscribe({
+      next: () => {
+        this.toast.success(`${target.contractName} deleted.`);
+        this.deleteTarget.set(null);
+        this.page.reload();
+        this.refresh.bump();
+      },
+      error: (error: unknown) => this.toast.failure(error, 'The contract could not be deleted.'),
+    });
   }
 
   protected openRenew(contract: ContractListItem): void {
