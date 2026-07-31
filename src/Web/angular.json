@@ -23,7 +23,11 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "allowedCommonJsDependencies": ["qrcode", "exceljs", "file-saver"],
+            "allowedCommonJsDependencies": [
+              "qrcode",
+              "exceljs",
+              "file-saver"
+            ],
             "assets": [
               {
                 "glob": "**/*",
@@ -75,7 +79,10 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "proxyConfig": "proxy.conf.json", "port": 1500 },
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 1500
+          },
           "configurations": {
             "production": {
               "buildTarget": "ams-web:build:production"
@@ -89,7 +96,24 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "runnerConfig": true
+            "runnerConfig": true,
+            "coverageExclude": [
+              "src/main.ts",
+              "src/app/core/api/generated/**",
+              "src/environments/**",
+              "src/app/testing/**",
+              "src/devextreme-license.ts"
+            ],
+            "coverageReporters": [
+              "text-summary",
+              "json-summary"
+            ],
+            "coverageThresholds": {
+              "lines": 70,
+              "branches": 70,
+              "statements": 68,
+              "functions": 42
+            }
           }
         }
       }

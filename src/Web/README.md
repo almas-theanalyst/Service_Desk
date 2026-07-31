@@ -61,3 +61,46 @@ src/app/
 - **Every dimension in rem**, outside the reset in `styles.scss`.
 - **Route guards check capabilities, never role names**, mirroring the server.
   They hide; the API is what enforces.
+
+## Testing
+
+```
+npm test                 # the suite
+npm run test:coverage    # the suite with the coverage gate
+../../tools/Check-WebCoverage.ps1
+```
+
+Specs sit beside their subject as `*.spec.ts` and are named
+`Method_Scenario_Expectation`. `src/app/testing/` holds the harness: stub API
+clients that return real observables over an in-memory dataset, and a `render`
+helper that mirrors the app — zoneless, real router, a session created through
+`SessionService.signIn`.
+
+Two limits worth knowing before writing a screen spec:
+
+- **`dx-data-grid` renders no rows.** It measures itself before drawing and
+  jsdom reports every element as zero-sized, so its body stays empty however
+  long a spec waits. Assert through `gridData(fixture)`, which reads what was
+  bound to the grid; the grid's own rendering is DevExtreme's to test.
+- **Awaiting a loading state hangs.** `whenStable()` waits for the very request
+  the loading state describes. Pass `settle: false` to `render` for those.
+
+### The coverage gate
+
+`coverageThresholds` in `angular.json` fails the run when unmet. The numbers
+there are a **ratchet, not a target**: they sit at the currently measured floor
+rather than at the 90% the backend holds, because most screens still have no
+component spec. A gate set above reality is one somebody switches off; a gate at
+the floor stops the number sliding backwards while the specs get written. Raise
+it as they land — the target is 90 lines.
+
+### Regenerating the API types
+
+```
+npm run api:types        # against a running API on :1600
+```
+
+`src/app/core/api/generated/ams-api.d.ts` is the only description of the
+contract. `models.ts` aliases it, `TypedHttp` checks routes and bodies against
+it at compile time, and `api-coverage.spec.ts` fails if the API grows an
+endpoint no client calls.
