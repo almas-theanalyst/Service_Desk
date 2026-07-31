@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, model, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
   DxButtonModule,
@@ -11,6 +21,7 @@ import {
 import { DxTemplateModule } from 'devextreme-angular/core';
 
 import { AssetsApi, CustomFieldsApi, OrganizationApi } from '../../core/api/api.contracts';
+import type { AssetDetail } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 
@@ -24,6 +35,11 @@ import { ToastService } from '../../core/ui/toast.service';
  * hard-coded per category, which is the whole reason the custom-field engine
  * exists.
  */
+/** A 409 from the concurrency check, as HttpClient surfaces it. */
+function isConflict(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { status?: number }).status === 409;
+}
+
 @Component({
   selector: 'ams-asset-form-dialog',
   imports: [
@@ -40,7 +56,7 @@ import { ToastService } from '../../core/ui/toast.service';
     <dx-popup
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
-      title="New asset"
+      [title]="editing() ? 'Edit asset' : 'New asset'"
       [width]="460"
       [height]="'auto'"
       [showCloseButton]="true"
@@ -243,15 +259,28 @@ export class AssetFormDialog {
   private readonly refresh = inject(RefreshBus);
   private readonly toast = inject(ToastService);
 
+  /**
+   * The asset being corrected, or null to register a new one.
+   *
+   * One dialog for both because the fields are the same ones; a second
+   * component would be the same form with a different verb, and the two would
+   * drift the first time a field was added to one of them.
+   */
+  readonly asset = input<AssetDetail | null>(null);
+
   readonly visible = model(false);
 
   readonly created = output<void>();
+
+  readonly saved = output<void>();
 
   private readonly categoriesResource = rxResource({
     stream: () => this.assets.categories(),
   });
 
   protected readonly categories = computed(() => [...(this.categoriesResource.value() ?? [])]);
+
+  protected readonly editing = computed(() => this.asset() !== null);
 
   protected readonly assetNumber = signal('');
   protected readonly assetName = signal('');
@@ -288,6 +317,27 @@ export class AssetFormDialog {
     () => this.categories().find((category) => category.id === this.categoryId())?.categoryName ?? 'Category',
   );
 
+  /**
+   * Loads the asset's current values into the form.
+   *
+   * Run from an effect rather than in the click handler so the fields are
+   * already right when the dialog opens — a form that fills in after it is
+   * visible reads as a flicker, and somebody who types fast can lose an edit
+   * to it.
+   */
+  private readonly prefill = effect(() => {
+    const asset = this.asset();
+
+    if (asset === null) {
+      return;
+    }
+
+    this.assetNumber.set(asset.assetNumber);
+    this.assetName.set(asset.assetName);
+    this.serialNumber.set(asset.serialNumber ?? '');
+    this.purchaseCost.set(asset.purchaseCost);
+  });
+
   protected readonly canSubmit = computed(
     () =>
       this.assetName().trim().length > 0 &&
@@ -315,6 +365,14 @@ export class AssetFormDialog {
 
     this.busy.set(true);
     this.error.set(null);
+
+    const editing = this.asset();
+
+    if (editing !== null) {
+      this.saveEdit(editing, assetCategoryId);
+
+      return;
+    }
 
     this.assets
       .create({
@@ -351,6 +409,46 @@ export class AssetFormDialog {
           this.busy.set(false);
           this.error.set(
             error instanceof Error && error.message ? error.message : 'The asset could not be created.',
+          );
+        },
+      });
+  }
+
+  /**
+   * Saves a correction.
+   *
+   * The rowVersion the asset was read with goes back with it, so an edit made
+   * against a stale copy is refused rather than quietly overwriting whatever
+   * somebody else changed in the meantime. A 409 says exactly that, and the
+   * only honest response is to ask for a reload — retrying with the same stale
+   * version would just fail again.
+   */
+  private saveEdit(asset: AssetDetail, assetCategoryId: number): void {
+    this.assets
+      .update(asset.id, {
+        assetName: this.assetName().trim(),
+        serialNumber: this.serialNumber().trim() || null,
+        assetCategoryId,
+        acquisitionDate: asset.acquisitionDate,
+        calibrationStartDate: null,
+        calibrationEndDate: null,
+        remarks: asset.remarks,
+        rowVersion: asset.rowVersion,
+      })
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.toast.success(`${this.assetNumber().trim()} updated`);
+          this.visible.set(false);
+          this.refresh.bump();
+          this.saved.emit();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.error.set(
+            isConflict(error)
+              ? 'Somebody else changed this asset while you were editing. Close and reopen it to see their version.'
+              : 'The asset could not be saved.',
           );
         },
       });

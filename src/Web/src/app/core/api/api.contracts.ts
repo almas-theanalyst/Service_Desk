@@ -76,6 +76,7 @@ import type {
   SyncSummary,
   TransferListItem,
   UnmappedAsset,
+  UpdateAssetRequest,
   UserRow,
   VendorListItem,
   VerificationCompletion,
@@ -144,7 +145,16 @@ export abstract class AssetsApi {
   abstract get(assetId: number): Observable<AssetDetail>;
   abstract byQr(qrValue: string): Observable<AssetDetail>;
   abstract create(request: CreateAssetRequest): Observable<unknown>;
+  /**
+   * Corrects an asset.
+   *
+   * Carries the rowVersion it was read with, so an edit against a stale copy is
+   * refused rather than silently overwriting somebody else's change.
+   */
+  abstract update(assetId: number, request: UpdateAssetRequest): Observable<void>;
   abstract scrap(assetId: number, reason: string): Observable<void>;
+  abstract customValues(assetId: number): Observable<Record<string, string>>;
+  abstract setCustomValues(assetId: number, values: Record<string, string>): Observable<void>;
   abstract assignQr(assetId: number): Observable<QrAssignment>;
   abstract qrLabels(): Observable<readonly QrLabel[]>;
   /** Reference data every asset form needs; there is no other source for it. */

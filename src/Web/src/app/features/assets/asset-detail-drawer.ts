@@ -9,6 +9,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 import { AllocateDialog } from '../allocations/allocate-dialog';
+import { AssetFormDialog } from './asset-form-dialog';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { EventTimeline } from '../../shared/ui/event-timeline';
 
@@ -28,6 +29,7 @@ import { EventTimeline } from '../../shared/ui/event-timeline';
   selector: 'ams-asset-detail-drawer',
   imports: [
     AllocateDialog,
+    AssetFormDialog,
     ConfirmDialog,
     CurrencyPipe,
     DxButtonModule,
@@ -73,8 +75,11 @@ import { EventTimeline } from '../../shared/ui/event-timeline';
 
       <!-- Hidden entirely when nothing is offered: an empty bordered strip reads
            as a row of controls that failed to load. -->
-      @if (canAllocate() || returnableAllocationId() || canScrap()) {
+      @if (canAllocate() || returnableAllocationId() || canScrap() || canEdit()) {
         <div class="actions">
+          @if (canEdit()) {
+            <dx-button stylingMode="outlined" text="Edit" (onClick)="editOpen.set(true)" />
+          }
           @if (canAllocate()) {
             <dx-button
               type="default"
@@ -116,6 +121,10 @@ import { EventTimeline } from '../../shared/ui/event-timeline';
         confirmLabel="Scrap asset"
         (confirmed)="scrap(asset.id)"
       />
+
+      <!-- Passed the loaded asset, so the form opens already filled and the
+           rowVersion goes back with the save. -->
+      <ams-asset-form-dialog [(visible)]="editOpen" [asset]="asset" (saved)="reload()" />
     }
   `,
   styleUrl: './asset-detail-drawer.scss',
@@ -134,6 +143,7 @@ export class AssetDetailDrawer {
   readonly changed = output<void>();
 
   protected readonly allocateOpen = signal(false);
+  protected readonly editOpen = signal(false);
   protected readonly scrapOpen = signal(false);
 
   protected readonly detail = rxResource({
@@ -163,9 +173,19 @@ export class AssetDetailDrawer {
 
   protected readonly canScrap = computed(() => {
     const status = this.detail.value()?.statusName;
+
     return status !== undefined && status !== 'Scrapped' && status !== 'Allocated' &&
       this.session.has(Capabilities.assetScrap);
   });
+
+  /**
+   * Whether to offer the edit action.
+   *
+   * Capability only, unlike scrap: correcting a mistyped name is reasonable on
+   * an asset in any state, including one already scrapped — the register should
+   * stay truthful about things that no longer exist.
+   */
+  protected readonly canEdit = computed(() => this.session.has(Capabilities.assetEdit));
 
   /** The allocation this asset's holder has asked to hand back, if any. */
   protected readonly returnableAllocationId = computed(() => {

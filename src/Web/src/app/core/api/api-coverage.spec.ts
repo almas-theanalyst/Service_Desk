@@ -43,12 +43,6 @@ const NEVER_WEB_FACING: readonly string[] = [
  * without anybody noticing.
  */
 const UNWIRED: readonly string[] = [
-  // Editing an asset. asset.edit exists on the server and the register is
-  // create-only, so a typo in an asset name cannot be corrected from the web.
-  'put /api/assets/{assetId}',
-  'get /api/assets/{assetId}/custom-values',
-  'put /api/assets/{assetId}/custom-values',
-
   // Correcting a contract. The dialog is create-only; renew exists.
   'put /api/contracts/{contractId}',
   'delete /api/contracts/{contractId}',

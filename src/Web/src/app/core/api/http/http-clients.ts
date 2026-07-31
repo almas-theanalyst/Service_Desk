@@ -100,6 +100,7 @@ import type {
   SyncSummary,
   TransferListItem,
   UnmappedAsset,
+  UpdateAssetRequest,
   UserRow,
   VendorListItem,
   VerificationCompletion,
@@ -261,8 +262,20 @@ export class HttpAssetsApi extends AssetsApi {
     return this.api.post('/api/assets', request);
   }
 
+  update(assetId: number, request: UpdateAssetRequest): Observable<void> {
+    return this.api.put('/api/assets/{assetId}', request, { path: { assetId } });
+  }
+
   scrap(assetId: number, reason: string): Observable<void> {
     return this.api.post('/api/assets/{assetId}/scrap', { reason }, { path: { assetId } });
+  }
+
+  customValues(assetId: number): Observable<Record<string, string>> {
+    return this.api.get('/api/assets/{assetId}/custom-values', { path: { assetId } });
+  }
+
+  setCustomValues(assetId: number, values: Record<string, string>): Observable<void> {
+    return this.api.put('/api/assets/{assetId}/custom-values', { values }, { path: { assetId } });
   }
 
   assignQr(assetId: number): Observable<QrAssignment> {
