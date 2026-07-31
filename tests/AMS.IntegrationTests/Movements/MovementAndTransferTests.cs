@@ -310,6 +310,109 @@ public sealed class MovementAndTransferTests(AmsApiFactory factory)
 
     // ---------- helpers ----------
 
+    [Fact]
+    public async Task List_ForABranchTransfer_NamesBothBranches()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        (int assetId, int from, int to) = await ArrangeShippableAssetAsync("MT-LIST-BRANCH");
+
+        await RaiseTransferAsync(client, assetId, "Branch", toLocationId: to);
+
+        TransferListItem row = await FindTransferAsync(client, assetId);
+
+        (string fromName, string toName) = await BranchNamesAsync(from, to);
+
+        // The register's whole job on this row: where the asset is leaving and
+        // where it is going. Two identical dashes would make it unreviewable.
+        row.From.ShouldBe(fromName);
+        row.To.ShouldBe(toName);
+    }
+
+    [Fact]
+    public async Task List_ForAnEmployeeTransfer_NamesTheEmployee()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        (int assetId, _, int employeeId) = await ArrangeAssetAndEmployeeAsync("MT-LIST-EMP");
+
+        await RaiseTransferAsync(client, assetId, "Employee", toEmployeeId: employeeId);
+
+        TransferListItem row = await FindTransferAsync(client, assetId);
+
+        string employeeName = await EmployeeNameAsync(employeeId);
+
+        row.To.ShouldBe(employeeName);
+    }
+
+    [Fact]
+    public async Task List_ForADepartmentTransfer_NamesTheDepartment()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        (int assetId, _, _) = await ArrangeShippableAssetAsync("MT-LIST-DEPT");
+
+        (int departmentId, string departmentName) = await FirstDepartmentAsync();
+
+        await RaiseTransferAsync(client, assetId, "Department", toDepartmentId: departmentId);
+
+        TransferListItem row = await FindTransferAsync(client, assetId);
+
+        // This rendered "—" at both ends until the department port existed, so
+        // the person approving a department transfer could not see where the
+        // asset was going.
+        row.To.ShouldBe(departmentName);
+    }
+
+    [Fact]
+    public async Task List_ForACostCentreTransfer_ShowsTheCostCentreItself()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        (int assetId, _, _) = await ArrangeShippableAssetAsync("MT-LIST-CC");
+
+        await RaiseTransferAsync(client, assetId, "CostCenter", toCostCenter: "CC-4021");
+
+        TransferListItem row = await FindTransferAsync(client, assetId);
+
+        // A cost centre is a free-text code with no table behind it, so the
+        // value stored is the value shown.
+        row.To.ShouldBe("CC-4021");
+    }
+
+    [Fact]
+    public async Task List_ForATransferWithNoOrigin_ShowsADashRatherThanBlank()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        (int assetId, _, _) = await ArrangeShippableAssetAsync("MT-LIST-NOFROM");
+
+        await RaiseTransferAsync(client, assetId, "CostCenter", toCostCenter: "CC-5000");
+
+        TransferListItem row = await FindTransferAsync(client, assetId);
+
+        // An asset that was never assigned a cost centre has no origin. A blank
+        // cell reads as data somebody should go and find; a dash says there is
+        // none.
+        row.From.ShouldBe("—");
+    }
+
+    [Fact]
+    public async Task List_NamesTheAssetOnEveryRow()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        (int assetId, _, int to) = await ArrangeShippableAssetAsync("MT-LIST-ASSET");
+
+        await RaiseTransferAsync(client, assetId, "Branch", toLocationId: to);
+
+        TransferListItem row = await FindTransferAsync(client, assetId);
+
+        row.AssetNumber.ShouldBe("MT-LIST-ASSET");
+        row.TransferType.ShouldBe("Branch");
+        row.Status.ShouldBe("Requested");
+    }
+
     private static object NewMovement(int assetId, int toLocationId) => new
     {
         assetId,
@@ -424,6 +527,87 @@ public sealed class MovementAndTransferTests(AmsApiFactory factory)
             return (assetId, code, employee.Id);
         });
     }
+
+    private sealed record TransferListItem(
+        int Id,
+        string AssetNumber,
+        string AssetName,
+        string TransferType,
+        string From,
+        string To,
+        string Status,
+        DateTime RequestedOnUtc);
+
+    private async Task RaiseTransferAsync(
+        HttpClient client,
+        int assetId,
+        string transferType,
+        int? toEmployeeId = null,
+        int? toDepartmentId = null,
+        int? toLocationId = null,
+        string? toCostCenter = null)
+    {
+        using HttpResponseMessage response = await client.PostAsJsonAsync(
+            Url("/api/transfers"),
+            new
+            {
+                assetId,
+                transferType,
+                toEmployeeId,
+                toDepartmentId,
+                toLocationId,
+                toCostCenter,
+                remarks = (string?)null,
+            });
+
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task<TransferListItem> FindTransferAsync(HttpClient client, int assetId)
+    {
+        int transferId = await factory.WithDbAsync(async db =>
+            await db.Set<AMS.Api.Modules.Transfers.Domain.AssetTransferRequest>()
+                .Where(row => row.AssetId == assetId)
+                .OrderByDescending(row => row.Id)
+                .Select(row => row.Id)
+                .FirstAsync());
+
+        using HttpResponseMessage response = await client.GetAsync(Url("/api/transfers"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        IReadOnlyCollection<TransferListItem>? rows =
+            await response.Content.ReadFromJsonAsync<IReadOnlyCollection<TransferListItem>>();
+
+        rows.ShouldNotBeNull();
+
+        return rows.First(row => row.Id == transferId);
+    }
+
+    private async Task<(string From, string To)> BranchNamesAsync(int from, int to) =>
+        await factory.WithDbAsync(async db => (
+            await db.Set<AMS.Api.Modules.Organization.Domain.Location>()
+                .Where(location => location.Id == from)
+                .Select(location => location.LocationName)
+                .FirstAsync(),
+            await db.Set<AMS.Api.Modules.Organization.Domain.Location>()
+                .Where(location => location.Id == to)
+                .Select(location => location.LocationName)
+                .FirstAsync()));
+
+    private async Task<string> EmployeeNameAsync(int employeeId) =>
+        await factory.WithDbAsync(async db =>
+            await db.Set<AMS.Api.Modules.Organization.Domain.Employee>()
+                .Where(employee => employee.Id == employeeId)
+                .Select(employee => employee.FullName)
+                .FirstAsync());
+
+    private async Task<(int Id, string Name)> FirstDepartmentAsync() =>
+        await factory.WithDbAsync(async db =>
+            await db.Set<AMS.Api.Modules.Organization.Domain.Department>()
+                .OrderBy(department => department.Id)
+                .Select(department => new ValueTuple<int, string>(department.Id, department.DepartmentName))
+                .FirstAsync());
 
     private static Uri Url(string path) => new(path, UriKind.Relative);
 }

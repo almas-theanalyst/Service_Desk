@@ -79,6 +79,7 @@ internal static class TransferEndpoints
         IAssetDescriptorReads assets,
         ILocationLookup locations,
         IEmployeeLookup employees,
+        IDepartmentLookup departments,
         CancellationToken cancellationToken)
     {
         List<AssetTransferRequest> transfers = await db.Set<AssetTransferRequest>()
@@ -107,6 +108,12 @@ internal static class TransferEndpoints
                 cancellationToken)
             .ConfigureAwait(false);
 
+        IReadOnlyDictionary<int, string> departmentNames = await departments
+            .GetNamesAsync(
+                [.. transfers.SelectMany(request => new[] { request.FromDepartmentId, request.ToDepartmentId }).OfType<int>()],
+                cancellationToken)
+            .ConfigureAwait(false);
+
         TransferListItem[] rows =
         [
             .. transfers.Select(request => new TransferListItem(
@@ -114,8 +121,8 @@ internal static class TransferEndpoints
                 descriptors.GetValueOrDefault(request.AssetId)?.AssetNumber ?? "—",
                 descriptors.GetValueOrDefault(request.AssetId)?.AssetName ?? "—",
                 request.TransferType.ToString(),
-                Describe(request, from: true, branchNames, employeeNames),
-                Describe(request, from: false, branchNames, employeeNames),
+                Describe(request, from: true, branchNames, employeeNames, departmentNames),
+                Describe(request, from: false, branchNames, employeeNames, departmentNames),
                 request.Status.ToString(),
                 request.RequestedOnUtc))
         ];
@@ -128,10 +135,17 @@ internal static class TransferEndpoints
         AssetTransferRequest request,
         bool from,
         IReadOnlyDictionary<int, string> branches,
-        IReadOnlyDictionary<int, string> employees) => request.TransferType switch
+        IReadOnlyDictionary<int, string> employees,
+        IReadOnlyDictionary<int, string> departments) => request.TransferType switch
         {
             TransferType.Employee => (from ? request.FromEmployeeId : request.ToEmployeeId) is { } employeeId
                 ? employees.GetValueOrDefault(employeeId) ?? "—"
+                : "—",
+            // A department transfer stores a destination and used to render "—"
+            // at both ends, so whoever had to approve it could not see where the
+            // asset was going.
+            TransferType.Department => (from ? request.FromDepartmentId : request.ToDepartmentId) is { } departmentId
+                ? departments.GetValueOrDefault(departmentId) ?? "—"
                 : "—",
             TransferType.Branch => (from ? request.FromLocationId : request.ToLocationId) is { } locationId
                 ? branches.GetValueOrDefault(locationId) ?? "—"

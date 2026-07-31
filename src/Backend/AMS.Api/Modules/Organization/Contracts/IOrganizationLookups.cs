@@ -26,6 +26,20 @@ public interface IVendorLookup
         CancellationToken cancellationToken);
 }
 
+/// <summary>Department names by id, for modules that hold a <c>DepartmentId</c>.</summary>
+/// <remarks>
+/// Added for the transfer register, which stores a destination department and
+/// could not render it: a department transfer showed "—" at both ends, so the
+/// person approving it could not see where the asset was going.
+/// </remarks>
+public interface IDepartmentLookup
+{
+    /// <summary>Names for the given department ids. Ids with no row are simply absent.</summary>
+    Task<IReadOnlyDictionary<int, string>> GetNamesAsync(
+        IReadOnlyCollection<int> departmentIds,
+        CancellationToken cancellationToken);
+}
+
 /// <summary>Employee names by id, for modules that hold an <c>EmployeeId</c>.</summary>
 public interface IEmployeeLookup
 {

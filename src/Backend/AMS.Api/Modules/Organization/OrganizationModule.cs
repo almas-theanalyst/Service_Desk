@@ -25,6 +25,7 @@ internal sealed class OrganizationModule : IModule
         // Published ports. Other modules hold LocationId and EmployeeId but may
         // not join to these tables, so the names they display come through here.
         services.AddScoped<ILocationLookup, LocationLookup>();
+        services.AddScoped<IDepartmentLookup, DepartmentLookup>();
         services.AddScoped<IEmployeeLookup, EmployeeLookup>();
         services.AddScoped<IVendorLookup, VendorLookup>();
     }
