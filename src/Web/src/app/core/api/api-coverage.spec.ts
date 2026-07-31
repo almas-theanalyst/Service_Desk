@@ -78,16 +78,20 @@ function operationsInContract(): Set<string> {
 function operationsInClients(): Set<string> {
   const calls = new Set<string>();
 
-  // Two shapes to match. Most calls go through TypedHttp as
+  // Three shapes to match. Most calls go through TypedHttp as
   // `.post('/api/...')`; the multipart photo upload goes through HttpClient
   // directly as `.post<PhotoUploadResponse>('/api/...')`, because the generated
-  // request types do not describe form data. The optional type argument is what
-  // the first version of this parser missed — and the miss showed up as a real
-  // endpoint looking unwired, which is exactly the alarm it should raise.
+  // request types do not describe form data; and a binary read is `.getBlob(...)`,
+  // which is a GET wearing a different name because the default response type
+  // would parse a PDF as text.
+  //
+  // The optional type argument is what the first version of this parser missed,
+  // and getBlob is what the second missed — both showed up as a real endpoint
+  // looking unwired, which is exactly the alarm this is for.
   for (const [, verb, route] of clientSource.matchAll(
-    /\.(get|put|post|delete|patch)(?:<[^>]*>)?\(\s*'(\/api\/[^']*)'/g,
+    /\.(get|getBlob|put|post|delete|patch)(?:<[^>]*>)?\(\s*'(\/api\/[^']*)'/g,
   )) {
-    calls.add(`${verb} ${route}`);
+    calls.add(`${verb === 'getBlob' ? 'get' : verb} ${route}`);
   }
 
   return calls;

@@ -1,4 +1,7 @@
+import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+
+import { apiError } from '../../testing/api-stubs';
 
 import { render, text } from '../../testing/render';
 
@@ -110,21 +113,70 @@ describe('QrLabelPage', () => {
     ).not.toThrow();
   });
 
-  it('PrintBatch_UsesTheBrowsersPrintDialog', async () => {
+  it('PrintBatch_AsksTheServerForTheChosenStock', async () => {
+    const qrLabelSheet = vi.fn(() => of(new Blob(['%PDF-'], { type: 'application/pdf' })));
+
     const fixture = await render(QrLabelPage, {
-      api: api([asset(1, 'LAP-0001', 'In Stock')]),
+      api: {
+        assets: {
+          list: { items: [asset(1, 'LAP-0001', 'In Stock')], totalCount: 1 },
+          qrLabelSheet,
+        },
+      },
     });
 
-    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    fixture.componentInstance['sheet'].set('L7163');
+    fixture.componentInstance['printBatch']();
 
-    try {
-      fixture.componentInstance['printBatch']();
+    // The sheet is laid out on the server: a layout done in the browser depends
+    // on its zoom, margins and printer driver, and two millimetres out is a
+    // sheet of stickers that straddle the die-cut lines.
+    expect(qrLabelSheet).toHaveBeenCalledWith('L7163', 1);
+  });
 
-      // The @media print rules do the layout work. Claiming a server-rendered
-      // Avery PDF that does not exist would be worse than the honest stand-in.
-      expect(print).toHaveBeenCalledOnce();
-    } finally {
-      print.mockRestore();
-    }
+  it('PrintBatch_AsksOnlyForWhatWillActuallyPrint', async () => {
+    const qrLabelSheet = vi.fn(() => of(new Blob(['%PDF-'])));
+
+    const fixture = await render(QrLabelPage, {
+      api: {
+        assets: {
+          list: {
+            items: [
+              asset(1, 'LAP-0001', 'In Stock'),
+              asset(2, 'LAP-0002', 'Scrapped'),
+            ],
+            totalCount: 2,
+          },
+          qrLabelSheet,
+        },
+      },
+    });
+
+    fixture.componentInstance['printBatch']();
+
+    // The scrapped asset is excluded from the cards, so it must be excluded
+    // from the sheet too — otherwise the count on screen and the labels in the
+    // hand disagree.
+    expect(qrLabelSheet).toHaveBeenCalledWith('L7160', 1);
+  });
+
+  it('PrintBatch_WhenTheServerRefuses_StopsShowingItAsBusy', async () => {
+    const fixture = await render(QrLabelPage, {
+      api: {
+        assets: {
+          list: { items: [asset(1, 'LAP-0001', 'In Stock')], totalCount: 1 },
+          qrLabelSheet: () => apiError(500, 'The label sheet could not be produced.'),
+        },
+      },
+    });
+
+    fixture.componentInstance['printBatch']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // A button stuck on "Preparing…" is one somebody clicks again, and each
+    // click renders another sheet nobody receives.
+    expect(fixture.componentInstance['busy']()).toBe(false);
   });
 });

@@ -294,6 +294,10 @@ export class HttpAssetsApi extends AssetsApi {
     return this.api.get('/api/assets/qr-labels');
   }
 
+  qrLabelSheet(sheet: string, take: number): Observable<Blob> {
+    return this.api.getBlob('/api/assets/qr-labels/sheet', { query: { sheet, take } });
+  }
+
   categories(): Observable<readonly AssetCategoryRow[]> {
     return this.api.get('/api/assets/categories');
   }

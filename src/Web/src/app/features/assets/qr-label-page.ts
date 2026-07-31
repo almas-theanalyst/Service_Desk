@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { DxButtonModule } from 'devextreme-angular';
+import { DxButtonModule, DxSelectBoxModule } from 'devextreme-angular';
 
 import { AssetsApi } from '../../core/api/api.contracts';
 import type { AssetListItem } from '../../core/api/models';
@@ -24,24 +24,33 @@ import { QrCode } from '../../shared/ui/qr-code';
  * `GET /api/assets/by-qr/{value}` against `UX_Assets_QRCode`. Putting a fake
  * camera view here would be a demo, not a feature.
  *
- * "Print batch PDF" is honest about what it does today: it calls
- * `window.print()` behind the `@media print` rules below, which hide the
- * buttons and lay the cards out for a label sheet. The Avery-layout PDF the
- * design asks for (`pdfmake`, server-rendered) is a real piece of work this
- * screen does not pretend to have done — the browser's own print-to-PDF is
- * the honest stand-in until that job exists.
+ * "Print batch PDF" downloads a real Avery-layout sheet from the server. It is
+ * rendered there rather than here for the same reason the QR images are: a sheet
+ * laid out by the browser depends on its zoom, its margins and its printer
+ * driver, and two millimetres out is a sheet of stickers that straddle the
+ * die-cut lines. The `@media print` rules below still exist for anybody who
+ * wants to print the on-screen cards instead.
  */
 @Component({
   selector: 'ams-qr-label-page',
-  imports: [DxButtonModule, EmptyState, PageHeader, QrCode],
+  imports: [DxButtonModule, DxSelectBoxModule, EmptyState, PageHeader, QrCode],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ams-page-header class="no-print" title="QR labels" [count]="countLabel()">
+      <dx-select-box
+        class="no-print"
+        [items]="sheetOptions"
+        [value]="sheet()"
+        (valueChange)="sheet.set($event)"
+        [width]="120"
+        hint="Which label stock the sheet is laid out for"
+      />
       <dx-button
         type="default"
         stylingMode="contained"
         icon="print"
-        text="Print batch PDF"
+        [text]="busy() ? 'Preparing…' : 'Print batch PDF'"
+        [disabled]="busy() || cards().length === 0"
         (onClick)="printBatch()"
       />
     </ams-page-header>
@@ -172,6 +181,13 @@ export class QrLabelPage {
     this.cards().length > 0 ? `${this.cards().length}` : null,
   );
 
+  /** Which stock the sheet is laid out for. The server knows the measurements. */
+  protected readonly sheet = signal('L7160');
+
+  protected readonly sheetOptions = ['L7160', 'L7163'];
+
+  protected readonly busy = signal(false);
+
   protected scan(asset: AssetListItem): void {
     void this.router.navigate(['/assets'], { queryParams: { q: asset.assetNumber } });
   }
@@ -182,7 +198,33 @@ export class QrLabelPage {
     this.toast.info(`${asset.assetNumber} label queued for reprint.`);
   }
 
+  /**
+   * Downloads the sheet the server laid out.
+   *
+   * The object URL is revoked immediately after the click: the blob is the whole
+   * PDF held in memory, and a page left open all afternoon printing batches
+   * would otherwise accumulate every one of them.
+   */
   protected printBatch(): void {
-    window.print();
+    this.busy.set(true);
+
+    this.assets.qrLabelSheet(this.sheet(), this.cards().length).subscribe({
+      next: (pdf) => {
+        this.busy.set(false);
+
+        const url = URL.createObjectURL(pdf);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = `ams-labels-${this.sheet()}.pdf`;
+        link.click();
+
+        URL.revokeObjectURL(url);
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toast.failure(error, 'The label sheet could not be produced.');
+      },
+    });
   }
 }

@@ -117,6 +117,23 @@ export class TypedHttp {
     }) as Observable<ResponseBody<Operation<P, 'get'>>>;
   }
 
+  /**
+   * Fetches a binary response.
+   *
+   * Separate from {@link get} because the default response type is JSON, and a
+   * PDF read that way is parsed as text and arrives corrupt — a download that
+   * opens to a broken file rather than an error anybody can act on.
+   */
+  getBlob<P extends PathsFor<'get'>>(
+    path: P,
+    options?: Options<Operation<P, 'get'>>,
+  ): Observable<Blob> {
+    return this.http.get(this.url(path, options), {
+      params: toHttpParams(options?.query as Record<string, unknown> | undefined),
+      responseType: 'blob',
+    });
+  }
+
   post<P extends PathsFor<'post'>>(
     path: P,
     body: RequestBody<Operation<P, 'post'>>,

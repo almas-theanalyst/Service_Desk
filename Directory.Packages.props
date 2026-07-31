@@ -109,6 +109,12 @@
 
   <ItemGroup Label="QR / labels">
     <!-- Assets.QRCodeValue rendering for the label sheet (Module 13). -->
+    <!--
+      MIT, and chosen over QuestPDF for that reason: QuestPDF's community
+      licence is free only below a revenue threshold, which is a question an
+      on-premises product should not have to answer at deployment time.
+    -->
+    <PackageVersion Include="PDFsharp" Version="6.2.4" />
     <PackageVersion Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
 

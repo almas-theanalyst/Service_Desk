@@ -16,6 +16,7 @@
     <!-- SMTP for the email outbox drain (ARCHITECTURE §9.4). -->
     <PackageReference Include="MailKit" />
     <!-- QR label rendering for Assets.QRCodeValue (Module 13). -->
+    <PackageReference Include="PDFsharp" />
     <PackageReference Include="QRCoder" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>

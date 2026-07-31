@@ -485,6 +485,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assets/qr-labels/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A print-ready PDF of labels, laid out for adhesive sheet stock. */
+        get: operations["GetQrLabelSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contracts": {
         parameters: {
             query?: never;
@@ -4133,6 +4150,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["QrLabel"][];
                 };
+            };
+        };
+    };
+    GetQrLabelSheet: {
+        parameters: {
+            query?: {
+                locationId?: number;
+                take?: number;
+                sheet?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

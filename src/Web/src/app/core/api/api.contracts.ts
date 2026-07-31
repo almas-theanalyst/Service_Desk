@@ -165,6 +165,9 @@ export abstract class AssetsApi {
   abstract setCustomValues(assetId: number, values: Record<string, string>): Observable<void>;
   abstract assignQr(assetId: number): Observable<QrAssignment>;
   abstract qrLabels(): Observable<readonly QrLabel[]>;
+
+  /** The same labels as a print-ready PDF, laid out for adhesive sheet stock. */
+  abstract qrLabelSheet(sheet: string, take: number): Observable<Blob>;
   /** Reference data every asset form needs; there is no other source for it. */
   abstract categories(): Observable<readonly AssetCategoryRow[]>;
   abstract statuses(): Observable<readonly AssetStatusRow[]>;

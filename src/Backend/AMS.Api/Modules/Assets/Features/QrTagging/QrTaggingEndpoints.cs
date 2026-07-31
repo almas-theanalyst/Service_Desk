@@ -1,6 +1,7 @@
 using System.Globalization;
 using AMS.Api.Common.Auth;
 using AMS.Api.Common.Persistence;
+using AMS.Api.Common.Time;
 using AMS.Api.Modules.Assets.Contracts;
 using AMS.Api.Modules.Assets.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -42,6 +43,11 @@ internal static class QrTaggingEndpoints
              .RequireCapability(Capabilities.QrLabelPrint)
              .WithName("GetQrLabels")
              .WithSummary("Rendered labels for a batch of assets.");
+
+        group.MapGet("/qr-labels/sheet", LabelSheetAsync)
+             .RequireCapability(Capabilities.QrLabelPrint)
+             .WithName("GetQrLabelSheet")
+             .WithSummary("A print-ready PDF of labels, laid out for adhesive sheet stock.");
 
         return group;
     }
@@ -149,5 +155,53 @@ internal static class QrTaggingEndpoints
         ];
 
         return TypedResults.Ok<IReadOnlyCollection<QrLabel>>(labels);
+    }
+
+    /// <summary>
+    /// The same labels, laid out on adhesive stock.
+    /// </summary>
+    /// <remarks>
+    /// Rendered here rather than in the browser for the same reason the QR
+    /// images are. A sheet laid out by the browser depends on its zoom, its
+    /// margins and its printer driver; two millimetres out is a sheet of
+    /// stickers that straddle the die-cut lines, and the person who discovers
+    /// that is holding a wasted sheet of label stock.
+    /// </remarks>
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> LabelSheetAsync(
+        AmsDbContext db,
+        IUserContext caller,
+        IClock clock,
+        CancellationToken cancellationToken,
+        [FromQuery] int? locationId = null,
+        [FromQuery] int take = 50,
+        [FromQuery] string sheet = "L7160")
+    {
+        if (!LabelSheetSpec.Known.TryGetValue(sheet, out LabelSheetSpec? spec))
+        {
+            return TypedResults.Problem(
+                $"Unknown label sheet '{sheet}'. Known sheets: {string.Join(", ", LabelSheetSpec.Known.Keys)}.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        Ok<IReadOnlyCollection<QrLabel>> rendered =
+            await LabelsAsync(db, caller, cancellationToken, locationId, take).ConfigureAwait(false);
+
+        LabelContent[] content =
+        [
+            .. (rendered.Value ?? [])
+                .Select(label => new LabelContent(
+                    label.AssetNumber,
+                    label.AssetName,
+                    label.QrCodeValue))
+        ];
+
+        byte[] pdf = LabelSheet.Render(content, spec);
+
+        // Named, so a downloads folder with three of these in it says which
+        // stock each was laid out for.
+        return TypedResults.File(
+            pdf,
+            "application/pdf",
+            LabelSheet.FileName(spec, clock.Today));
     }
 }
