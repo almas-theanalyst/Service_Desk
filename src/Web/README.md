@@ -89,10 +89,17 @@ Two limits worth knowing before writing a screen spec:
 
 `coverageThresholds` in `angular.json` fails the run when unmet. The numbers
 there are a **ratchet, not a target**: they sit at the currently measured floor
-rather than at the 90% the backend holds, because most screens still have no
+rather than at the 90% the backend holds, because many screens still have no
 component spec. A gate set above reality is one somebody switches off; a gate at
 the floor stops the number sliding backwards while the specs get written. Raise
 it as they land — the target is 90 lines.
+
+`coverageInclude` covers `src/app/**/*.ts`, which matters more than it looks.
+Without it, vitest instruments only the files a test happens to import, so the
+denominator grows every time a spec pulls in another screen and the percentage
+is not comparable between two runs — it once read 75% against a partial slice
+that was really 56% of the app. Covering everything makes the number mean "how
+much of the app is tested" and keeps it honest as specs are added.
 
 ### Regenerating the API types
 

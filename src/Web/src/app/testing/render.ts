@@ -54,7 +54,11 @@ export async function render<T>(
     imports: [component],
     providers: [
       provideZonelessChangeDetection(),
-      provideRouter([]),
+      // A catch-all, not an empty route table. Screens navigate on click, and
+      // an unknown route rejects asynchronously — surfacing as an unhandled
+      // rejection that fails the whole run from a different spec file than the
+      // one that caused it.
+      provideRouter([{ path: '**', children: [] }]),
       ...provideApiStubs(options.api ?? {}),
     ],
   });
