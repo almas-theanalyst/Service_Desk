@@ -38,4 +38,44 @@ internal sealed class SapOutbox(AmsDbContext db) : ISapOutbox
 
         return updated > 0;
     }
+
+    public async Task<IReadOnlyList<PendingSapTransfer>> ListPendingAsync(
+        int take,
+        CancellationToken cancellationToken)
+    {
+        List<PendingSapTransfer> pending = await db.Set<AssetTransferRequest>()
+            .AsNoTracking()
+            .Where(request => request.SapSyncStatus == SapSyncStatus.Pending
+                           && request.CompletedOnUtc != null)
+            .OrderBy(request => request.CompletedOnUtc)
+            .Take(take)
+            .Select(request => new PendingSapTransfer(
+                request.Id,
+                request.AssetId,
+                request.TransferType.ToString(),
+                request.FromCostCenter,
+                request.ToCostCenter,
+                request.CompletedOnUtc!.Value))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return pending;
+    }
+
+    public Task MarkSentAsync(int transferId, CancellationToken cancellationToken) =>
+        SetStatusAsync(transferId, SapSyncStatus.Sent, cancellationToken);
+
+    public Task MarkFailedAsync(int transferId, CancellationToken cancellationToken) =>
+        SetStatusAsync(transferId, SapSyncStatus.Failed, cancellationToken);
+
+    private async Task SetStatusAsync(
+        int transferId,
+        SapSyncStatus status,
+        CancellationToken cancellationToken) =>
+        await db.Set<AssetTransferRequest>()
+            .Where(request => request.Id == transferId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(request => request.SapSyncStatus, status),
+                cancellationToken)
+            .ConfigureAwait(false);
 }

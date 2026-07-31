@@ -31,6 +31,7 @@ internal sealed class AssetsModule : IModule
         services.AddScoped<IAssetDescriptorReads, AssetDescriptorReads>();
         services.AddScoped<IAssetStateWrites, AssetStateWrites>();
         services.AddScoped<IAssetInventoryWrites, AssetInventoryWrites>();
+        services.AddScoped<ISapAssetWrites, SapAssetWrites>();
         services.AddScoped<IAssetCustomValueWrites, AssetCustomValueWrites>();
     }
 

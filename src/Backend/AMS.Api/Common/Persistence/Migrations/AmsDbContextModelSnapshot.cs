@@ -2240,6 +2240,34 @@ namespace AMS.Api.Common.Persistence.Migrations
                     b.ToTable("SapSyncLog", "SapSync");
                 });
 
+            modelBuilder.Entity("AMS.Api.Modules.SapSync.Domain.SapSyncWatermark", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("LastChangedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SyncType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SyncType")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SapSyncWatermark_Type");
+
+                    b.ToTable("SapSyncWatermark", "SapSync");
+                });
+
             modelBuilder.Entity("AMS.Api.Modules.ServiceDesk.Domain.NewServiceRequestDetail", b =>
                 {
                     b.Property<int>("ServiceRequestId")

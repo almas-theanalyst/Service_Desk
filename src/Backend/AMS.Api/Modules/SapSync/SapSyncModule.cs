@@ -1,5 +1,7 @@
 using AMS.Api.Common.Abstractions;
+using AMS.Api.Modules.SapSync.Data;
 using AMS.Api.Modules.SapSync.Features.ListSyncLogs;
+using AMS.Api.Modules.SapSync.Features.RunSync;
 
 namespace AMS.Api.Modules.SapSync;
 
@@ -22,6 +24,8 @@ internal sealed class SapSyncModule : IModule
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSapClient(configuration);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
@@ -30,6 +34,7 @@ internal sealed class SapSyncModule : IModule
 
         endpoints.MapGroup("/api/sap")
                  .WithTags("SAP sync")
-                 .MapSapSync();
+                 .MapSapSync()
+                 .MapRunSync();
     }
 }

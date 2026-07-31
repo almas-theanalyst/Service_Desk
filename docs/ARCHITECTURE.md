@@ -155,6 +155,32 @@ Outbound work is **queued, never inline**. A transfer that has already happened 
 
 Because the inbound sync writes rows the API never sees, anything the API validates *and* SAP can write needs a check constraint as well as application validation.
 
+### 8.1 The wire format is the risk
+
+SAP Gateway speaks OData v2, and three of its conventions have a wrong reading that produces a plausible number rather than an error:
+
+- Dates arrive as `/Date(1698883200000)/` — epoch milliseconds in a string, sometimes with a trailing offset. The offset is a display hint; the epoch part is already UTC, and applying the offset as well double-shifts the value. Everything is read as `DateTimeKind.Utc`, because `Unspecified` passes every test on a UTC build agent and shifts every capitalisation date in production.
+- Decimals arrive **quoted**, deliberately: an amount that round-trips through a JSON number has been through a binary float. Parsing is pinned to the invariant culture — under a comma-decimal locale `"1234.56"` reads as 123456, silently, with nothing thrown.
+- Every payload is wrapped in `d`, and a collection again in `results`. An empty set and a single entity are shaped differently, and neither is an error.
+
+A present-but-unreadable date is an exception, never a null. A gateway that started sending ISO 8601 is a change worth failing the run over, not one that should quietly blank a column.
+
+### 8.2 Delta, watermark, and direction of travel
+
+The inbound pull asks for what changed since a watermark held per sync type in `SapSync.SapSyncWatermark`, and moves it **only forwards**, only as far as the newest record it actually applied. A watermark that followed whatever the last page contained would walk backwards on a back-dated correction and re-read the same window every night from then on.
+
+The next window is asked for with `ge`, not `gt`: re-reading the boundary record is free because the apply is an upsert, while missing a second record that shares a timestamp is a gap nobody notices until an audit. A run that fails leaves the watermark alone, so the retry covers the same window rather than skipping it. Each page saves as it completes — a run that dies on page forty has still done thirty-nine pages of real work.
+
+An asset present in SAP but not in the register is **logged and skipped**, never created. That is a reconciliation finding for a person, not a row to conjure from a finance extract. Matching is on `SapAssetNumber`, falling back to serial number for assets that have none — the go-live case, where nothing would ever match without it.
+
+### 8.3 Posting outbound
+
+SAP rejects any modifying request without a CSRF token, so the drain fetches one immediately before each post. It is not cached: the token is bound to the session cookie issued with it, and a stale token fails in exactly the same way as a missing one.
+
+Records are marked one at a time, as they go. Batching the marks means a crash half way through leaves records that reached SAP still flagged pending, and the next run posts them again — a double posting in a finance system is considerably worse than a retry that finds nothing to do. A record that SAP refuses is marked **Failed**, not left pending: failing forever in silence is how a queue stops being looked at.
+
+Retry, timeout and the circuit breaker sit on the HTTP handler pipeline rather than in the calling code, so every call gets them and no call has to remember. The integration ships **disabled**; turning it on is a deliberate act in one configuration section.
+
 ---
 
 ## 9. The discovery agent
