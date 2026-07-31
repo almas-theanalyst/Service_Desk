@@ -151,6 +151,40 @@ instance doubles the load on SAP for no benefit.
 
 ---
 
+## Discovery agent
+
+Runs on each managed PC as a Windows Service, deployed by GPO, Intune or SCCM.
+It is the only component that is *not* deployed to a server.
+
+```
+dotnet publish src/Agent/AMS.DiscoveryAgent -c Release -r win-x64 --self-contained false -o publish/agent
+sc.exe create "AMS Discovery Agent" binPath= "C:\Program Files\AMS\Agent\AMS.DiscoveryAgent.exe" start= auto
+```
+
+| Setting | Notes |
+|---|---|
+| `Agent:ApiBaseUrl` | Where AMS.Api answers. |
+| `Agent:ApiKey` | Issued per rollout batch on the Devices screen. **Validated at startup** — minimum 16 characters — so a batch built with the field empty fails on the first machine rather than on all two hundred silently. |
+| `Agent:InventoryInterval` | Default 24 hours. |
+| `Agent:HeartbeatInterval` | Default 5 minutes. |
+
+The key is per batch rather than per machine because revoking it is the control
+that matters, and revoking two hundred individual keys is a thing nobody does in
+time.
+
+Unsent inventory queues under
+`%ProgramData%\AMS\DiscoveryAgent\queue` — outside the install directory, so
+an upgrade that replaces the binaries does not discard a weekend's collection.
+Heartbeats are never queued: a replayed reading would land in `AssetHealth` as
+though it were current and clear a low-disk alert that is still true.
+
+A machine that matches no asset lands in the review queue on the Devices screen
+rather than creating one. Automatic creation from network discovery produces a
+register full of plausible duplicates, and a register nobody trusts is the same
+as no register.
+
+---
+
 ## Verifying a deployment
 
 Worth doing in this order, because each answers a different question:

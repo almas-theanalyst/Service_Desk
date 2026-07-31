@@ -98,6 +98,12 @@
       battery capacity all come from ManagementObjectSearcher. Windows-only by nature,
       which is why that project alone carries the net10.0-windows TFM.
     -->
+    <!--
+      Both are for the discovery agent: it reads WMI, the processor counter and
+      the registry, none of which are in the shared framework.
+    -->
+    <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.0" />
     <PackageVersion Include="System.Management" Version="10.0.0" />
   </ItemGroup>
 
@@ -114,6 +120,7 @@
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <!-- Module boundary rules are only real if a test fails when one is broken. -->
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.0.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="NSubstitute" Version="6.0.0" />
     <!-- Replays recorded SAP OData fixtures offline, error payloads included. -->
