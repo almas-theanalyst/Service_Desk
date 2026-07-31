@@ -94,6 +94,100 @@ public sealed class AssetWriteTests(AmsApiFactory factory)
     }
 
     [Fact]
+    public async Task Create_WithAnOperatingSystem_WritesTheSoftwareRow()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        CreatedAsset created = await CreateAsync(client, "AW-OS", operatingSystem: "Windows 11 Pro");
+
+        string? stored = await factory.WithDbAsync(async db =>
+            await db.Set<AssetSoftwareDetail>()
+                .AsNoTracking()
+                .Where(detail => detail.AssetId == created.Id)
+                .Select(detail => detail.OperatingSystem)
+                .FirstOrDefaultAsync());
+
+        // The software row is what the compliance report joins on. An asset
+        // registered with an OS and no row is invisible to it, which reads as an
+        // unlicensed machine rather than as missing data.
+        stored.ShouldBe("Windows 11 Pro");
+    }
+
+    [Fact]
+    public async Task Create_WithPurchaseDetails_WritesThePurchaseRow()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        int vendorId = await VendorIdAsync();
+        DateOnly warrantyEnd = new(2029, 3, 31);
+
+        CreatedAsset created = await CreateAsync(
+            client,
+            "AW-PURCHASE",
+            vendorId: vendorId,
+            purchaseOrderNumber: "PO-2026-0184",
+            purchaseCost: 84250.75m,
+            warrantyEndDate: warrantyEnd);
+
+        AssetPurchaseDetail? stored = await factory.WithDbAsync(async db =>
+            await db.Set<AssetPurchaseDetail>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(detail => detail.AssetId == created.Id));
+
+        stored.ShouldNotBeNull();
+        stored.VendorId.ShouldBe(vendorId);
+        stored.PurchaseOrderNumber.ShouldBe("PO-2026-0184");
+
+        // To the paisa. The book value report sums this column, and a cost
+        // rounded on the way in is one nobody can reconcile against the invoice.
+        stored.PurchaseCost.ShouldBe(84250.75m);
+
+        // The expiry report is driven entirely by this date; losing it makes the
+        // asset silently absent from every warranty chase.
+        stored.WarrantyEndDate.ShouldBe(warrantyEnd);
+    }
+
+    [Fact]
+    public async Task Create_WithAPurchaseCostAlone_StillWritesTheRow()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        CreatedAsset created = await CreateAsync(client, "AW-COST", purchaseCost: 9_999.99m);
+
+        decimal? stored = await factory.WithDbAsync(async db =>
+            await db.Set<AssetPurchaseDetail>()
+                .AsNoTracking()
+                .Where(detail => detail.AssetId == created.Id)
+                .Select(detail => detail.PurchaseCost)
+                .FirstOrDefaultAsync());
+
+        // Any one of the purchase fields is enough. Requiring the vendor too
+        // would lose the cost of everything bought through a reseller nobody has
+        // set up yet, which is most of what arrives in a hurry.
+        stored.ShouldBe(9_999.99m);
+    }
+
+    [Fact]
+    public async Task Create_WithNoSpecification_WritesNoDetailRowsAtAll()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+
+        CreatedAsset created = await CreateAsync(client, "AW-BARE");
+
+        (int Hardware, int Software, int Purchase) counts = await factory.WithDbAsync(async db => (
+            await db.Set<AssetHardwareDetail>().CountAsync(row => row.AssetId == created.Id),
+            await db.Set<AssetSoftwareDetail>().CountAsync(row => row.AssetId == created.Id),
+            await db.Set<AssetPurchaseDetail>().CountAsync(row => row.AssetId == created.Id)));
+
+        // Empty rows would make every asset look like it has a specification,
+        // and "unknown" and "recorded as blank" are different answers to an
+        // auditor asking what this machine is.
+        counts.Hardware.ShouldBe(0);
+        counts.Software.ShouldBe(0);
+        counts.Purchase.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Create_WithARejectedCustomValue_RollsTheWholeRegistrationBack()
     {
         using HttpClient client = await factory.CreateAdminClientAsync();
@@ -545,9 +639,15 @@ public sealed class AssetWriteTests(AmsApiFactory factory)
         int? locationId = null,
         int? memoryGb = null,
         DateOnly? acquisitionDate = null,
-        IReadOnlyDictionary<string, string?>? customValues = null) =>
+        IReadOnlyDictionary<string, string?>? customValues = null,
+        string? operatingSystem = null,
+        int? vendorId = null,
+        string? purchaseOrderNumber = null,
+        decimal? purchaseCost = null,
+        DateOnly? warrantyEndDate = null) =>
         new(number, $"Fixture {number}", categoryId, locationId, null, acquisitionDate,
-            null, null, null, memoryGb, null, null, null, null, null, null, null, null, customValues);
+            null, null, null, memoryGb, null, operatingSystem, vendorId, purchaseOrderNumber,
+            purchaseCost, null, warrantyEndDate, null, customValues);
 
     private static object NewUpdate(string name, int categoryId, byte[]? rowVersion) => new
     {
@@ -567,19 +667,32 @@ public sealed class AssetWriteTests(AmsApiFactory factory)
         int? locationId = null,
         int? memoryGb = null,
         DateOnly? acquisitionDate = null,
-        IReadOnlyDictionary<string, string?>? customValues = null)
+        IReadOnlyDictionary<string, string?>? customValues = null,
+        string? operatingSystem = null,
+        int? vendorId = null,
+        string? purchaseOrderNumber = null,
+        decimal? purchaseCost = null,
+        DateOnly? warrantyEndDate = null)
     {
         int categoryId = await CategoryIdAsync("Laptop");
         int branch = locationId ?? (await BranchIdsAsync())[0];
 
         using HttpResponseMessage response = await client.PostAsJsonAsync(
             Url("/api/assets"),
-            NewAsset(number, categoryId, branch, memoryGb, acquisitionDate, customValues));
+            NewAsset(number, categoryId, branch, memoryGb, acquisitionDate, customValues,
+                operatingSystem, vendorId, purchaseOrderNumber, purchaseCost, warrantyEndDate));
 
         response.EnsureSuccessStatusCode();
 
         return (await response.Content.ReadFromJsonAsync<CreatedAsset>())!;
     }
+
+    private async Task<int> VendorIdAsync() =>
+        await factory.WithDbAsync(async db =>
+            await db.Set<AMS.Api.Modules.Organization.Domain.Vendor>()
+                .OrderBy(vendor => vendor.Id)
+                .Select(vendor => vendor.Id)
+                .FirstAsync());
 
     private async Task<int> CategoryIdAsync(string name) =>
         await factory.WithDbAsync(async db =>
