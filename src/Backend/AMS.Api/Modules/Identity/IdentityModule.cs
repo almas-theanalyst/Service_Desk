@@ -1,5 +1,6 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Common.Security;
+using AMS.Api.Modules.Identity.Contracts;
 using AMS.Api.Modules.Identity.Data;
 using AMS.Api.Modules.Identity.Features.ChangePassword;
 using AMS.Api.Modules.Identity.Features.ManageRoles;
@@ -28,6 +29,10 @@ internal sealed class IdentityModule : IModule
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<IModuleSeeder, IdentitySeeder>();
+
+        // Published port: other modules hold employee ids, but a notification
+        // has to reach an account, and that mapping belongs here.
+        services.AddScoped<IUserDirectory, UserDirectory>();
 
         services.AddScoped<SignInService>();
         services.AddScoped<MfaService>();

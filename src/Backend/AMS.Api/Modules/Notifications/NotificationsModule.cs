@@ -1,4 +1,6 @@
 using AMS.Api.Common.Abstractions;
+using AMS.Api.Modules.Notifications.Contracts;
+using AMS.Api.Modules.Notifications.Data;
 using AMS.Api.Modules.Notifications.Features.ListNotifications;
 
 namespace AMS.Api.Modules.Notifications;
@@ -18,6 +20,10 @@ internal sealed class NotificationsModule : IModule
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // Published port: other modules raise alerts inside their own
+        // transaction, so a notification commits with the thing it is about.
+        services.AddScoped<INotificationWriter, NotificationWriter>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

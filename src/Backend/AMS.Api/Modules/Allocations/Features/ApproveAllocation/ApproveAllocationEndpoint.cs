@@ -3,6 +3,8 @@ using AMS.Api.Common.Persistence;
 using AMS.Api.Common.Time;
 using AMS.Api.Modules.Allocations.Domain;
 using AMS.Api.Modules.Assets.Contracts;
+using AMS.Api.Modules.Identity.Contracts;
+using AMS.Api.Modules.Notifications.Contracts;
 using AMS.Api.Modules.Organization.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -114,7 +116,10 @@ internal static class ApproveAllocationEndpoint
         AmsDbContext db,
         IUserContext caller,
         IAssetStateWrites assetWrites,
+        IAssetDescriptorReads assetReads,
         IEmployeeLookup employees,
+        INotificationWriter notifications,
+        IUserDirectory users,
         IClock clock,
         CancellationToken cancellationToken)
     {
@@ -144,6 +149,14 @@ internal static class ApproveAllocationEndpoint
             .ConfigureAwait(false);
 
         string employeeName = names.GetValueOrDefault(approval.EmployeeId) ?? "an employee";
+
+        IReadOnlyDictionary<int, AssetDescriptor> approvedAsset = await assetReads
+            .DescribeAsync([approval.AssetId], cancellationToken)
+            .ConfigureAwait(false);
+
+        string assetLabel = approvedAsset.GetValueOrDefault(approval.AssetId) is { } descriptor
+            ? $"{descriptor.AssetNumber} ({descriptor.AssetName})"
+            : "An asset";
 
         try
         {
@@ -181,6 +194,24 @@ internal static class ApproveAllocationEndpoint
                     "Allocated",
                     new AssetEventEntry("StatusChanged", "Status set to Allocated", AllocationId: allocation.Id),
                     token).ConfigureAwait(false);
+
+                // Raised inside the same transaction. An approval that committed
+                // while its notification failed leaves somebody holding an asset
+                // nobody told them about. Employees without a login simply get
+                // no notification — that is normal, not an error.
+                IReadOnlyDictionary<int, int> recipients = await users
+                    .GetUserIdsByEmployeeAsync([approval.EmployeeId], token)
+                    .ConfigureAwait(false);
+
+                if (recipients.TryGetValue(approval.EmployeeId, out int recipient))
+                {
+                    await notifications.WriteAsync(
+                        [new NotificationEntry(
+                            recipient,
+                            $"{assetLabel} has been allocated to you.",
+                            $"/assets/{approval.AssetId}")],
+                        token).ConfigureAwait(false);
+                }
 
                 return true;
             }, cancellationToken).ConfigureAwait(false);

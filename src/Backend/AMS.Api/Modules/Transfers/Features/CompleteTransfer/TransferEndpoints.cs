@@ -22,6 +22,9 @@ public sealed record TransferListItem(
     string Status,
     DateTime RequestedOnUtc);
 
+/// <summary>A decision on a transfer. Remarks are required to reject.</summary>
+public sealed record TransferDecisionRequest(string? Remarks);
+
 /// <summary>A new transfer request. Only the pair matching the type is read.</summary>
 public sealed record CreateTransferRequest(
     int AssetId,
@@ -51,6 +54,16 @@ internal static class TransferEndpoints
              .RequireCapability(Capabilities.TransferApprove)
              .WithName("ApproveTransfer")
              .WithSummary("Approve a transfer request.");
+
+        group.MapPost("/{transferId:int}/reject", RejectAsync)
+             .RequireCapability(Capabilities.TransferApprove)
+             .WithName("RejectTransfer")
+             .WithSummary("Reject a transfer request.");
+
+        group.MapPost("/{transferId:int}/cancel", CancelAsync)
+             .RequireCapability(Capabilities.TransferView)
+             .WithName("CancelTransfer")
+             .WithSummary("Withdraw a transfer request that has not been approved.");
 
         group.MapPost("/{transferId:int}/complete", CompleteAsync)
              .RequireCapability(Capabilities.TransferApprove)
@@ -209,6 +222,88 @@ internal static class TransferEndpoints
         request.Status = TransferStatus.Approved;
         request.ApprovedByUserId = caller.UserId;
         request.ApprovedOnUtc = clock.UtcNow;
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>Rejects a request, with a reason the requester can act on.</summary>
+    private static async Task<Results<NoContent, ProblemHttpResult>> RejectAsync(
+        int transferId,
+        [FromBody] TransferDecisionRequest request,
+        AmsDbContext db,
+        IUserContext caller,
+        IClock clock,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Remarks))
+        {
+            // Same rule as an allocation rejection: a refusal with no reason
+            // becomes a conversation somebody has to start from scratch.
+            return TypedResults.Problem(
+                "Say why the transfer is being rejected.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        AssetTransferRequest? transfer = await Load(db, transferId, cancellationToken).ConfigureAwait(false);
+
+        if (transfer is null || !caller.CanReachBranch(transfer.FromLocationId))
+        {
+            return TypedResults.Problem("Transfer not found.", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (transfer.Status != TransferStatus.Requested)
+        {
+            return TypedResults.Problem(
+                $"This transfer is already {transfer.Status.ToString().ToLowerInvariant()}.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        transfer.Status = TransferStatus.Rejected;
+        transfer.ApprovedByUserId = caller.UserId;
+        transfer.ApprovedOnUtc = clock.UtcNow;
+        transfer.Remarks = request.Remarks;
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Withdraws a request that has not been decided yet.
+    /// </summary>
+    /// <remarks>
+    /// Only the person who raised it, and only while it is still pending. Once
+    /// approved it is somebody else's decision to unwind, which is a rejection
+    /// or a fresh transfer back — not a quiet cancel.
+    /// </remarks>
+    private static async Task<Results<NoContent, ProblemHttpResult>> CancelAsync(
+        int transferId,
+        AmsDbContext db,
+        IUserContext caller,
+        CancellationToken cancellationToken)
+    {
+        AssetTransferRequest? transfer = await Load(db, transferId, cancellationToken).ConfigureAwait(false);
+
+        if (transfer is null || !caller.CanReachBranch(transfer.FromLocationId))
+        {
+            return TypedResults.Problem("Transfer not found.", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (transfer.RequestedByUserId != caller.UserId && !caller.Has(Capabilities.TransferApprove))
+        {
+            return TypedResults.Problem("Transfer not found.", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (transfer.Status != TransferStatus.Requested)
+        {
+            return TypedResults.Problem(
+                $"This transfer is already {transfer.Status.ToString().ToLowerInvariant()} and cannot be withdrawn.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        transfer.Status = TransferStatus.Cancelled;
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

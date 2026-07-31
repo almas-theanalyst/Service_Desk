@@ -23,6 +23,7 @@ public static class Capabilities
     public const string RequestCreate = "request.create";
     public const string RequestAssign = "request.assign";
     public const string MovementView = "movement.view";
+    public const string MovementCreate = "movement.create";
     public const string MovementReceive = "movement.receive";
     public const string TransferView = "transfer.view";
     public const string TransferApprove = "transfer.approve";
@@ -83,7 +84,7 @@ public static class WellKnownRoles
             Capabilities.AssetView, Capabilities.AssetEdit, Capabilities.AssetScrap,
             Capabilities.AllocationView, Capabilities.AllocationApprove,
             Capabilities.RequestView, Capabilities.RequestCreate, Capabilities.RequestAssign,
-            Capabilities.MovementView, Capabilities.MovementReceive,
+            Capabilities.MovementView, Capabilities.MovementCreate, Capabilities.MovementReceive,
             Capabilities.TransferView, Capabilities.TransferApprove,
             Capabilities.VerificationView, Capabilities.VerificationRecord,
             Capabilities.OrganizationView, Capabilities.OrganizationEdit,

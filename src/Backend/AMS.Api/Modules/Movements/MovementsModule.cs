@@ -1,4 +1,5 @@
 using AMS.Api.Common.Abstractions;
+using AMS.Api.Modules.Movements.Features.CreateMovement;
 using AMS.Api.Modules.Movements.Features.ListMovements;
 
 namespace AMS.Api.Modules.Movements;
@@ -26,6 +27,7 @@ internal sealed class MovementsModule : IModule
 
         endpoints.MapGroup("/api/movements")
                  .WithTags("Movements")
-                 .MapMovements();
+                 .MapMovements()
+                 .MapCreateMovement();
     }
 }
