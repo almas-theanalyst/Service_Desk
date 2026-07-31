@@ -153,7 +153,7 @@ internal static class MasterDataEndpoints
 
         var employees = await db.Set<Employee>()
             .AsNoTracking()
-            .InCallerBranches(caller)
+            .InCallerBranches(caller, employee => employee.LocationId)
             .OrderBy(employee => employee.FullName)
             .Select(employee => new
             {

@@ -106,7 +106,7 @@ internal static class VerificationEndpoints
         int verified = await db.Set<PhysicalVerification>()
             .AsNoTracking()
             .Where(verification => verification.PhysicalVerificationCycleId == cycle.Id)
-            .InCallerBranches(caller)
+            .InCallerBranches(caller, verification => verification.LocationId)
             .CountAsync(cancellationToken)
             .ConfigureAwait(false);
 

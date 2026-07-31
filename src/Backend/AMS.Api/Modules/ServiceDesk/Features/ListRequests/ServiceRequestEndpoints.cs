@@ -79,7 +79,7 @@ internal static class ServiceRequestEndpoints
 
         if (caller.Has(Capabilities.RequestAssign))
         {
-            query = query.InCallerBranches(caller);
+            query = query.InCallerBranches(caller, request => request.LocationId);
         }
         else
         {

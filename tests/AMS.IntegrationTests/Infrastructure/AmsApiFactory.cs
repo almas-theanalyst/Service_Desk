@@ -153,6 +153,25 @@ public sealed class AmsApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
         return token;
     }
 
+    /// <summary>
+    /// The instant the host itself would use.
+    /// </summary>
+    /// <remarks>
+    /// Resolved from the application's IClock rather than read from
+    /// DateTime.UtcNow, which the analyzer bans here as well as in the API. A
+    /// test computing a time-based code from its own clock would agree with the
+    /// server only by coincidence.
+    /// </remarks>
+    public DateTime UtcNow
+    {
+        get
+        {
+            using IServiceScope scope = Services.CreateScope();
+
+            return scope.ServiceProvider.GetRequiredService<AMS.Api.Common.Time.IClock>().UtcNow;
+        }
+    }
+
     /// <summary>Runs work directly against the database, for arranging state a test needs.</summary>
     public async Task<TResult> WithDbAsync<TResult>(Func<AmsDbContext, Task<TResult>> work)
     {

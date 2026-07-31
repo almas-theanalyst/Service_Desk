@@ -88,5 +88,13 @@ internal sealed class MfaChallengeIssuer(IOptions<JwtOptions> options, IClock cl
             // to the caller: start again.
             return null;
         }
+        catch (ArgumentException)
+        {
+            // A string that is not a JWT at all does not reach the validator's
+            // own exception type — it fails argument validation first. Without
+            // this the endpoint returned 500 for the easiest possible bad input,
+            // which is both a worse answer and a louder one than it deserves.
+            return null;
+        }
     }
 }

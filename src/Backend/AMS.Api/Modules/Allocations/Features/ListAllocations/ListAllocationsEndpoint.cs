@@ -62,7 +62,7 @@ internal static class ListAllocationsEndpoint
     {
         List<AssetAllocation> allocations = await db.Set<AssetAllocation>()
             .AsNoTracking()
-            .InCallerBranches(caller)
+            .InCallerBranches(caller, allocation => allocation.LocationId)
             .OrderByDescending(allocation => allocation.AllocatedOnUtc)
             .Take(500)
             .ToListAsync(cancellationToken)

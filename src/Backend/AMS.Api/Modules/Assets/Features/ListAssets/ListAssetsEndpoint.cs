@@ -65,7 +65,7 @@ internal static class ListAssetsEndpoint
     {
         IQueryable<Asset> query = db.Set<Asset>()
             .AsNoTracking()
-            .InCallerBranches(caller);
+            .InCallerBranches(caller, asset => asset.CurrentLocationId);
 
         if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status, "All", StringComparison.OrdinalIgnoreCase))
         {
