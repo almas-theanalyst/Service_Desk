@@ -29,7 +29,7 @@ import { EmptyState } from './empty-state';
             <span class="marker"></span>
             <span class="rail"></span>
             <span class="text">{{ event.description }}</span>
-            <span class="when">{{ event.occurredOnUtc | date: 'd MMM' }}</span>
+            <span class="when">{{ event.eventOnUtc | date: 'd MMM' }}</span>
           </li>
         }
       </ol>

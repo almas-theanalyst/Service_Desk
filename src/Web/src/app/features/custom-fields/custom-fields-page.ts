@@ -7,9 +7,8 @@ import {
   DxTextBoxModule,
 } from 'devextreme-angular';
 
-import { CustomFieldsApi } from '../../core/api/api.contracts';
-import { ASSET_CATEGORIES } from '../../core/api/mock/mock-store';
-import type { CustomFieldDefinition, CustomFieldType } from '../../core/api/models';
+import { AssetsApi, CustomFieldsApi } from '../../core/api/api.contracts';
+import type { CustomFieldDetail, CustomFieldType } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
@@ -61,7 +60,10 @@ const COLUMNS: readonly AmsGridColumn[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ams-page-header title="Custom fields">
-      <ams-segmented-filter [options]="categories" [(value)]="category" />
+      <!-- Names for the strip, ids for the request: the filter is a list of
+           words, the API takes a key, and mapping between them here keeps the
+           shared control from having to know about either. -->
+      <ams-segmented-filter [options]="categoryNames()" [value]="categoryLabel()" (valueChange)="selectCategory($event)" />
     </ams-page-header>
 
     <div class="add-row">
@@ -70,7 +72,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
         [value]="fieldName()"
         (valueChange)="fieldName.set($event)"
         valueChangeEvent="input"
-        [placeholder]="'Field name for ' + category() + '…'"
+        [placeholder]="'Field name for ' + categoryLabel() + '…'"
       />
       <dx-select-box
         class="add-row__type"
@@ -95,7 +97,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
     @if (rows().length === 0) {
       <ams-empty-state
         title="No fields for this category"
-        [message]="'Add the first field ' + category() + ' assets should capture.'"
+        [message]="'Add the first field ' + categoryLabel() + ' assets should capture.'"
       />
     } @else {
       <ams-entity-grid
@@ -138,16 +140,29 @@ const COLUMNS: readonly AmsGridColumn[] = [
 })
 export class CustomFieldsPage {
   private readonly fields = inject(CustomFieldsApi);
+  private readonly assets = inject(AssetsApi);
   private readonly refresh = inject(RefreshBus);
   private readonly toast = inject(ToastService);
 
-  protected readonly categories = [...ASSET_CATEGORIES];
+  private readonly categoriesResource = rxResource({
+    stream: () => this.assets.categories(),
+  });
+
+  protected readonly categories = computed(() => [...(this.categoriesResource.value() ?? [])]);
+
+  protected readonly categoryNames = computed(() => this.categories().map((c) => c.categoryName));
+
+  protected selectCategory(categoryName: string): void {
+    this.categoryId.set(
+      this.categories().find((category) => category.categoryName === categoryName)?.id ?? null,
+    );
+  }
 
   protected readonly fieldTypes = [...FIELD_TYPES];
 
   protected readonly columns = COLUMNS;
 
-  protected readonly category = signal<string>(ASSET_CATEGORIES[0]);
+  protected readonly categoryId = signal<number | null>(null);
 
   protected readonly fieldName = signal('');
 
@@ -159,31 +174,47 @@ export class CustomFieldsPage {
 
   protected readonly confirmOpen = signal(false);
 
-  private readonly pendingRetire = signal<CustomFieldDefinition | null>(null);
+  private readonly pendingRetire = signal<CustomFieldDetail | null>(null);
 
+  /**
+   * Every definition, filtered here.
+   *
+   * The server returns the whole list in one call — it is reference data
+   * measured in dozens — so switching category is instant instead of a request
+   * that makes the grid blink.
+   */
   private readonly list = rxResource({
-    params: () => ({ category: this.category(), version: this.refresh.version() }),
-    stream: ({ params }) => this.fields.list(params.category),
+    params: () => this.refresh.version(),
+    stream: () => this.fields.list(),
   });
 
+  protected readonly categoryLabel = computed(
+    () =>
+      this.categories().find((category) => category.id === this.categoryId())?.categoryName ??
+      'this category',
+  );
+
   protected readonly rows = computed(() =>
-    (this.list.value() ?? []).map((field) => ({
+    (this.list.value() ?? [])
+      .filter((field) => this.categoryId() === null || field.assetCategoryId === this.categoryId())
+      .map((field) => ({
       ...field,
-      requirementLabel: field.isRequired ? 'Required' : 'Optional',
-    })),
+        requirementLabel: field.isRequired ? 'Required' : 'Optional',
+      })),
   );
 
   protected readonly confirmMessage = computed(() => {
     const field = this.pendingRetire();
     return field
-      ? `"${field.fieldName}" will stop appearing on new ${field.categoryName} assets. Values already captured against it stay on their assets but the field itself is retired, not deleted — deleting it would orphan those values.`
+      ? `"${field.fieldName}" will stop appearing on new assets in this category. Values already captured against it stay on their assets — the field is retired, not deleted, because deleting it would orphan those values.`
       : '';
   });
 
   protected create(): void {
     const fieldName = this.fieldName().trim();
+    const assetCategoryId = this.categoryId();
 
-    if (!fieldName) {
+    if (!fieldName || assetCategoryId === null) {
       return;
     }
 
@@ -191,17 +222,22 @@ export class CustomFieldsPage {
 
     this.fields
       .create({
-        categoryName: this.category(),
+        assetCategoryId,
         fieldName,
+        displayLabel: fieldName,
         fieldType: this.fieldType(),
         isRequired: this.isRequired(),
+        minValue: null,
+        maxValue: null,
+        validationRegex: null,
+        displayOrder: 0,
       })
       .subscribe({
         next: () => {
           this.busy.set(false);
           this.fieldName.set('');
           this.isRequired.set(false);
-          this.toast.success(`"${fieldName}" added to ${this.category()}.`);
+          this.toast.success(`"${fieldName}" added to ${this.categoryLabel()}.`);
           this.refresh.bump();
         },
         error: (error: unknown) => {
@@ -211,7 +247,7 @@ export class CustomFieldsPage {
       });
   }
 
-  protected askRetire(field: CustomFieldDefinition): void {
+  protected askRetire(field: CustomFieldDetail): void {
     this.pendingRetire.set(field);
     this.confirmOpen.set(true);
   }

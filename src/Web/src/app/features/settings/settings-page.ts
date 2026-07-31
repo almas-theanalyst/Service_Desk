@@ -3,23 +3,25 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { DxButtonModule, DxRadioGroupModule, DxTextBoxModule } from 'devextreme-angular';
 import { DxTemplateModule } from 'devextreme-angular/core';
 
-import { SettingsApi } from '../../core/api/api.contracts';
+import { ServiceDeskApi, SettingsApi } from '../../core/api/api.contracts';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 
 /**
- * The two settings an administrator touches rarely but cannot do without.
+ * The settings an administrator touches rarely but cannot do without.
  *
  * One SMTP profile is the default at a time — the radio group enforces that by
- * construction, which is a property a checkbox per row cannot give you without
- * extra code to un-check the rest. "Send test email" sends through whichever
- * profile is currently default, so pressing it is how you find out the
- * credentials are wrong before a contract-expiry reminder silently fails to
- * send.
+ * construction, which a checkbox per row cannot do without extra code to
+ * un-check the rest. The server enforces it too, with a filtered unique index.
  *
- * Request categories are chips, not a grid, because the only two operations
- * that ever happen to one are "add" and "remove" — a full register would be a
- * grid pretending to be a list.
+ * "Send test" goes through the outbox rather than opening a socket, so it
+ * exercises the path real mail takes: a test that connected directly would pass
+ * while every actual notification sat unsent. It is also how somebody finds out
+ * the credentials are wrong before a contract-expiry reminder silently fails.
+ *
+ * Ticket categories are read-only. They are reference data — adding one
+ * re-slices every report grouped by it — so they change by deployment, and the
+ * server offers no write endpoint to pretend otherwise.
  */
 @Component({
   selector: 'ams-settings-page',
@@ -34,8 +36,8 @@ import { ToastService } from '../../core/ui/toast.service';
           <span class="card__title ams-display">SMTP profiles</span>
           <dx-button
             stylingMode="text"
-            text="Send test email"
-            [disabled]="sendingTest()"
+            text="Send test"
+            [disabled]="sendingTest() || !canSendTest()"
             (onClick)="sendTestEmail()"
           />
         </header>
@@ -59,46 +61,43 @@ import { ToastService } from '../../core/ui/toast.service';
           </div>
         </dx-radio-group>
 
+        <label class="field">
+          <span class="field__label">Send a test to</span>
+          <dx-text-box
+            [value]="testAddress()"
+            (valueChange)="testAddress.set($event)"
+            valueChangeEvent="input"
+            placeholder="you@example.com"
+          />
+        </label>
+
         <p class="footnote">
-          Passwords stored encrypted. Reminder emails: 60 / 30 / 15 / 7 days before contract
-          expiry.
+          Passwords are stored encrypted and never returned. Test messages are queued through the
+          outbox, so they send on the next drain. Reminder emails: 60 / 30 / 15 / 7 days before
+          contract expiry.
         </p>
       </section>
 
       <section class="card">
-        <span class="card__title ams-display">Request categories</span>
-
-        <div class="add-row">
-          <dx-text-box
-            class="add-row__input"
-            [value]="newCategory()"
-            (valueChange)="newCategory.set($event)"
-            valueChangeEvent="input"
-            placeholder="New category…"
-          />
-          <dx-button
-            type="default"
-            stylingMode="contained"
-            text="Add"
-            [disabled]="!newCategory().trim()"
-            (onClick)="addCategory()"
-          />
-        </div>
+        <span class="card__title ams-display">Ticket categories</span>
 
         <div class="chips">
           @for (category of categories(); track category.id) {
             <span class="chip">
               {{ category.categoryName }}
-              <dx-button
-                class="chip__remove"
-                stylingMode="text"
-                icon="close"
-                [hint]="'Remove ' + category.categoryName"
-                (onClick)="removeCategory(category.id)"
-              />
+              @if (category.subCategories.length > 0) {
+                <span class="chip__count">{{ category.subCategories.length }}</span>
+              }
             </span>
+          } @empty {
+            <span class="footnote">No categories are configured.</span>
           }
         </div>
+
+        <p class="footnote">
+          Reference data. Adding or retiring one re-slices every report grouped by it, so they
+          change by deployment rather than between two tickets.
+        </p>
       </section>
     </div>
   `,
@@ -231,21 +230,22 @@ import { ToastService } from '../../core/ui/toast.service';
 })
 export class SettingsPage {
   private readonly settings = inject(SettingsApi);
+  private readonly serviceDesk = inject(ServiceDeskApi);
   private readonly refresh = inject(RefreshBus);
   private readonly toast = inject(ToastService);
 
-  protected readonly newCategory = signal('');
+  protected readonly testAddress = signal('');
 
   protected readonly sendingTest = signal(false);
 
   private readonly profiles = rxResource({
     params: () => this.refresh.version(),
-    stream: () => this.settings.smtpProfiles(),
+    stream: () => this.settings.emailProfiles(),
   });
 
   private readonly categoriesResource = rxResource({
     params: () => this.refresh.version(),
-    stream: () => this.settings.requestCategories(),
+    stream: () => this.serviceDesk.categories(),
   });
 
   /** Mutable copy: `dx-radio-group` types `items` as `any[]`, the client returns readonly. */
@@ -262,7 +262,7 @@ export class SettingsPage {
       return;
     }
 
-    this.settings.setDefaultSmtpProfile(profileId).subscribe({
+    this.settings.setDefaultEmailProfile(profileId).subscribe({
       next: () => {
         this.toast.success('Default SMTP profile updated.');
         this.refresh.bump();
@@ -271,45 +271,32 @@ export class SettingsPage {
     });
   }
 
+  /** Only the default profile can be tested — it is the one everything sends through. */
+  protected readonly canSendTest = computed(
+    () => this.defaultId() !== null && this.testAddress().trim().length > 0,
+  );
+
   protected sendTestEmail(): void {
-    this.sendingTest.set(true);
+    const profileId = this.defaultId();
+    const address = this.testAddress().trim();
 
-    this.settings.sendTestEmail().subscribe({
-      next: () => {
-        this.sendingTest.set(false);
-        this.toast.success('Test email sent.');
-      },
-      error: (error: unknown) => {
-        this.sendingTest.set(false);
-        this.toast.failure(error, 'The test email could not be sent.');
-      },
-    });
-  }
-
-  protected addCategory(): void {
-    const name = this.newCategory().trim();
-
-    if (!name) {
+    if (profileId === null || !address) {
       return;
     }
 
-    this.settings.addRequestCategory(name).subscribe({
-      next: () => {
-        this.newCategory.set('');
-        this.toast.success(`"${name}" added.`);
-        this.refresh.bump();
-      },
-      error: (error: unknown) => this.toast.failure(error, 'The category could not be added.'),
-    });
-  }
+    this.sendingTest.set(true);
 
-  protected removeCategory(categoryId: number): void {
-    this.settings.removeRequestCategory(categoryId).subscribe({
+    this.settings.sendTestEmail(profileId, address).subscribe({
       next: () => {
-        this.toast.success('Category removed.');
-        this.refresh.bump();
+        this.sendingTest.set(false);
+        // Queued, not sent. Saying "sent" here would call a broken mail server a
+        // working one — the drain runs a minute later and decides that.
+        this.toast.success('Test message queued. It sends on the next drain.');
       },
-      error: (error: unknown) => this.toast.failure(error, 'The category could not be removed.'),
+      error: (error: unknown) => {
+        this.sendingTest.set(false);
+        this.toast.failure(error, 'The test message could not be queued.');
+      },
     });
   }
 }

@@ -48,7 +48,7 @@ import { PageHeader } from '../../shared/ui/page-header';
       } @else {
         <div class="list">
           @for (item of rows(); track item.id) {
-            @if (item.link) {
+            @if (item.deepLink) {
               <dx-button
                 class="row"
                 [class.row--unread]="!item.isRead"
@@ -162,8 +162,8 @@ export class NotificationListPage {
   );
 
   protected open(notification: NotificationItem): void {
-    if (notification.link) {
-      void this.router.navigate([notification.link]);
+    if (notification.deepLink) {
+      void this.router.navigate([notification.deepLink]);
     }
   }
 

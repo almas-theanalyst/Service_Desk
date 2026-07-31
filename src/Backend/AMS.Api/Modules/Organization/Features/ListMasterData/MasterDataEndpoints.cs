@@ -23,6 +23,9 @@ public sealed record DepartmentListItem(int Id, string DepartmentName, bool IsAc
 
 public sealed record VendorListItem(int Id, string VendorName, string? ContactPerson, string? Phone);
 
+/// <summary>An application access can be granted to.</summary>
+public sealed record ApplicationRow(int Id, string ApplicationName, bool IsActive);
+
 /// <summary>
 /// An employee row. <c>HeldAssetCount</c> is how many assets this person
 /// currently holds.
@@ -67,6 +70,11 @@ internal static class MasterDataEndpoints
              .RequireCapability(Capabilities.OrganizationView)
              .WithName("ListVendors")
              .WithSummary("Vendors.");
+
+        group.MapGet("/applications", ListApplicationsAsync)
+             .RequireCapability(Capabilities.OrganizationView)
+             .WithName("ListApplications")
+             .WithSummary("Applications access can be granted to.");
 
         group.MapGet("/employees", ListEmployeesAsync)
              .RequireCapability(Capabilities.OrganizationView)
@@ -180,5 +188,25 @@ internal static class MasterDataEndpoints
         ];
 
         return TypedResults.Ok<IReadOnlyCollection<EmployeeListItem>>(rows);
+    }
+
+    private static async Task<Ok<IReadOnlyCollection<ApplicationRow>>> ListApplicationsAsync(
+        AmsDbContext db,
+        CancellationToken cancellationToken)
+    {
+        // Active only. Access to a retired application cannot be granted, and
+        // offering it produces a request the write endpoint refuses.
+        List<ApplicationRow> rows = await db.Set<Application>()
+            .AsNoTracking()
+            .Where(application => application.IsActive)
+            .OrderBy(application => application.ApplicationName)
+            .Select(application => new ApplicationRow(
+                application.Id,
+                application.ApplicationName,
+                application.IsActive))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return TypedResults.Ok<IReadOnlyCollection<ApplicationRow>>(rows);
     }
 }

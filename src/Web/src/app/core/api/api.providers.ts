@@ -1,6 +1,5 @@
 import { Provider, Type } from '@angular/core';
 
-import { environment } from '../../../environments/environment';
 import {
   AcknowledgementsApi,
   AllocationsApi,
@@ -14,9 +13,11 @@ import {
   MovementsApi,
   NotificationsApi,
   OrganizationApi,
+  ReportsApi,
   SapApi,
   ServiceDeskApi,
   SettingsApi,
+  SoftwareCatalogApi,
   TransfersApi,
   VerificationApi,
 } from './api.contracts';
@@ -33,64 +34,52 @@ import {
   HttpMovementsApi,
   HttpNotificationsApi,
   HttpOrganizationApi,
+  HttpReportsApi,
   HttpSapApi,
   HttpServiceDeskApi,
   HttpSettingsApi,
+  HttpSoftwareCatalogApi,
   HttpTransfersApi,
   HttpVerificationApi,
 } from './http/http-clients';
-import {
-  MockAcknowledgementsApi,
-  MockAllocationsApi,
-  MockAppAccessApi,
-  MockAssetsApi,
-  MockContractsApi,
-  MockCustomFieldsApi,
-  MockDashboardApi,
-  MockDevicesApi,
-  MockIdentityApi,
-  MockMovementsApi,
-  MockNotificationsApi,
-  MockOrganizationApi,
-  MockSapApi,
-  MockServiceDeskApi,
-  MockSettingsApi,
-  MockTransfersApi,
-  MockVerificationApi,
-} from './mock/mock-clients';
 
 /**
- * The whole mock/live cutover, in one table.
+ * Each abstract client bound to its implementation.
  *
- * Every row is one abstract client and its two implementations. Flipping
- * `environment.useMockApi` swaps all of them at once — there is deliberately no
- * per-feature switch, because a half-mocked app shows a dashboard built from
- * seed data beside a grid built from the API and nobody can tell which numbers
- * are real.
+ * There used to be two implementations of every row here and a build flag
+ * choosing between them, because the API could not yet serve a list. It can
+ * now, and the second set has been deleted rather than left to rot: a mock that
+ * agrees with a hand-written model instead of with the server is how this app
+ * ended up calling twenty-five routes that had never existed.
+ *
+ * Screens still depend on the abstract class rather than the implementation, so
+ * a spec can provide a stub for any one of these tokens.
  */
-const BINDINGS: readonly [abstract new (...args: never[]) => unknown, Type<unknown>, Type<unknown>][] = [
-  [IdentityApi, HttpIdentityApi, MockIdentityApi],
-  [AssetsApi, HttpAssetsApi, MockAssetsApi],
-  [CustomFieldsApi, HttpCustomFieldsApi, MockCustomFieldsApi],
-  [AllocationsApi, HttpAllocationsApi, MockAllocationsApi],
-  [AcknowledgementsApi, HttpAcknowledgementsApi, MockAcknowledgementsApi],
-  [ServiceDeskApi, HttpServiceDeskApi, MockServiceDeskApi],
-  [MovementsApi, HttpMovementsApi, MockMovementsApi],
-  [TransfersApi, HttpTransfersApi, MockTransfersApi],
-  [VerificationApi, HttpVerificationApi, MockVerificationApi],
-  [ContractsApi, HttpContractsApi, MockContractsApi],
-  [OrganizationApi, HttpOrganizationApi, MockOrganizationApi],
-  [AppAccessApi, HttpAppAccessApi, MockAppAccessApi],
-  [NotificationsApi, HttpNotificationsApi, MockNotificationsApi],
-  [DashboardApi, HttpDashboardApi, MockDashboardApi],
-  [SapApi, HttpSapApi, MockSapApi],
-  [DevicesApi, HttpDevicesApi, MockDevicesApi],
-  [SettingsApi, HttpSettingsApi, MockSettingsApi],
+const BINDINGS: readonly [abstract new (...args: never[]) => unknown, Type<unknown>][] = [
+  [IdentityApi, HttpIdentityApi],
+  [AssetsApi, HttpAssetsApi],
+  [CustomFieldsApi, HttpCustomFieldsApi],
+  [AllocationsApi, HttpAllocationsApi],
+  [AcknowledgementsApi, HttpAcknowledgementsApi],
+  [ServiceDeskApi, HttpServiceDeskApi],
+  [MovementsApi, HttpMovementsApi],
+  [TransfersApi, HttpTransfersApi],
+  [VerificationApi, HttpVerificationApi],
+  [ContractsApi, HttpContractsApi],
+  [OrganizationApi, HttpOrganizationApi],
+  [AppAccessApi, HttpAppAccessApi],
+  [NotificationsApi, HttpNotificationsApi],
+  [DashboardApi, HttpDashboardApi],
+  [ReportsApi, HttpReportsApi],
+  [SapApi, HttpSapApi],
+  [DevicesApi, HttpDevicesApi],
+  [SoftwareCatalogApi, HttpSoftwareCatalogApi],
+  [SettingsApi, HttpSettingsApi],
 ];
 
 export function provideAmsApi(): Provider[] {
-  return BINDINGS.map(([token, live, mock]) => ({
+  return BINDINGS.map(([token, implementation]) => ({
     provide: token,
-    useClass: environment.useMockApi ? mock : live,
+    useClass: implementation,
   }));
 }

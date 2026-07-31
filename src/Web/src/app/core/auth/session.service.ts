@@ -12,6 +12,7 @@ export interface Session {
    * token, because this list lives in browser storage and anything there can be
    * edited by the person it is meant to restrict.
    */
+  readonly userId: number;
   readonly capabilities: readonly string[];
   readonly branchIds: readonly number[];
   readonly hasAllBranches: boolean;
@@ -52,6 +53,9 @@ export class SessionService {
   /** Falls back to a dash rather than leaving a gap in the header. */
   readonly displayName = computed(() => this.current()?.displayName ?? '—');
 
+  /** Who is signed in, for the actions that act as them. */
+  readonly userId = computed(() => this.current()?.userId ?? null);
+
   /** Two letters for the avatar chip. */
   readonly initials = computed(() =>
     this.displayName()
@@ -67,6 +71,7 @@ export class SessionService {
 
   signIn(response: SignInResponse): void {
     const session: Session = {
+      userId: response.userId,
       displayName: response.displayName,
       roles: response.roles,
       capabilities: response.capabilities,

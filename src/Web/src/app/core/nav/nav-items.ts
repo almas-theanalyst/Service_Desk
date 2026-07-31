@@ -75,11 +75,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     text: 'Movements', icon: ICONS.movements, path: '/movements',
-    capability: Capabilities.movementView, badge: 'inTransitMovements',
+    capability: Capabilities.movementView, badge: 'unregisteredDevices',
   },
   {
     text: 'Transfers', icon: ICONS.transfers, path: '/transfers',
-    capability: Capabilities.transferView, badge: 'requestedTransfers',
+    capability: Capabilities.transferView, badge: 'pendingAllocations',
   },
   {
     text: 'Verification', icon: ICONS.verification, path: '/verification',
@@ -92,7 +92,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { text: 'QR labels', icon: ICONS.qr, path: '/qr-labels', capability: Capabilities.qrLabelPrint },
   {
     text: 'Acknowledgements', icon: ICONS.acknowledgements, path: '/acknowledgements',
-    capability: Capabilities.acknowledgementManage, badge: 'openAcknowledgements',
+    capability: Capabilities.acknowledgementManage, badge: 'pendingAllocations',
   },
   {
     text: 'Organization', icon: ICONS.organization, path: '/organization',

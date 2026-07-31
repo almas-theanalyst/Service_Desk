@@ -128,7 +128,9 @@ export class TransferListPage {
   }
 
   protected reject(transfer: TransferListItem): void {
-    this.transfers.reject(transfer.id).subscribe({
+    // The server requires a reason, and rightly: a rejected transfer with no
+    // stated cause is a decision nobody can answer questions about later.
+    this.transfers.reject(transfer.id, 'Rejected from the transfer register').subscribe({
       next: () => {
         this.toast.success(`${transfer.assetNumber} transfer rejected`);
         this.refresh.bump();

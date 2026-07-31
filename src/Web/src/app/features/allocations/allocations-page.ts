@@ -126,7 +126,7 @@ export class AllocationsPage {
   protected readonly canReceive = computed(() => this.session.has(Capabilities.allocationApprove));
 
   protected approve(approval: PendingApproval): void {
-    this.allocations.approve(approval.id, { remarks: null }).subscribe({
+    this.allocations.approve(approval.id).subscribe({
       next: () => {
         this.toast.success(`Approved — ${approval.assetName} allocated to ${approval.employeeName}.`);
         this.refresh.bump();

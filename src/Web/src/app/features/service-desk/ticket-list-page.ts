@@ -5,7 +5,7 @@ import { DxButtonModule } from 'devextreme-angular';
 import { of } from 'rxjs';
 
 import { ServiceDeskApi } from '../../core/api/api.contracts';
-import type { RequestHistoryEntry, RequestListItem } from '../../core/api/models';
+import type { RequestHistoryEntry, RequestListItem, RequestTransition } from '../../core/api/models';
 import { Capabilities } from '../../core/auth/capabilities';
 import { SessionService } from '../../core/auth/session.service';
 import { RefreshBus } from '../../core/ui/refresh-bus';
@@ -28,11 +28,19 @@ const COLUMNS: readonly AmsGridColumn[] = [
 ];
 
 /** The one forward move a ticket can make with a click, keyed by its current status. */
-const NEXT_STATUS: Readonly<Record<string, string>> = {
-  Open: 'Assigned',
-  Assigned: 'InProgress',
-  InProgress: 'Resolved',
-  OnHold: 'InProgress',
+/**
+ * The move to offer from each status.
+ *
+ * Named after the endpoint that performs it rather than the status it lands in:
+ * the server owns which transitions are legal, and a client that reasoned in
+ * target states would be a second copy of that state machine, drifting.
+ */
+const NEXT_MOVE: Readonly<Record<string, RequestTransition>> = {
+  Open: 'start',
+  Assigned: 'start',
+  InProgress: 'resolve',
+  OnHold: 'start',
+  Resolved: 'close',
 };
 
 interface TicketRow extends RequestListItem {
@@ -124,7 +132,7 @@ export class TicketListPage {
 
   protected readonly nextStatus = computed(() => {
     const ticket = this.selected();
-    return ticket ? (NEXT_STATUS[ticket.status] ?? null) : null;
+    return ticket ? (NEXT_MOVE[ticket.status] ?? null) : null;
   });
 
   protected select(ticket: TicketRow): void {
@@ -138,7 +146,13 @@ export class TicketListPage {
       return;
     }
 
-    this.desk.assignToMe(ticket.id).subscribe({
+    const userId = this.session.userId();
+
+    if (userId === null) {
+      return;
+    }
+
+    this.desk.assign(ticket.id, userId).subscribe({
       next: () => {
         this.toast.success(`${ticket.requestNumber} assigned to you`);
         this.refresh.bump();
@@ -155,7 +169,7 @@ export class TicketListPage {
       return;
     }
 
-    this.desk.transition(ticket.id, next).subscribe({
+    this.desk.transition(ticket.id, next, null).subscribe({
       next: () => {
         this.toast.success(`${ticket.requestNumber} moved to ${next}`);
         this.refresh.bump();
@@ -171,7 +185,7 @@ export class TicketListPage {
       return;
     }
 
-    this.desk.close(ticket.id).subscribe({
+    this.desk.transition(ticket.id, 'close', null).subscribe({
       next: () => {
         this.toast.success(`${ticket.requestNumber} closed`);
         this.refresh.bump();

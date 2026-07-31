@@ -21,7 +21,7 @@
   @for (site of sites(); track site.id) {
     <div class="site">
       <div class="site__name">{{ site.siteName }}</div>
-      <div class="site__meta">{{ site.city }} · {{ site.mappedAssetCount }} assets installed</div>
+      <div class="site__meta">{{ site.city }} · {{ site.installedAssetCount }} assets installed</div>
       <dx-button
         stylingMode="outlined"
         text="Map asset here"

@@ -11,7 +11,6 @@ import {
 import { DxTemplateModule } from 'devextreme-angular/core';
 
 import { AssetsApi, CustomFieldsApi, OrganizationApi } from '../../core/api/api.contracts';
-import { ASSET_CATEGORIES } from '../../core/api/mock/mock-store';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 
@@ -49,6 +48,16 @@ import { ToastService } from '../../core/ui/toast.service';
     >
       <div *dxTemplate="let data of 'content'" class="form">
         <label class="field">
+          <span class="field__label">Asset number</span>
+          <dx-text-box
+            [value]="assetNumber()"
+            (valueChange)="assetNumber.set($event)"
+            valueChangeEvent="input"
+            placeholder="e.g. LAP-2026-0184"
+          />
+        </label>
+
+        <label class="field">
           <span class="field__label">Asset name</span>
           <dx-text-box
             [value]="assetName()"
@@ -62,9 +71,12 @@ import { ToastService } from '../../core/ui/toast.service';
           <label class="field">
             <span class="field__label">Category</span>
             <dx-select-box
-              [items]="categories"
-              [value]="category()"
-              (valueChange)="category.set($event)"
+              [items]="categories()"
+              displayExpr="categoryName"
+              valueExpr="id"
+              [value]="categoryId()"
+              (valueChange)="categoryId.set($event)"
+              placeholder="Choose a category"
             />
           </label>
 
@@ -104,10 +116,10 @@ import { ToastService } from '../../core/ui/toast.service';
           </label>
         </div>
 
-        @if (customFields.value(); as fields) {
+        @if (customFields(); as fields) {
           @if (fields.length > 0) {
             <div class="custom">
-              <span class="custom__title">{{ category() }} details</span>
+              <span class="custom__title">{{ categoryLabel() }} details</span>
 
               @for (field of fields; track field.id) {
                 <label class="field">
@@ -235,10 +247,15 @@ export class AssetFormDialog {
 
   readonly created = output<void>();
 
-  protected readonly categories = [...ASSET_CATEGORIES];
+  private readonly categoriesResource = rxResource({
+    stream: () => this.assets.categories(),
+  });
 
+  protected readonly categories = computed(() => [...(this.categoriesResource.value() ?? [])]);
+
+  protected readonly assetNumber = signal('');
   protected readonly assetName = signal('');
-  protected readonly category = signal<string>(ASSET_CATEGORIES[0]);
+  protected readonly categoryId = signal<number | null>(null);
   protected readonly locationId = signal<number | null>(null);
   protected readonly serialNumber = signal('');
   protected readonly purchaseCost = signal<number | null>(null);
@@ -252,13 +269,30 @@ export class AssetFormDialog {
   /** Mutable copy: DevExtreme types `items` as `any[]`, the clients return readonly. */
   protected readonly locationItems = computed(() => [...(this.locations.value() ?? [])]);
 
-  protected readonly customFields = rxResource({
-    params: () => this.category(),
-    stream: ({ params }) => this.fields.list(params),
+  /**
+   * The definitions for the chosen category.
+   *
+   * The server returns every definition in one call, so the filtering happens
+   * here rather than as a request per selection — the list is small, and a
+   * round trip on every dropdown change makes the form feel like it is thinking.
+   */
+  private readonly allFields = rxResource({
+    stream: () => this.fields.list(),
   });
 
+  protected readonly customFields = computed(() =>
+    (this.allFields.value() ?? []).filter((field) => field.assetCategoryId === this.categoryId()),
+  );
+
+  protected readonly categoryLabel = computed(
+    () => this.categories().find((category) => category.id === this.categoryId())?.categoryName ?? 'Category',
+  );
+
   protected readonly canSubmit = computed(
-    () => this.assetName().trim().length > 0 && this.locationId() !== null,
+    () =>
+      this.assetName().trim().length > 0 &&
+      this.assetNumber().trim().length > 0 &&
+      this.categoryId() !== null,
   );
 
   protected submit(): void {
@@ -267,10 +301,15 @@ export class AssetFormDialog {
       return;
     }
 
-    const locationId = this.locationId() ?? this.locations.value()?.[0]?.id;
+    const assetCategoryId = this.categoryId();
 
-    if (locationId === undefined) {
-      this.error.set('Pick a location.');
+    if (assetCategoryId === null) {
+      this.error.set('Pick a category.');
+      return;
+    }
+
+    if (!this.assetNumber().trim()) {
+      this.error.set('Asset number is required.');
       return;
     }
 
@@ -279,11 +318,25 @@ export class AssetFormDialog {
 
     this.assets
       .create({
+        assetNumber: this.assetNumber().trim(),
         assetName: this.assetName().trim(),
-        categoryName: this.category(),
-        locationId,
+        assetCategoryId,
+        currentLocationId: this.locationId(),
         serialNumber: this.serialNumber().trim() || null,
+        acquisitionDate: null,
+        make: null,
+        model: null,
+        processor: null,
+        memoryGb: null,
+        storageGb: null,
+        operatingSystem: null,
+        vendorId: null,
+        purchaseOrderNumber: null,
         purchaseCost: this.purchaseCost(),
+        warrantyStartDate: null,
+        warrantyEndDate: null,
+        remarks: null,
+        customValues: null,
       })
       .subscribe({
         next: () => {
@@ -304,6 +357,7 @@ export class AssetFormDialog {
   }
 
   private reset(): void {
+    this.assetNumber.set('');
     this.assetName.set('');
     this.serialNumber.set('');
     this.purchaseCost.set(null);

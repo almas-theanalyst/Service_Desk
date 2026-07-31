@@ -75,7 +75,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
     />
 
     <ng-template #actions let-cell>
-      @if (!cell.data.revokedOn) {
+      @if (!cell.data.revokedOnUtc) {
         <dx-button stylingMode="outlined" text="Revoke" (onClick)="revoke(cell.data.id)" />
       }
     </ng-template>
@@ -116,8 +116,14 @@ export class AppAccessPage {
     stream: () => this.organization.employees(),
   });
 
+  /**
+   * Applications come from the organisation module, not the access one.
+   *
+   * The list is master data — the same rows the org screen maintains — so
+   * serving it from two places would be two places to keep in step.
+   */
   private readonly applications = rxResource({
-    stream: () => this.appAccess.applications(),
+    stream: () => this.organization.applications(),
   });
 
   /** Mutable copies: `dx-select-box` types `items` as `any[]`, the clients return readonly. */
@@ -128,7 +134,7 @@ export class AppAccessPage {
   protected readonly rows = computed(() =>
     (this.grantsResource.value() ?? []).map((grant) => ({
       ...grant,
-      statusLabel: grant.revokedOn ? `Revoked ${this.formatDate(grant.revokedOn)}` : 'Active',
+      statusLabel: grant.revokedOnUtc ? `Revoked ${this.formatDate(grant.revokedOnUtc)}` : 'Active',
     })),
   );
 
@@ -147,7 +153,10 @@ export class AppAccessPage {
 
     this.busy.set(true);
 
-    this.appAccess.grant({ employeeId, applicationId }).subscribe({
+    // No per-application login id: this screen grants access, and the
+    // account name in the target system is captured where that system is
+    // administered rather than guessed here.
+    this.appAccess.grant({ employeeId, applicationId, applicationLoginId: null }).subscribe({
       next: () => {
         this.busy.set(false);
         this.employeeId.set(null);
