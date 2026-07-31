@@ -25,6 +25,8 @@ internal sealed class IdentityModule : IModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddScoped<IModuleSeeder, IdentitySeeder>();
+
         services.AddScoped<SignInService>();
         services.AddScoped<MfaService>();
         services.AddSingleton<MfaChallengeIssuer>();

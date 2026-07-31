@@ -20,6 +20,8 @@ internal sealed class ServiceDeskModule : IModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddScoped<IModuleSeeder, ServiceDeskSeeder>();
+
         services.AddScoped<RequestNumberGenerator>();
     }
 

@@ -17,6 +17,8 @@ internal sealed class AssetsModule : IModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddScoped<IModuleSeeder, AssetsSeeder>();
+
         // Published ports. Other modules read asset descriptors and change asset
         // state through these, never through a join into Assets.Domain.
         services.AddScoped<IAssetHoldingReads, AssetHoldingReads>();

@@ -35,4 +35,17 @@ public interface IEmployeeLookup
 
     /// <summary>The employee's reporting manager, for approval routing.</summary>
     Task<int?> GetReportingManagerIdAsync(int employeeId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Resolves employees by their business code.
+    /// </summary>
+    /// <remarks>
+    /// For callers that know a person by <c>EMP-0141</c> rather than by surrogate
+    /// key — seeders, the Excel import, and anything reconciling against a
+    /// payroll extract. Returns only the codes that matched, so a caller can
+    /// tell which of its inputs were unknown.
+    /// </remarks>
+    Task<IReadOnlyDictionary<string, int>> GetIdsByCodeAsync(
+        IReadOnlyCollection<string> employeeCodes,
+        CancellationToken cancellationToken);
 }

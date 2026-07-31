@@ -84,6 +84,26 @@ internal sealed class EmployeeLookup(AmsDbContext db) : IEmployeeLookup
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyDictionary<string, int>> GetIdsByCodeAsync(
+        IReadOnlyCollection<string> employeeCodes,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(employeeCodes);
+
+        if (employeeCodes.Count == 0)
+        {
+            return new Dictionary<string, int>(StringComparer.Ordinal);
+        }
+
+        string[] codes = [.. employeeCodes.Distinct(StringComparer.Ordinal)];
+
+        return await db.Set<Employee>()
+            .AsNoTracking()
+            .Where(employee => codes.Contains(employee.EmployeeCode))
+            .ToDictionaryAsync(employee => employee.EmployeeCode, employee => employee.Id, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public async Task<int?> GetReportingManagerIdAsync(int employeeId, CancellationToken cancellationToken) =>
         await db.Set<Employee>()
             .AsNoTracking()

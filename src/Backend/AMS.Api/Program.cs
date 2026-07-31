@@ -48,7 +48,7 @@ await app.ApplyAmsMigrationsAsync();
 // Reference data (capabilities, roles, status lookups) is not sample data —
 // endpoints fail without it, so it is seeded in every environment. The sample
 // branches and assets are gated on Development inside the seeder.
-await DevelopmentSeeder.SeedAsync(app);
+await SeedRunner.RunAsync(app);
 
 if (app.Environment.IsDevelopment())
 {
