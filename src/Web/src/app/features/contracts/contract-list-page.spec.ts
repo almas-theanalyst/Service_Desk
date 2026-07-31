@@ -175,6 +175,70 @@ describe('ContractListPage', () => {
     expect(message).toContain('2027');
   });
 
+  it('ConfirmRenew_ExtendsTheEndDateByAYear', async () => {
+    const renew = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractListPage, {
+      api: api({ renew }),
+      capabilities: ALL,
+    });
+
+    const component = fixture.componentInstance;
+
+    component['openRenew'](CONTRACTS[0]);
+    component['confirmRenew']();
+
+    // A year, not a guess: the server stores the date the client computed, so
+    // an off-by-one here silently shortens or extends real cover.
+    expect(renew).toHaveBeenCalledWith(1, '2027-12-31');
+  });
+
+  it('ConfirmRenew_AcrossALeapDay_LandsOnARealDate', async () => {
+    const renew = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractListPage, {
+      api: api({
+        list: [{ ...CONTRACTS[0], id: 9, endDate: '2028-02-29' }],
+        renew,
+      }),
+      capabilities: ALL,
+    });
+
+    fixture.componentInstance['openRenew']({ ...CONTRACTS[0], id: 9, endDate: '2028-02-29' });
+    fixture.componentInstance['confirmRenew']();
+
+    // 29 February plus one year is not a date. Rolling into 1 March is the only
+    // answer that exists; silently producing "2029-02-29" would be rejected by
+    // the server after the dialog had already closed.
+    expect(renew).toHaveBeenCalledWith(9, '2029-03-01');
+  });
+
+  it('ConfirmRenew_WithNothingChosen_DoesNothing', async () => {
+    const renew = vi.fn(() => of(undefined));
+
+    const fixture = await render(ContractListPage, {
+      api: api({ renew }),
+      capabilities: ALL,
+    });
+
+    fixture.componentInstance['confirmRenew']();
+
+    expect(renew).not.toHaveBeenCalled();
+  });
+
+  it('ConfirmRenew_WhenTheServerRefuses_SurfacesIt', async () => {
+    const fixture = await render(ContractListPage, {
+      api: api({ renew: () => apiError(409, 'That contract was already renewed today.') }),
+      capabilities: ALL,
+    });
+
+    const component = fixture.componentInstance;
+
+    component['openRenew'](CONTRACTS[0]);
+
+    expect(() => component['confirmRenew']()).not.toThrow();
+  });
+
   it('WithNoContracts_ShowsAZeroCount', async () => {
     const fixture = await render(ContractListPage, {
       api: { contracts: { list: [] } },

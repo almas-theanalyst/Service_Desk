@@ -113,4 +113,30 @@ describe('AssetListPage', () => {
 
     expect(gridData(fixture)).toEqual([]);
   });
+
+  it('Select_OpensTheDrawerForThatAsset', async () => {
+    const fixture = await render(AssetListPage, {
+      api: { assets: { list: PAGE, get: { ...ITEMS[0], timeline: [], customValues: {} } } },
+      capabilities: EDITOR,
+    });
+
+    const component = fixture.componentInstance;
+
+    component['select'](ITEMS[1] as never);
+
+    // The drawer loads by id rather than reusing the row: the list row carries
+    // seven fields and the drawer shows thirty.
+    expect(component['selectedId']()).toBe(2);
+  });
+
+  it('Search_WithNoQueryInTheUrl_IsEmpty', async () => {
+    const fixture = await render(AssetListPage, {
+      api: { assets: { list: PAGE } },
+      capabilities: EDITOR,
+    });
+
+    // Empty is not the same as absent: an empty term must not be sent, or the
+    // server filters on "" and returns nothing.
+    expect(fixture.componentInstance['search']()).toBe('');
+  });
 });

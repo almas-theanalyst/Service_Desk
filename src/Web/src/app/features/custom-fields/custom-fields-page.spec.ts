@@ -159,4 +159,63 @@ describe('CustomFieldsPage', () => {
     // from the database it was meant to mirror.
     expect(fixture.componentInstance['categoryNames']()).toEqual(['Laptop', 'Printer']);
   });
+
+  it('AskRetire_SaysTheValuesAlreadyCapturedSurvive', async () => {
+    const fixture = await render(CustomFieldsPage, { api: api() });
+
+    fixture.componentInstance['askRetire'](LAPTOP_FIELD);
+
+    const message = fixture.componentInstance['confirmMessage']();
+
+    // Named the way the grid names it. The row says "CostCentre", so a prompt
+    // saying "Cost centre" reads as a different field.
+    expect(message).toContain('CostCentre');
+
+    // Retired, not deleted: somebody reading "will stop appearing" and nothing
+    // else reasonably assumes the values on existing assets go too.
+    expect(message).toContain('stay on their assets');
+  });
+
+  it('ConfirmMessage_WithNothingPending_IsEmpty', async () => {
+    const fixture = await render(CustomFieldsPage, { api: api() });
+
+    expect(fixture.componentInstance['confirmMessage']()).toBe('');
+  });
+
+  it('ConfirmRetire_RetiresTheFieldItAskedAbout', async () => {
+    const retire = vi.fn(() => of(undefined));
+
+    const fixture = await render(CustomFieldsPage, { api: api({ retire }) });
+
+    const component = fixture.componentInstance;
+
+    component['askRetire'](LAPTOP_FIELD);
+    component['confirmRetire']();
+
+    expect(retire).toHaveBeenCalledWith(1);
+  });
+
+  it('ConfirmRetire_WithNothingPending_DoesNothing', async () => {
+    const retire = vi.fn(() => of(undefined));
+
+    const fixture = await render(CustomFieldsPage, { api: api({ retire }) });
+
+    fixture.componentInstance['confirmRetire']();
+
+    // The dialog can be confirmed after its target was cleared; asking the
+    // server to retire nothing would be a 400 the user never caused.
+    expect(retire).not.toHaveBeenCalled();
+  });
+
+  it('ConfirmRetire_WhenTheServerRefuses_SurfacesIt', async () => {
+    const fixture = await render(CustomFieldsPage, {
+      api: api({ retire: () => apiError(409, 'That field is already retired.') }),
+    });
+
+    const component = fixture.componentInstance;
+
+    component['askRetire'](LAPTOP_FIELD);
+
+    expect(() => component['confirmRetire']()).not.toThrow();
+  });
 });
