@@ -99,7 +99,12 @@ class LocationService {
           timeLimit: AppConfig.locationTimeout,
         ),
       );
-    } on Exception {
+    } catch (_) {
+      // Deliberately everything, not just Exception. This method's contract is
+      // that it returns a fix or throws LocationException, and the capture
+      // screen catches exactly that one type — anything else escapes an async
+      // gap unhandled and takes down the screen the auditor is standing at.
+      // A GPS reading is best-effort evidence; it must never cost the capture.
       throw const LocationException(
         LocationFailure.timedOut,
         'No GPS fix yet. Move towards a window or try again.',
