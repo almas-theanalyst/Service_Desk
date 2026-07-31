@@ -16,6 +16,17 @@ public sealed record AssetInventorySnapshot(
     string? MacAddress,
     string? IpAddress);
 
+/// <summary>What a reviewer approved turning a discovered machine into.</summary>
+public sealed record DiscoveredAssetRegistration(
+    string AssetNumber,
+    string Hostname,
+    string? SerialNumber,
+    string? Manufacturer,
+    string? Model,
+    string? OperatingSystem,
+    int AssetCategoryId,
+    int? LocationId);
+
 /// <summary>
 /// Matches a reporting machine to an asset, and applies what it reported to the
 /// specification tables.
@@ -46,4 +57,26 @@ public interface IAssetInventoryWrites
     /// records an <c>AgentInventory</c> timeline entry when something changed.
     /// </summary>
     Task ApplyAsync(int assetId, AssetInventorySnapshot snapshot, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stamps a machine's identity onto an existing asset, so the agent starts
+    /// matching it.
+    /// </summary>
+    /// <remarks>
+    /// Only fills what is blank. Overwriting a serial somebody typed with one a
+    /// machine reported would let a mislabelled PC quietly rewrite the register.
+    /// </remarks>
+    Task AdoptIdentityAsync(int assetId, string? serialNumber, string hostname, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Creates an asset from a reviewed discovery, In Stock.
+    /// </summary>
+    /// <remarks>
+    /// Reachable only from an administrator's explicit decision — the intake
+    /// path cannot call it. That is the line between "the agent found a machine"
+    /// and "the register grew a row nobody entered".
+    /// </remarks>
+    Task<int> RegisterFromDiscoveryAsync(
+        DiscoveredAssetRegistration registration,
+        CancellationToken cancellationToken);
 }

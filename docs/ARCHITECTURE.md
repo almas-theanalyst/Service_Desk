@@ -167,6 +167,30 @@ Software inventory comes from the registry uninstall keys, never `Win32_Product`
 
 Heartbeats are not queued when offline. Stale metrics are worthless; a CPU reading from four hours ago is not information.
 
+### 9.1 Resolving the queue
+
+A discovered machine leaves the queue three ways, all of them a person's decision: **ignored**, **linked** to an asset that already exists, or **registered** as a new one.
+
+Linking stamps the serial and hostname onto the asset, because that is what stops the machine reappearing tomorrow — the agent matches on those fields, and until they are on the asset the match keeps failing. It only fills blanks: a serial somebody read off the chassis is evidence, one a machine reported is a claim, and letting the claim win means a mislabelled PC quietly rewrites the register.
+
+Registering goes through `IAssetInventoryWrites.RegisterFromDiscoveryAsync`, reachable only from an administrator's explicit review. The intake path cannot call it. The new asset is **In Stock and unheld** — what a machine reports says nothing about who owns it, and guessing would put a holder on the record nobody approved.
+
+Agent keys are revocable, and revoking keeps the row. Every machine carrying a leaked rollout key stops reporting the moment it is revoked, which beats reinstalling across the estate; the row stays so the audit shows the key existed and when it stopped.
+
+### 9.2 One set of health thresholds
+
+`HealthAlertEvaluator` holds the numbers — 90% disk, 85% memory, 30 days without a reboot, 7 days silent — and lives in `Discovery/Contracts` rather than `Discovery/Domain` because the reports read them too, and a published rule is the only kind another module may depend on.
+
+A screen and an alerting job that disagree about what "low disk" means teach people to distrust both. The thresholds are constants rather than configuration because they get tuned in the first week of a rollout and then never again, and a stored flag would need every row rewritten to change one number.
+
+### 9.3 The software catalogue
+
+The catalogue records what was **bought**; the agents report what is **installed**. They are joined by name at report time with no foreign key between them, and that gap is the point: a title can be installed long before anybody catalogues it, and a compliance report assembled from one table can only ever agree with itself.
+
+Uncatalogued titles therefore appear in the compliance report flagged `IsUnlicensed`, and over-installation shows as a negative seat count rather than a figure clamped at zero — the negative number is exactly how many licences somebody has to buy.
+
+Catalogue entries deactivate rather than delete. A licence held last year is part of the answer to "were we compliant in March", and removing the row removes the evidence, not the obligation.
+
 ---
 
 ## 10. Angular
@@ -186,6 +210,10 @@ Ordered by what fails expensively: capability resolution, branch scoping, the tr
 Every endpoint is tested on both halves. A suite of happy paths tells you the code runs, not that it is right — and in this system the interesting behaviour is almost entirely in the refusals: the asset that is already allocated, the transfer that is not approved yet, the branch the caller cannot see, the recovery code that was already spent.
 
 Not-found and not-permitted deliberately return the same response, and the tests assert that they stay indistinguishable.
+
+The reports are the exception to "test through the API and trust EF": they are hand-written SQL, so a column rename elsewhere breaks them at runtime rather than at build time. Every report therefore has an integration test that asserts a real figure against seeded rows, and the shared helper puts the response body into the failure message — "expected 200, got 500" without the server's complaint turns a typo into a bisect.
+
+Each branch-scoped report is also tested from a user with **no** branches at all. An empty list has to render as a predicate matching nothing; read as an absent filter instead, it hands one branch's administrator the whole organisation.
 
 ---
 

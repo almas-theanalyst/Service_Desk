@@ -2,6 +2,7 @@ using AMS.Api.Common.Auth;
 using AMS.Api.Common.Persistence;
 using AMS.Api.Common.Time;
 using AMS.Api.Modules.Assets.Contracts;
+using AMS.Api.Modules.Discovery.Contracts;
 using AMS.Api.Modules.Discovery.Data;
 using AMS.Api.Modules.Discovery.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -39,21 +40,6 @@ public sealed record IssuedKeyResponse(int Id, string KeyName, string PlaintextK
 /// <summary>Device health, the unregistered queue, and agent key issuance.</summary>
 internal static class DeviceEndpoints
 {
-    /// <summary>
-    /// Days without a heartbeat before a machine is treated as possibly missing.
-    /// A week absorbs annual leave and a long weekend; much less and every
-    /// holiday fills the report with false positives nobody then reads.
-    /// </summary>
-    private const int StaleAfterDays = 7;
-
-    /// <summary>Free space below this on the system drive stops Windows updating cleanly.</summary>
-    private const decimal LowDiskThreshold = 90m;
-
-    private const decimal HighMemoryThreshold = 85m;
-
-    /// <summary>A month without a reboot means patches are staged but not applied.</summary>
-    private const int LongUptimeHours = 24 * 30;
-
     public static RouteGroupBuilder MapDevices(this RouteGroupBuilder group)
     {
         group.MapGet("/", ListAsync)
@@ -96,7 +82,8 @@ internal static class DeviceEndpoints
             .DescribeAsync([.. health.Select(row => row.AssetId)], cancellationToken)
             .ConfigureAwait(false);
 
-        DateTime staleBefore = clock.UtcNow.AddDays(-StaleAfterDays);
+        DateTime now = clock.UtcNow;
+        DateTime staleBefore = now.AddDays(-HealthAlertEvaluator.SilentAfterDays);
 
         DeviceRow[] rows =
         [
@@ -111,46 +98,14 @@ internal static class DeviceEndpoints
                 row.LoggedInUser,
                 row.LastSeenOnUtc,
                 row.LastSeenOnUtc < staleBefore,
-                BuildAlerts(row, staleBefore)))
+                [
+                    .. HealthAlertEvaluator
+                        .Evaluate(row.SystemDrivePercent, row.MemoryPercent, row.UptimeHours, row.LastSeenOnUtc, now)
+                        .Select(alert => alert.Message)
+                ]))
         ];
 
         return TypedResults.Ok<IReadOnlyCollection<DeviceRow>>(rows);
-    }
-
-    /// <summary>
-    /// The conditions worth telling somebody about.
-    /// </summary>
-    /// <remarks>
-    /// Computed on read rather than stored. These thresholds get tuned — the
-    /// first week of any rollout is spent discovering that the disk one is too
-    /// noisy — and a stored flag would need every row rewritten to change one
-    /// number.
-    /// </remarks>
-    private static List<string> BuildAlerts(AssetHealth health, DateTime staleBefore)
-    {
-        List<string> alerts = [];
-
-        if (health.SystemDrivePercent >= LowDiskThreshold)
-        {
-            alerts.Add("Low disk");
-        }
-
-        if (health.MemoryPercent >= HighMemoryThreshold)
-        {
-            alerts.Add("High memory");
-        }
-
-        if (health.UptimeHours >= LongUptimeHours)
-        {
-            alerts.Add("No reboot in 30 days");
-        }
-
-        if (health.LastSeenOnUtc < staleBefore)
-        {
-            alerts.Add("Agent not reporting");
-        }
-
-        return alerts;
     }
 
     private static async Task<Ok<IReadOnlyCollection<DiscoveredDeviceRow>>> ListDiscoveredAsync(

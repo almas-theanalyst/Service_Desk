@@ -114,4 +114,97 @@ internal sealed class AssetInventoryWrites(AmsDbContext db, IClock clock) : IAss
             PerformedBy = "discovery-agent",
         });
     }
+
+    public async Task AdoptIdentityAsync(
+        int assetId,
+        string? serialNumber,
+        string hostname,
+        CancellationToken cancellationToken)
+    {
+        Asset? asset = await db.Set<Asset>()
+            .FirstOrDefaultAsync(candidate => candidate.Id == assetId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (asset is null)
+        {
+            return;
+        }
+
+        // Fills blanks only. A serial somebody typed is evidence; one a machine
+        // reported is a claim, and letting the claim win means a mislabelled PC
+        // rewrites the register.
+        asset.SerialNumber ??= serialNumber;
+        asset.Hostname = hostname;
+
+        db.Add(new AssetEvent
+        {
+            AssetId = assetId,
+            EventType = "AgentLinked",
+            Description = $"Linked to the machine reporting as {hostname}",
+            EventOnUtc = clock.UtcNow,
+            PerformedBy = "discovery-review",
+        });
+    }
+
+    public async Task<int> RegisterFromDiscoveryAsync(
+        DiscoveredAssetRegistration registration,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(registration);
+
+        bool numberTaken = await db.Set<Asset>()
+            .AnyAsync(asset => asset.AssetNumber == registration.AssetNumber, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (numberTaken)
+        {
+            throw new InvalidOperationException(
+                $"Asset number {registration.AssetNumber} is already in use.");
+        }
+
+        AssetStatus inStock = await db.Set<AssetStatus>()
+            .FirstAsync(status => status.StatusName == "In Stock", cancellationToken)
+            .ConfigureAwait(false);
+
+        Asset asset = new()
+        {
+            AssetNumber = registration.AssetNumber,
+            AssetName = registration.Model ?? registration.Hostname,
+            SerialNumber = registration.SerialNumber,
+            Hostname = registration.Hostname,
+            AssetCategoryId = registration.AssetCategoryId,
+            // In Stock, never allocated. What the machine reports says nothing
+            // about who owns it, and guessing would put a holder on the record
+            // that nobody approved.
+            AssetStatusId = inStock.Id,
+            CurrentLocationId = registration.LocationId,
+        };
+
+        db.Add(asset);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        db.Add(new AssetHardwareDetail
+        {
+            AssetId = asset.Id,
+            Make = registration.Manufacturer,
+            Model = registration.Model,
+        });
+
+        db.Add(new AssetSoftwareDetail
+        {
+            AssetId = asset.Id,
+            OperatingSystem = registration.OperatingSystem,
+        });
+
+        db.Add(new AssetEvent
+        {
+            AssetId = asset.Id,
+            EventType = "Created",
+            Description = $"Registered from discovery of {registration.Hostname}",
+            EventOnUtc = clock.UtcNow,
+            PerformedBy = "discovery-review",
+        });
+
+        return asset.Id;
+    }
 }

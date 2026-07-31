@@ -1,6 +1,7 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.Reporting.Data;
 using AMS.Api.Modules.Reporting.Features.GetReports;
+using Dapper;
 
 namespace AMS.Api.Modules.Reporting;
 
@@ -22,7 +23,13 @@ internal sealed class ReportingModule : IModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        // Dapper's type map is process-wide, so this is set up once here rather
+        // than per query. Without it an optional date in a report is a runtime
+        // materialisation failure rather than a compile error.
+        SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
+
         services.AddScoped<ReportQueries>();
+        services.AddScoped<OperationalReportQueries>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
@@ -31,6 +38,7 @@ internal sealed class ReportingModule : IModule
 
         endpoints.MapGroup("/api/reports")
                  .WithTags("Reports")
-                 .MapReports();
+                 .MapReports()
+                 .MapOperationalReports();
     }
 }

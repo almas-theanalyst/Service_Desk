@@ -2,6 +2,8 @@ using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.Discovery.Data;
 using AMS.Api.Modules.Discovery.Features.AgentIntake;
 using AMS.Api.Modules.Discovery.Features.ListDevices;
+using AMS.Api.Modules.Discovery.Features.ReviewDevices;
+using AMS.Api.Modules.Discovery.Features.SoftwareCatalogue;
 
 namespace AMS.Api.Modules.Discovery;
 
@@ -45,6 +47,11 @@ internal sealed class DiscoveryModule : IModule
 
         endpoints.MapGroup("/api/devices")
                  .WithTags("Devices")
-                 .MapDevices();
+                 .MapDevices()
+                 .MapReviewDevices();
+
+        endpoints.MapGroup("/api/software-catalog")
+                 .WithTags("Software catalogue")
+                 .MapSoftwareCatalog();
     }
 }
