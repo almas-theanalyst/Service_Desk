@@ -73,6 +73,13 @@
       AssetHealthHistory purge, and PV cycle rollups. SQL Server storage keeps job
       state in the AssetManagement database rather than standing up Redis.
     -->
+    <!--
+      The cron parser Hangfire vendors internally. Referenced directly by the
+      test project so the schedule can be asserted with the same grammar the
+      scheduler will apply to it — validating against a different parser would
+      prove the expressions are valid to something that never reads them.
+    -->
+    <PackageVersion Include="Cronos" Version="0.11.0" />
     <PackageVersion Include="Hangfire.Core" Version="1.8.24" />
     <PackageVersion Include="Hangfire.SqlServer" Version="1.8.24" />
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.24" />

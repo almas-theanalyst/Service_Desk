@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Backend/AMS.Api/AMS.Api.csproj" />
+    <ProjectReference Include="../../src/Backend/AMS.Worker/AMS.Worker.csproj" />
   </ItemGroup>
 
   <ItemGroup>

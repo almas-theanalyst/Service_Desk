@@ -171,6 +171,17 @@ public sealed class AmsApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
     /// test computing a time-based code from its own clock would agree with the
     /// server only by coincidence.
     /// </remarks>
+    public DateOnly Today
+    {
+        get
+        {
+            using IServiceScope scope = Services.CreateScope();
+
+            return scope.ServiceProvider.GetRequiredService<AMS.Api.Common.Time.IClock>().Today;
+        }
+    }
+
+    /// <summary>The clock the API is running on, for tests that compare against it.</summary>
     public DateTime UtcNow
     {
         get
