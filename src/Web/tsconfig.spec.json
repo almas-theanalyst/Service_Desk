@@ -4,8 +4,17 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "./out-tsc/spec",
+    /*
+     * Node types are for the specs only, never the app.
+     *
+     * api-coverage.spec.ts reads the generated contract and the client off
+     * disk to compare them. Putting "node" in tsconfig.app.json instead would
+     * let any component reach for a filesystem that does not exist in a
+     * browser, and the failure would be at runtime rather than here.
+     */
     "types": [
-      "vitest/globals"
+      "vitest/globals",
+      "node"
     ]
   },
   "include": [
