@@ -11,6 +11,14 @@ export interface RenderOptions {
   readonly api?: Record<string, Overrides>;
   /** Capabilities the signed-in user holds. Defaults to every one the screen asks for. */
   readonly capabilities?: readonly string[];
+  /**
+   * Inputs to set before the first render.
+   *
+   * A required input must be bound before change detection runs, or Angular
+   * throws NG0950 rather than rendering — so a spec cannot set them after
+   * `render` returns.
+   */
+  readonly inputs?: Record<string, unknown>;
   /** Set false to render as nobody, for the sign-in screens. */
   readonly signedIn?: boolean;
   /**
@@ -56,6 +64,10 @@ export async function render<T>(
   }
 
   const fixture = TestBed.createComponent(component);
+
+  for (const [name, value] of Object.entries(options.inputs ?? {})) {
+    fixture.componentRef.setInput(name, value);
+  }
 
   fixture.detectChanges();
 

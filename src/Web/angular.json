@@ -109,10 +109,10 @@
               "json-summary"
             ],
             "coverageThresholds": {
-              "lines": 70,
-              "branches": 70,
-              "statements": 68,
-              "functions": 42
+              "lines": 73,
+              "branches": 76,
+              "statements": 71,
+              "functions": 44
             }
           }
         }
