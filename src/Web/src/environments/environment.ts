@@ -1,9 +1,8 @@
 /**
  * Build-time switches.
  *
- * `useMockApi` used to live here. It is gone: the API is complete, the mock
- * implementations have been deleted, and every call now goes to the real
- * server through the dev-server proxy (proxy.conf.json).
+ * Every call goes to the real API — through the dev-server proxy here
+ * (proxy.conf.json), same-origin in production.
  */
 export const environment = {
   production: false,

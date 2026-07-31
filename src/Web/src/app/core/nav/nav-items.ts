@@ -16,7 +16,15 @@ export interface NavItem {
    * never given.
    */
   readonly capability: string | null;
-  /** Which count from the single nav-badges call this item shows, if any. */
+  /**
+   * Which count this item shows, if any.
+   *
+   * Only where the badge genuinely counts that module's own work. Movements,
+   * Transfers and Acknowledgements have no count of their own in
+   * {@link NavBadges}, and borrowing a neighbouring module's number puts a
+   * confident wrong figure on screen — worse than no badge, because a wrong
+   * number gets acted on.
+   */
   readonly badge?: keyof NavBadges;
 }
 
@@ -75,11 +83,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     text: 'Movements', icon: ICONS.movements, path: '/movements',
-    capability: Capabilities.movementView, badge: 'unregisteredDevices',
+    capability: Capabilities.movementView,
   },
   {
     text: 'Transfers', icon: ICONS.transfers, path: '/transfers',
-    capability: Capabilities.transferView, badge: 'pendingAllocations',
+    capability: Capabilities.transferView,
   },
   {
     text: 'Verification', icon: ICONS.verification, path: '/verification',
@@ -92,7 +100,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { text: 'QR labels', icon: ICONS.qr, path: '/qr-labels', capability: Capabilities.qrLabelPrint },
   {
     text: 'Acknowledgements', icon: ICONS.acknowledgements, path: '/acknowledgements',
-    capability: Capabilities.acknowledgementManage, badge: 'pendingAllocations',
+    capability: Capabilities.acknowledgementManage,
   },
   {
     text: 'Organization', icon: ICONS.organization, path: '/organization',

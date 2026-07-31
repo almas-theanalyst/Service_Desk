@@ -36,7 +36,8 @@ const COLUMNS: readonly AmsGridColumn[] = [
  *
  * `UX_Alloc_OneActivePerAsset` is a database constraint, not a client-side
  * guess: two approvers can race to approve the same asset, and the one who
- * loses gets a SQL 2601 the mock reproduces on purpose. That error is not a
+ * loses gets SQL error 2601 from UX_AssetAllocation_OneActivePerAsset,
+ * translated to a 409. That error is not a
  * generic failure — it means the asset moved out from under this approval — so
  * it is surfaced verbatim through `toast.failure` rather than swallowed behind
  * "something went wrong".

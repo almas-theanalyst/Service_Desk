@@ -46,14 +46,9 @@ import {
 /**
  * Each abstract client bound to its implementation.
  *
- * There used to be two implementations of every row here and a build flag
- * choosing between them, because the API could not yet serve a list. It can
- * now, and the second set has been deleted rather than left to rot: a mock that
- * agrees with a hand-written model instead of with the server is how this app
- * ended up calling twenty-five routes that had never existed.
- *
- * Screens still depend on the abstract class rather than the implementation, so
- * a spec can provide a stub for any one of these tokens.
+ * One implementation each. Screens depend on the abstract class rather than the
+ * concrete one, which is what lets a spec provide a stub for any of these
+ * tokens without the app knowing.
  */
 const BINDINGS: readonly [abstract new (...args: never[]) => unknown, Type<unknown>][] = [
   [IdentityApi, HttpIdentityApi],

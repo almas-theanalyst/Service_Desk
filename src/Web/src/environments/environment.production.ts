@@ -1,6 +1,4 @@
-/** Production build: always the live API. See environment.ts for the reasoning. */
+/** Production build. Same API as development, served same-origin rather than through a proxy. */
 export const environment = {
   production: true,
-  useMockApi: false,
-  mockLatencyMs: 0,
 };

@@ -3,12 +3,10 @@ import type { components } from './generated/ams-api';
 /**
  * Every server shape the app renders, as aliases of the generated types.
  *
- * Nothing here is transcribed by hand any more, and that is the point. The
- * previous version of this file was a second, independent copy of the API's
- * contract, and it drifted: twenty-five calls against routes that had never
- * existed, while eighty-nine real endpoints went unused. Nobody noticed,
- * because the app ran on mocks that agreed with the transcription rather than
- * with the server.
+ * Nothing here is transcribed by hand, and that is the point. A second,
+ * independent copy of a contract drifts from the first — this file used to be
+ * one, and it ended up describing twenty-five routes the server had never
+ * served.
  *
  * Regenerate with `npm run api:types` against a running API. A field the server
  * renames now breaks the build here rather than rendering blank in a grid.

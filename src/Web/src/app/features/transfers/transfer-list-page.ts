@@ -30,8 +30,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
  * refuse — except `complete`, which stays a real server round trip even though
  * the button is already hidden once a row is not `Approved`. The row on screen
  * can be a version behind by the time the click lands (someone else rejected it
- * a second ago), so the mock — mirroring the real endpoint — still checks and
- * refuses, and that refusal surfaces as `toast.failure` rather than a silent
+ * a second ago), so the server checks again and refuses, and that refusal surfaces as `toast.failure` rather than a silent
  * no-op, because a stale grid should not read as a working button.
  *
  * On success the toast says the mappings moved and the SAP sync is queued, not
