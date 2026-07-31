@@ -1,7 +1,10 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.Organization.Contracts;
 using AMS.Api.Modules.Organization.Data;
+using AMS.Api.Modules.Organization.Features.AppAccess;
 using AMS.Api.Modules.Organization.Features.ListMasterData;
+using AMS.Api.Modules.Organization.Features.ManageEmployees;
+using AMS.Api.Modules.Organization.Features.ManageMasterData;
 
 namespace AMS.Api.Modules.Organization;
 
@@ -32,6 +35,9 @@ internal sealed class OrganizationModule : IModule
 
         endpoints.MapGroup("/api/organization")
                  .WithTags("Organization")
-                 .MapMasterData();
+                 .MapMasterData()
+                 .MapMasterDataWrites()
+                 .MapEmployeeWrites()
+                 .MapAppAccess();
     }
 }
