@@ -4,6 +4,7 @@ using AMS.Api.Modules.Assets.Data;
 using AMS.Api.Modules.Assets.Features.CreateAsset;
 using AMS.Api.Modules.Assets.Features.GetAsset;
 using AMS.Api.Modules.Assets.Features.ListAssets;
+using AMS.Api.Modules.Assets.Features.ListLookups;
 using AMS.Api.Modules.Assets.Features.ManageCustomFields;
 using AMS.Api.Modules.Assets.Features.QrTagging;
 using AMS.Api.Modules.Assets.Features.ScrapAsset;
@@ -42,6 +43,7 @@ internal sealed class AssetsModule : IModule
         endpoints.MapGroup("/api/assets")
                  .WithTags("Assets")
                  .MapListAssets()
+                 .MapAssetLookups()
                  .MapCustomFields()
                  .MapGetAsset()
                  .MapCreateAsset()

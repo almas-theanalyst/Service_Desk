@@ -1,23 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DxButtonModule, DxProgressBarModule } from 'devextreme-angular';
 
 import { DevicesApi } from '../../core/api/api.contracts';
-import type { DeviceHealthItem } from '../../core/api/models';
+import type { DeviceRow, DiscoveredDeviceRow } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 import { ApprovalCard } from '../../shared/ui/approval-card';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { RegisterDeviceDialog } from './register-device-dialog';
 
 /** Severity a metric reads at, and the token that colours it. */
 type Severity = 'ok' | 'warn' | 'danger';
 
-interface HealthRow extends DeviceHealthItem {
+/** A health reading with the presentation the bars need alongside it. */
+interface HealthRow extends DeviceRow {
   readonly cpuSeverity: Severity;
   readonly memorySeverity: Severity;
   readonly diskSeverity: Severity;
-  readonly alerts: readonly string[];
 }
 
 const TOKEN: Readonly<Record<Severity, string>> = {
@@ -26,36 +27,46 @@ const TOKEN: Readonly<Record<Severity, string>> = {
   danger: 'var(--ams-danger)',
 };
 
+/**
+ * Colours a bar.
+ *
+ * These are presentation thresholds and nothing else. What actually counts as
+ * an alert is decided on the server — the row arrives with its `alerts` already
+ * populated — because a screen that re-derives them drifts from the report and
+ * the worker job that raise tickets off the same readings.
+ */
 function severityOf(value: number, warnAt: number, dangerAt: number): Severity {
   if (value >= dangerAt) {
     return 'danger';
   }
 
-  if (value >= warnAt) {
-    return 'warn';
-  }
-
-  return 'ok';
+  return value >= warnAt ? 'warn' : 'ok';
 }
 
 /**
  * The fleet as the discovery agent sees it, not as the register describes it.
  *
- * Two lists, deliberately kept apart. The top one is devices the agent has never
- * matched to an asset — by BIOS serial, then by hostname — and nothing happens to
- * them until a person looks: "Register as asset" is the only path that creates a
- * row in the asset register, because the agent inventories machines, it does not
- * decide the organisation owns them. The bottom one is health for machines that
- * are already assets, which the agent is trusted to keep current on its own.
+ * Two lists, deliberately kept apart. The top one is machines the agent could
+ * not match to an asset — by BIOS serial, then by hostname — and nothing happens
+ * to them until a person decides: link to an asset that already exists, register
+ * as a new one, or ignore. The agent inventories machines; it does not decide
+ * the organisation owns them.
  *
- * That trust has a boundary: the agent overwrites specs and health readings and
- * nothing else. It never touches who holds an asset, what status it is in, or
- * anything financial — those change through the workflows that own them, with
- * the approvals and audit trail this feed does not have.
+ * The bottom one is health for machines that are already assets, which the agent
+ * is trusted to keep current. That trust has a boundary: it overwrites specs and
+ * readings and nothing else — never who holds an asset, what status it is in, or
+ * anything financial.
  */
 @Component({
   selector: 'ams-device-health-page',
-  imports: [ApprovalCard, DxButtonModule, DxProgressBarModule, EmptyState, PageHeader],
+  imports: [
+    ApprovalCard,
+    DxButtonModule,
+    DxProgressBarModule,
+    EmptyState,
+    PageHeader,
+    RegisterDeviceDialog,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './device-health-page.html',
   styleUrl: './device-health-page.scss',
@@ -67,7 +78,9 @@ export class DeviceHealthPage {
 
   private readonly discoveredResource = rxResource({
     params: () => this.refresh.version(),
-    stream: () => this.devices.discovered(),
+    // Pending only: the server filters, so an ignored machine cannot come back
+    // just because the client forgot to exclude it.
+    stream: () => this.devices.discovered(true),
   });
 
   private readonly healthResource = rxResource({
@@ -75,65 +88,56 @@ export class DeviceHealthPage {
     stream: () => this.devices.health(),
   });
 
-  protected readonly discovered = computed(() =>
-    (this.discoveredResource.value() ?? []).filter((device) => device.status === 'Pending'),
+  /** The device the register dialog is open for, if any. */
+  protected readonly registering = signal<DiscoveredDeviceRow | null>(null);
+
+  protected readonly discovered = computed<readonly DiscoveredDeviceRow[]>(
+    () => this.discoveredResource.value() ?? [],
   );
 
   protected readonly rows = computed<readonly HealthRow[]>(() =>
-    (this.healthResource.value() ?? []).map((device) => {
-      const cpuSeverity = severityOf(device.cpuPercent, 75, 90);
-      const memorySeverity = severityOf(device.memoryPercent, 70, 85);
-      const diskSeverity = severityOf(device.diskPercent, 75, 90);
-
-      const alerts: string[] = [];
-
-      if (diskSeverity === 'danger') {
-        alerts.push('Low disk');
-      }
-
-      if (memorySeverity === 'danger') {
-        alerts.push('High memory');
-      }
-
-      if (device.isStale) {
-        alerts.push('Stale — 7+ days');
-      }
-
-      return { ...device, cpuSeverity, memorySeverity, diskSeverity, alerts };
-    }),
+    (this.healthResource.value() ?? []).map((device) => ({
+      ...device,
+      cpuSeverity: severityOf(device.cpuPercent, 75, 90),
+      memorySeverity: severityOf(device.memoryPercent, 70, 85),
+      diskSeverity: severityOf(device.systemDrivePercent, 75, 90),
+    })),
   );
 
   protected colorOf(severity: Severity): string {
     return TOKEN[severity];
   }
 
-  protected registerDiscovered(deviceId: number): void {
-    this.devices.registerDiscovered(deviceId).subscribe({
-      next: () => {
-        this.toast.success('Device queued for registration.');
-        this.refresh.bump();
-      },
-      error: (error: unknown) => this.toast.failure(error, 'The device could not be registered.'),
-    });
+  protected describe(device: DiscoveredDeviceRow): string {
+    // Serial and OS are both optional — an agent that could not read the BIOS
+    // still reports, and a row reading "SN null" looks like a bug rather than a
+    // machine that did not say.
+    return [device.hostname, device.serialNumber ?? 'no serial', device.operatingSystem ?? 'unknown OS'].join(
+      ' · ',
+    );
   }
 
-  protected ignoreDiscovered(deviceId: number): void {
-    this.devices.ignoreDiscovered(deviceId).subscribe({
+  protected openRegister(device: DiscoveredDeviceRow): void {
+    this.registering.set(device);
+  }
+
+  protected closeRegister(): void {
+    this.registering.set(null);
+  }
+
+  protected onRegistered(): void {
+    this.registering.set(null);
+    this.toast.success('Device registered as an asset.');
+    this.refresh.bump();
+  }
+
+  protected ignore(deviceId: number): void {
+    this.devices.ignore(deviceId).subscribe({
       next: () => {
         this.toast.success('Device ignored.');
         this.refresh.bump();
       },
       error: (error: unknown) => this.toast.failure(error, 'The device could not be ignored.'),
-    });
-  }
-
-  protected raiseTicket(deviceId: number): void {
-    this.devices.raiseTicket(deviceId).subscribe({
-      next: () => {
-        this.toast.success('Ticket raised.');
-        this.refresh.bump();
-      },
-      error: (error: unknown) => this.toast.failure(error, 'The ticket could not be raised.'),
     });
   }
 }

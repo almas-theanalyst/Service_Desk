@@ -46,6 +46,8 @@ export type CreatedAsset = Schemas['CreatedAsset'];
 export type UpdateAssetRequest = Schemas['UpdateAssetRequest'];
 export type ScrapAssetRequest = Schemas['ScrapAssetRequest'];
 export type QrLabel = Schemas['QrLabel'];
+export type AssetCategoryRow = Schemas['AssetCategoryRow'];
+export type AssetStatusRow = Schemas['AssetStatusRow'];
 export type QrAssignment = Schemas['QrAssignment'];
 
 /**
@@ -138,9 +140,8 @@ export const TransferType = {
 } as const satisfies Record<string, TransferType>;
 
 export const MovementType = {
-  BranchTransfer: 'BranchTransfer',
-  RepairDispatch: 'RepairDispatch',
-  ScrapDispatch: 'ScrapDispatch',
+  Transfer: 'Transfer',
+  HandoverToHO: 'HandoverToHO',
 } as const satisfies Record<string, MovementType>;
 
 export const WorkingCondition = {

@@ -25,6 +25,8 @@ import {
 } from '../api.contracts';
 import type {
   AcknowledgementRow,
+  AssetCategoryRow,
+  AssetStatusRow,
   ActiveAllocation,
   AgeingBand,
   AllocationDecisionRequest,
@@ -177,6 +179,14 @@ export class HttpAssetsApi extends AssetsApi {
 
   qrLabels(): Observable<readonly QrLabel[]> {
     return this.api.get('/api/assets/qr-labels');
+  }
+
+  categories(): Observable<readonly AssetCategoryRow[]> {
+    return this.api.get('/api/assets/categories');
+  }
+
+  statuses(): Observable<readonly AssetStatusRow[]> {
+    return this.api.get('/api/assets/statuses');
   }
 }
 

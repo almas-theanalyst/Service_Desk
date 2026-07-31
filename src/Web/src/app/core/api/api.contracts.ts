@@ -2,6 +2,8 @@ import { Observable } from 'rxjs';
 
 import type {
   AcknowledgementRow,
+  AssetCategoryRow,
+  AssetStatusRow,
   ActiveAllocation,
   AgeingBand,
   AllocationDecisionRequest,
@@ -107,6 +109,9 @@ export abstract class AssetsApi {
   abstract scrap(assetId: number, reason: string): Observable<void>;
   abstract assignQr(assetId: number): Observable<QrAssignment>;
   abstract qrLabels(): Observable<readonly QrLabel[]>;
+  /** Reference data every asset form needs; there is no other source for it. */
+  abstract categories(): Observable<readonly AssetCategoryRow[]>;
+  abstract statuses(): Observable<readonly AssetStatusRow[]>;
 }
 
 export abstract class CustomFieldsApi {

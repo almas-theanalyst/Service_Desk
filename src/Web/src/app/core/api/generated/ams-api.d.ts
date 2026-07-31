@@ -295,6 +295,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assets/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active asset categories. */
+        get: operations["ListAssetCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assets/statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Asset statuses, with which of them are terminal. */
+        get: operations["ListAssetStatuses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assets/custom-fields": {
         parameters: {
             query?: never;
@@ -2216,6 +2250,14 @@ export interface components {
             status: string;
             isOverdue: boolean;
         };
+        /** @description A category an asset can be filed under. */
+        AssetCategoryRow: {
+            /** Format: int32 */
+            id: number;
+            categoryName: string;
+            /** Format: int32 */
+            parentCategoryId: null | number;
+        };
         /** @description Everything the detail drawer shows about one asset. */
         AssetDetail: {
             /** Format: int32 */
@@ -2273,6 +2315,13 @@ export interface components {
             items: components["schemas"]["AssetListItem"][];
             /** Format: int32 */
             totalCount: number;
+        };
+        /** @description A status an asset can be in. */
+        AssetStatusRow: {
+            /** Format: int32 */
+            id: number;
+            statusName: string;
+            isTerminal: boolean;
         };
         /** @description Book value of one category in one branch. */
         AssetValueRow: {
@@ -3752,6 +3801,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreatedAsset"];
+                };
+            };
+        };
+    };
+    ListAssetCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetCategoryRow"][];
+                };
+            };
+        };
+    };
+    ListAssetStatuses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetStatusRow"][];
                 };
             };
         };

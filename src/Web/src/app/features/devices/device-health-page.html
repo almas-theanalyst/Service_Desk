@@ -5,11 +5,11 @@
     @for (device of discovered(); track device.id) {
       <ams-approval-card
         badge="Unregistered"
-        [primary]="device.hostName + ' · SN ' + device.serialNumber + ' · ' + device.operatingSystem"
+        [primary]="describe(device)"
         acceptLabel="Register as asset"
         dismissLabel="Ignore"
-        (accepted)="registerDiscovered(device.id)"
-        (dismissed)="ignoreDiscovered(device.id)"
+        (accepted)="openRegister(device)"
+        (dismissed)="ignore(device.id)"
       />
     }
   </div>
@@ -29,10 +29,10 @@
       <span>Alerts</span>
     </div>
 
-    @for (device of rows(); track device.id) {
+    @for (device of rows(); track device.assetId) {
       <div class="health__row">
-        <span class="ams-mono cell--strong">{{ device.hostName }}</span>
-        <span class="ams-mono cell--muted">{{ device.assetNumber ?? '—' }}</span>
+        <span class="ams-mono cell--strong">{{ device.hostname }}</span>
+        <span class="ams-mono cell--muted">{{ device.assetNumber }}</span>
 
         <span class="metric">
           <dx-progress-bar
@@ -64,23 +64,38 @@
             [style.--bar-color]="colorOf(device.diskSeverity)"
             [min]="0"
             [max]="100"
-            [value]="device.diskPercent"
+            [value]="device.systemDrivePercent"
             [showStatus]="false"
           />
-          <span class="metric__value ams-mono">{{ device.diskPercent }}%</span>
+          <span class="metric__value ams-mono">{{ device.systemDrivePercent }}%</span>
         </span>
 
-        <span class="cell--muted" [class.cell--danger]="device.isStale">{{ device.lastSeenLabel }}</span>
+        <span class="cell--muted" [class.cell--danger]="device.isStale">
+          {{ device.lastSeenOnUtc | date: 'd MMM, HH:mm' }}
+        </span>
 
+        <!--
+          The alerts come from the server already worded. The screen does not
+          decide what "low disk" means — the device report and the worker job
+          that raises tickets read the same evaluator, and three places
+          disagreeing about a threshold teaches people to trust none of them.
+        -->
         <span class="alerts">
           @for (alert of device.alerts; track alert) {
             <span class="alert-chip">{{ alert }}</span>
-          }
-          @if (device.alerts.length > 0) {
-            <dx-button stylingMode="outlined" text="Raise ticket" (onClick)="raiseTicket(device.id)" />
+          } @empty {
+            <span class="cell--muted">—</span>
           }
         </span>
       </div>
     }
   </div>
+}
+
+@if (registering(); as device) {
+  <ams-register-device-dialog
+    [device]="device"
+    (registered)="onRegistered()"
+    (cancelled)="closeRegister()"
+  />
 }
