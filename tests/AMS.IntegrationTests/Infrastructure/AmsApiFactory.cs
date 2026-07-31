@@ -44,6 +44,10 @@ public sealed class AmsApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
     public string ConnectionString =>
         $"Server=(localdb)\\MSSQLLocalDB;Database={DatabaseName};Trusted_Connection=True;TrustServerCertificate=True";
 
+    /// <summary>Where uploads land for this run. Removed with the fixture.</summary>
+    public string FileStorageRoot { get; } =
+        Path.Combine(Path.GetTempPath(), "ams-tests", Guid.NewGuid().ToString("N"));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -64,6 +68,11 @@ public sealed class AmsApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting(
             "Ams:Jwt:SigningKey",
             "integration-test-signing-key-not-used-anywhere-else");
+
+        // Uploads go to a throwaway directory rather than the repository's own
+        // App_Data, so a run that writes files does not leave them behind for
+        // the next one to trip over.
+        builder.UseSetting("Ams:FileStorageRoot", FileStorageRoot);
     }
 
     /// <summary>

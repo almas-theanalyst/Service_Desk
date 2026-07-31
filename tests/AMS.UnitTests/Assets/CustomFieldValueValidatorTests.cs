@@ -87,6 +87,44 @@ public sealed class CustomFieldValueValidatorTests
         error!.Message.ShouldContain("validation pattern");
     }
 
+    [Fact]
+    public void Text_WithACatastrophicRegex_BlamesThePatternRatherThanHanging()
+    {
+        CustomFieldDefinition definition = Field(CustomFieldType.Text);
+
+        // Nested quantifiers over a value that cannot match: the classic
+        // exponential backtrack. An administrator can type this into the field
+        // definition screen, and without the timeout it takes a request thread
+        // out of the pool until the process is restarted.
+        definition.ValidationRegex = "^(a+)+$";
+
+        bool ok = CustomFieldValueValidator.TryValidate(
+            definition,
+            new string('a', 40) + "!",
+            out _,
+            out CustomFieldError? error);
+
+        ok.ShouldBeFalse();
+
+        // The pattern, not the value. Telling somebody their input is wrong when
+        // the configuration is wrong sends them to fix the wrong thing.
+        error!.Message.ShouldContain("took too long");
+    }
+
+    [Fact]
+    public void AFieldTypeThisBuildDoesNotKnow_IsRejectedRatherThanAccepted()
+    {
+        CustomFieldDefinition definition = Field((CustomFieldType)99);
+
+        bool ok = CustomFieldValueValidator.TryValidate(definition, "anything", out _, out CustomFieldError? error);
+
+        // A definition row written by a newer build, read by an older one. The
+        // safe answer is to refuse it: accepting an unvalidated value into a
+        // typed column is how a percentage of 5000 reaches a report.
+        ok.ShouldBeFalse();
+        error!.Message.ShouldContain("unrecognised field type");
+    }
+
     [Theory]
     [InlineData("42", 42)]
     [InlineData("-7", -7)]
