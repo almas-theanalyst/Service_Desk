@@ -68,15 +68,8 @@ import { StatusChip } from '../../shared/ui/status-chip';
         </div>
         <div class="spec"><dt>QR value</dt><dd class="ams-mono">{{ asset.qrCodeValue }}</dd></div>
         <div class="spec">
-          <dt>Verification</dt>
-          <dd>
-            @if (asset.verificationCondition) {
-              <ams-status-chip [status]="asset.verificationCondition" />
-              <span class="by">by {{ asset.verifiedBy }}</span>
-            } @else {
-              <span class="pending">Pending this cycle</span>
-            }
-          </dd>
+          <dt>SAP number</dt>
+          <dd class="ams-mono">{{ asset.sapAssetNumber ?? '—' }}</dd>
         </div>
       </dl>
 
@@ -107,7 +100,7 @@ import { StatusChip } from '../../shared/ui/status-chip';
 
       <section class="timeline">
         <h3 class="timeline__title">Event timeline</h3>
-        <ams-event-timeline [events]="events.value() ?? []" />
+        <ams-event-timeline [events]="events()" />
       </section>
 
       <ams-allocate-dialog
@@ -150,10 +143,14 @@ export class AssetDetailDrawer {
     stream: ({ params }) => this.assets.get(params.id),
   });
 
-  protected readonly events = rxResource({
-    params: () => ({ id: this.assetId(), version: this.refresh.version() }),
-    stream: ({ params }) => this.assets.events(params.id),
-  });
+  /**
+   * The timeline arrives with the detail.
+   *
+   * There is no separate events endpoint and there should not be: the drawer
+   * always shows both, and a second round trip for something the first response
+   * already carried is a spinner nobody needed to see.
+   */
+  protected readonly events = computed(() => this.detail.value()?.timeline ?? []);
 
   private readonly openAllocations = rxResource({
     params: () => this.refresh.version(),
@@ -197,7 +194,6 @@ export class AssetDetailDrawer {
 
   protected reload(): void {
     this.detail.reload();
-    this.events.reload();
     this.changed.emit();
   }
 

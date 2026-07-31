@@ -88,9 +88,9 @@ export class DashboardPage {
     }
 
     return [
-      `${summary.openTicketCount} open tickets`,
-      `${summary.expiringContractCount} contracts expiring soon`,
-      `${summary.verificationPendingCount} assets still to verify`,
+      summary.openRequests + ' open tickets',
+      summary.pendingApprovals + ' approvals waiting',
+      summary.contractsExpiringSoon + ' contracts expiring soon',
     ].join(' · ');
   });
 
@@ -98,11 +98,11 @@ export class DashboardPage {
     const summary = this.summaryResource.value();
 
     return [
-      { value: summary?.activeAssetCount ?? '—', label: 'Active assets', icon: ICONS.box, tone: 'ink' as const, path: '/assets' },
-      { value: summary?.allocatedCount ?? '—', label: 'Allocated', icon: ICONS.user, tone: 'ink' as const, path: '/allocations' },
-      { value: summary?.openTicketCount ?? '—', label: 'Open tickets', icon: ICONS.ticket, tone: 'brand' as const, path: '/service-desk' },
-      { value: summary?.expiringContractCount ?? '—', label: 'Contracts expiring', icon: ICONS.document, tone: 'brand' as const, path: '/contracts' },
-      { value: summary?.verificationPendingCount ?? '—', label: 'Verification pending', icon: ICONS.camera, tone: 'warn' as const, path: '/verification' },
+      { value: summary?.totalAssets ?? '—', label: 'Total assets', icon: ICONS.box, tone: 'ink' as const, path: '/assets' },
+      { value: summary?.allocatedAssets ?? '—', label: 'Allocated', icon: ICONS.user, tone: 'ink' as const, path: '/allocations' },
+      { value: summary?.openRequests ?? '—', label: 'Open tickets', icon: ICONS.ticket, tone: 'brand' as const, path: '/service-desk' },
+      { value: summary?.contractsExpiringSoon ?? '—', label: 'Contracts expiring', icon: ICONS.document, tone: 'brand' as const, path: '/contracts' },
+      { value: summary?.unregisteredDevices ?? '—', label: 'Devices to review', icon: ICONS.camera, tone: 'warn' as const, path: '/devices' },
     ];
   });
 

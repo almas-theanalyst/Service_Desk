@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { ActivatedRoute, Router } from '@angular/router';
 import { DxButtonModule, DxTextBoxModule } from 'devextreme-angular';
 
-import { environment } from '../../../environments/environment';
 import { IdentityApi } from '../../core/api/api.contracts';
 import type { SignInResponse } from '../../core/api/models';
 import { SessionService } from '../../core/auth/session.service';
@@ -45,7 +44,6 @@ export class LoginPage {
   /** Non-null once the password step has succeeded and MFA is outstanding. */
   protected readonly challengeToken = signal<string | null>(null);
 
-  protected readonly showDemoHint = environment.useMockApi;
 
   protected submitCredentials(): void {
     if (!this.username().trim() || !this.password()) {

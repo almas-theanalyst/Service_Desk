@@ -58,7 +58,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
     />
 
     <ng-template #actions let-cell>
-      @if (cell.data.status === 'Failed') {
+      @if (cell.data.outcome === 'Failed') {
         <dx-button stylingMode="outlined" text="Retry" (onClick)="retry(cell.data.id)" />
       }
     </ng-template>
@@ -91,7 +91,7 @@ export class SapSyncPage {
   protected readonly rows = computed(() => this.logs.value() ?? []);
 
   protected readonly failedCount = computed(() => {
-    const count = this.rows().filter((log) => log.status === 'Failed').length;
+    const count = this.rows().filter((log) => log.outcome === 'Failed').length;
     return count > 0 ? count : null;
   });
 
