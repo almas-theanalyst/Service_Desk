@@ -54,7 +54,7 @@ export class ToastService {
    * "Http failure response for /api/assets: 500 Internal Server Error".
    */
   failure(error: unknown, fallback: string): void {
-    this.show(describe(error) ?? fallback, 'error');
+    this.show(failureMessage(error, fallback), 'error');
   }
 
   dismiss(): void {
@@ -64,6 +64,20 @@ export class ToastService {
   private show(text: string, kind: ToastKind): void {
     this.current.set({ text, kind, issuedAt: Date.now() });
   }
+}
+
+/**
+ * The best message a failed call can be described by.
+ *
+ * Exported because a dialog that stays open shows the reason inline rather than
+ * in a toast, and every one of those was reading `Error.message` directly — a
+ * check `HttpErrorResponse` fails, since it implements the `Error` interface
+ * without extending the class. That threw away every refusal the server took
+ * the trouble to word and showed the caller's generic sentence instead. One
+ * extractor, used by both paths, is the only way those stay in step.
+ */
+export function failureMessage(error: unknown, fallback: string): string {
+  return describe(error) ?? fallback;
 }
 
 /** The most specific message the failure carries, or null if it carries none. */

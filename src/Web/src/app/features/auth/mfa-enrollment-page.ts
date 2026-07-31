@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DxButtonModule, DxTextBoxModule } from 'devextreme-angular';
 
 import { IdentityApi } from '../../core/api/api.contracts';
-import { ToastService } from '../../core/ui/toast.service';
+import { failureMessage, ToastService } from '../../core/ui/toast.service';
 import { PageHeader } from '../../shared/ui/page-header';
 import { QrCode } from '../../shared/ui/qr-code';
 
@@ -246,9 +246,7 @@ export class MfaEnrollmentPage {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.error.set(
-          error instanceof Error && error.message ? error.message : 'That code did not match.',
-        );
+        this.error.set(failureMessage(error, 'That code did not match.'));
       },
     });
   }

@@ -2,7 +2,7 @@ import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { apiError } from '../../testing/api-stubs';
-import { render } from '../../testing/render';
+import { dialogText, open, render } from '../../testing/render';
 
 import { ContractFormDialog } from './contract-form-dialog';
 
@@ -145,5 +145,36 @@ describe('ContractFormDialog', () => {
     });
 
     expect(editing.componentInstance['editing']()).toBe(true);
+  });
+
+  it('WhenOpen_AsksForTheDatesAndTheValue', async () => {
+    const fixture = await render(ContractFormDialog, { api: api() });
+
+    await open(fixture);
+
+    const labels = [...document.querySelectorAll('.field__label')].map((element) =>
+      (element.textContent ?? '').trim(),
+    );
+
+    // Both dates, because a contract with only an end date cannot be reported
+    // on for the period it actually covered.
+    expect(labels).toContain('Start date');
+    expect(labels).toContain('End date');
+    expect(labels).toContain('Contract value');
+  });
+
+  it('WhenOpen_ShowsTheRefusalWhereItCanBeRead', async () => {
+    const fixture = await render(ContractFormDialog, { api: api() });
+
+    await open(fixture);
+
+    fixture.componentInstance['submit']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(document.querySelector('[role="alert"]')).not.toBeNull();
+    expect(dialogText().length).toBeGreaterThan(0);
   });
 });

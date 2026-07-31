@@ -2,7 +2,7 @@ import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { apiError } from '../../testing/api-stubs';
-import { render } from '../../testing/render';
+import { open, render } from '../../testing/render';
 
 import { AssetFormDialog } from './asset-form-dialog';
 
@@ -211,6 +211,57 @@ describe('AssetFormDialog', () => {
 
     expect(component['error']()).toBe('Asset number is required.');
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('WhenOpen_RendersAControlPerCustomFieldType', async () => {
+    const fields = [
+      { id: 1, assetCategoryId: 3, fieldName: 'Cost centre', displayLabel: 'Cost centre', fieldType: 'Text', isRequired: true, minValue: null, maxValue: null, validationRegex: null, displayOrder: 1, isActive: true, options: [] },
+      { id: 2, assetCategoryId: 3, fieldName: 'Seats', displayLabel: 'Seats', fieldType: 'Number', isRequired: false, minValue: null, maxValue: null, validationRegex: null, displayOrder: 2, isActive: true, options: [] },
+      { id: 3, assetCategoryId: 3, fieldName: 'Utilisation', displayLabel: 'Utilisation', fieldType: 'Percentage', isRequired: false, minValue: null, maxValue: null, validationRegex: null, displayOrder: 3, isActive: true, options: [] },
+      { id: 4, assetCategoryId: 3, fieldName: 'Encrypted', displayLabel: 'Encrypted', fieldType: 'Boolean', isRequired: false, minValue: null, maxValue: null, validationRegex: null, displayOrder: 4, isActive: true, options: [] },
+    ];
+
+    const fixture = await render(AssetFormDialog, {
+      api: { assets: { categories: CATEGORIES }, customFields: { list: fields } },
+    });
+
+    fixture.componentInstance['categoryId'].set(3);
+
+    await open(fixture);
+
+    const labels = [...document.querySelectorAll('.field__label')].map((element) =>
+      (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+
+    // A percentage typed into a text box and a boolean typed into one are both
+    // values the server rejects at save time rather than at entry time.
+    expect(labels).toContain('Seats');
+    expect(labels).toContain('Utilisation');
+    expect(labels).toContain('Encrypted');
+    expect(labels).toContain('Cost centre required');
+    expect(document.querySelectorAll('.custom dx-number-box').length).toBe(2);
+    expect(document.querySelectorAll('.custom dx-check-box').length).toBe(1);
+  });
+
+  it('WhenOpen_WithNoCustomFieldsForTheCategory_ShowsNoExtraSection', async () => {
+    const fixture = await render(AssetFormDialog, {
+      api: {
+        assets: { categories: CATEGORIES },
+        customFields: {
+          list: [
+            { id: 9, assetCategoryId: 4, fieldName: 'Warranty tier', displayLabel: 'Warranty tier', fieldType: 'Text', isRequired: false, minValue: null, maxValue: null, validationRegex: null, displayOrder: 1, isActive: true, options: [] },
+          ],
+        },
+      },
+    });
+
+    fixture.componentInstance['categoryId'].set(3);
+
+    await open(fixture);
+
+    // The fields belong to a different category. An empty "Laptop details"
+    // heading with nothing under it reads as a screen still loading.
+    expect(document.querySelector('.custom')).toBeNull();
   });
 
   it('Create_SendsTheCategoryIdRatherThanItsName', async () => {

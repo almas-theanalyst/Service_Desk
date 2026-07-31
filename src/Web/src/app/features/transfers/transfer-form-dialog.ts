@@ -6,7 +6,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
 import { AssetsApi, OrganizationApi, TransfersApi } from '../../core/api/api.contracts';
 import { TransferType } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
-import { ToastService } from '../../core/ui/toast.service';
+import { failureMessage, ToastService } from '../../core/ui/toast.service';
 
 const TYPE_ITEMS: { value: TransferType; text: string }[] = [
   { value: TransferType.Employee, text: 'Employee' },
@@ -262,11 +262,7 @@ export class TransferFormDialog {
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          const message =
-            error instanceof Error && error.message
-              ? error.message
-              : 'The transfer request could not be raised.';
-          this.error.set(message);
+          this.error.set(failureMessage(error, 'The transfer request could not be raised.'));
           this.toast.failure(error, 'The transfer request could not be raised.');
         },
       });

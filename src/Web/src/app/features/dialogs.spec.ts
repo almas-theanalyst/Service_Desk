@@ -1,8 +1,9 @@
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
+import { RequestKind, TransferType } from '../core/api/models';
 import { apiError } from '../testing/api-stubs';
-import { render } from '../testing/render';
+import { dialogText, open, render } from '../testing/render';
 
 import { AllocateDialog } from './allocations/allocate-dialog';
 import { TicketFormDialog } from './service-desk/ticket-form-dialog';
@@ -34,6 +35,13 @@ const ASSETS = {
   ],
   totalCount: 1,
 };
+
+/** The field labels showing inside the open dialog's overlay. */
+function fieldLabels(): readonly string[] {
+  return [...document.querySelectorAll('.field__label')].map((element) =>
+    (element.textContent ?? '').trim(),
+  );
+}
 
 const CATEGORIES = [
   { id: 1, categoryName: 'Hardware', subCategories: [{ id: 10, subCategoryName: 'Laptop' }] },
@@ -107,6 +115,26 @@ describe('AllocateDialog', () => {
     expect(component['busy']()).toBe(false);
   });
 
+  it('Submit_WhenTheServerRefuses_ShowsTheServersWordsNotOurs', async () => {
+    const fixture = await render(AllocateDialog, {
+      api: {
+        allocations: { request: () => apiError(409, 'That asset is already allocated.') },
+        organization: { employees: EMPLOYEES },
+      },
+      inputs,
+    });
+
+    const component = fixture.componentInstance;
+
+    component['employeeId'].set(9);
+    component['submit']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component['error']()).toBe('That asset is already allocated.');
+  });
+
   it('SetExpectedReturn_WithNothing_ClearsIt', async () => {
     const fixture = await render(AllocateDialog, {
       api: { allocations: {}, organization: { employees: EMPLOYEES } },
@@ -178,6 +206,63 @@ describe('TicketFormDialog', () => {
     // Somebody reporting a broken laptop at 8am should not be blocked on
     // picking the right taxonomy.
     expect(body.requestCategoryId).toBeNull();
+  });
+
+  it('WhenOpen_ForASupportTicket_ShowsNoAssetPicker', async () => {
+    const fixture = await render(TicketFormDialog, { api: api() });
+
+    await open(fixture);
+
+    // A password reset has no asset, and an asset box on that form is a field
+    // people feel obliged to fill in with something.
+    expect(fieldLabels()).not.toContain('Asset');
+  });
+
+  it('WhenOpen_ForAnAssetIssue_ShowsTheAssetPicker', async () => {
+    const fixture = await render(TicketFormDialog, { api: api() });
+
+    fixture.componentInstance['kind'].set(RequestKind.AssetIssue);
+
+    await open(fixture);
+
+    // The other half of the same decision: an asset issue with no asset on it
+    // is a ticket somebody has to go back and ask about.
+    expect(fieldLabels()).toContain('Asset');
+  });
+
+  it('WhenOpen_ShowsTheValidationMessageWhereItCanBeRead', async () => {
+    const fixture = await render(TicketFormDialog, { api: api() });
+
+    await open(fixture);
+
+    fixture.componentInstance['submit']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Setting the signal is not the same as showing it: the message lives in a
+    // template branch, and a refusal nobody sees reads as a dead button.
+    expect(dialogText()).toContain('Describe the issue or request');
+  });
+
+  it('Submit_WhenTheServerRefuses_ShowsTheServersWordsNotOurs', async () => {
+    const fixture = await render(TicketFormDialog, {
+      api: api({ create: () => apiError(422, 'That subcategory belongs to another category.') }),
+    });
+
+    const component = fixture.componentInstance;
+
+    component['subject'].set('Laptop will not boot');
+    component['submit']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // HttpErrorResponse implements the Error interface without extending the
+    // class, so `instanceof Error` is false and reading `Error.message` threw
+    // away every refusal the server took the trouble to word.
+    expect(component['error']()).toBe('That subcategory belongs to another category.');
   });
 
   it('SelectCategory_ClearsTheSubcategory', async () => {
@@ -274,6 +359,45 @@ describe('TransferFormDialog', () => {
 
     expect(create).not.toHaveBeenCalled();
     expect(fixture.componentInstance['error']()).toContain('cost centre');
+  });
+
+  it('WhenOpen_ShowsOneDestinationFieldPerTransferType', async () => {
+    const fixture = await render(TransferFormDialog, { api: api() });
+
+    const component = fixture.componentInstance;
+
+    // Four destinations on screen at once with three of them blank is a form
+    // that trusts the user to know which one it will read.
+    for (const [type, label] of [
+      [TransferType.Employee, 'employee'],
+      [TransferType.Department, 'department'],
+      [TransferType.Branch, 'branch'],
+      [TransferType.CostCenter, 'cost centre'],
+    ] as const) {
+      component['transferType'].set(type);
+
+      await open(fixture);
+
+      expect(dialogText().toLowerCase(), `${type} destination`).toContain(label);
+    }
+  });
+
+  it('Submit_WhenTheServerRefuses_ShowsTheServersWordsNotOurs', async () => {
+    const fixture = await render(TransferFormDialog, {
+      api: api({ create: () => apiError(409, 'That asset already has a transfer in flight.') }),
+    });
+
+    const component = fixture.componentInstance;
+
+    component['assetId'].set(3);
+    component['transferType'].set(TransferType.Employee);
+    component['toEmployeeId'].set(9);
+    component['submit']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component['error']()).toBe('That asset already has a transfer in flight.');
   });
 
   it('Submit_WithAValidEmployeeTransfer_Creates', async () => {

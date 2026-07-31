@@ -11,7 +11,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
 import { AssetsApi, MovementsApi, OrganizationApi } from '../../core/api/api.contracts';
 import { MovementType } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
-import { ToastService } from '../../core/ui/toast.service';
+import { failureMessage, ToastService } from '../../core/ui/toast.service';
 
 /** Mutable: DevExtreme types every `items` input as `any[]`. */
 const TYPE_OPTIONS: { text: string; value: MovementType }[] = [
@@ -243,11 +243,7 @@ export class MovementFormDialog {
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          this.error.set(
-            error instanceof Error && error.message
-              ? error.message
-              : 'The movement could not be created.',
-          );
+          this.error.set(failureMessage(error, 'The movement could not be created.'));
         },
       });
   }

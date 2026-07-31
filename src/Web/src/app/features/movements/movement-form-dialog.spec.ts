@@ -2,7 +2,7 @@ import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { apiError } from '../../testing/api-stubs';
-import { render } from '../../testing/render';
+import { dialogText, open, render } from '../../testing/render';
 
 import { MovementFormDialog } from './movement-form-dialog';
 
@@ -148,5 +148,54 @@ describe('MovementFormDialog', () => {
     fixture.componentInstance['submit']();
 
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('WhenOpen_AsksForEverythingAShipmentNeedsToBeTraced', async () => {
+    const fixture = await render(MovementFormDialog, { api: api() });
+
+    await open(fixture);
+
+    const labels = [...document.querySelectorAll('.field__label')].map((element) =>
+      (element.textContent ?? '').trim(),
+    );
+
+    // Courier and tracking are what somebody at the receiving branch has to
+    // quote when a box does not arrive; a movement recorded without them can
+    // only be chased by asking whoever despatched it.
+    expect(labels).toEqual([
+      'Asset',
+      'Kind',
+      'Destination',
+      'Courier',
+      'Tracking number',
+      'Challan number',
+    ]);
+  });
+
+  it('WhenOpen_AndTheServerRefuses_ShowsTheReasonWhereItCanBeRead', async () => {
+    const fixture = await render(MovementFormDialog, {
+      api: api({ create: () => apiError(409, 'That asset is already in transit.') }),
+    });
+
+    await open(fixture);
+
+    const component = fixture.componentInstance;
+
+    component['assetId'].set(7);
+    component['toLocationId'].set(2);
+    component['submit']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // The message lives in a template branch, so setting the signal proves
+    // nothing about whether anybody reads it. An empty submit cannot be used to
+    // show this: the button is disabled until there is something to send.
+    // The server words its refusals carefully, and each is the difference
+    // between somebody fixing their input and somebody raising a ticket. They
+    // arrive as problem details on an HttpErrorResponse, which is not an Error
+    // — so reading Error.message threw every one of them away.
+    expect(dialogText()).toContain('already in transit');
   });
 });

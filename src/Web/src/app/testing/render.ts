@@ -125,9 +125,41 @@ export function signIn(capabilities: readonly string[] | undefined): void {
   });
 }
 
+/**
+ * Opens a dialog and lets its content render.
+ *
+ * A `dx-popup` renders nothing at all while closed — its body lives in a
+ * `*dxTemplate` that DevExtreme only instantiates on show. So a spec that only
+ * calls the component's methods never runs the template, and every conditional
+ * in it — the branch a transfer type selects, the fields a master kind shows —
+ * goes unexercised while the spec still passes.
+ */
+export async function open(fixture: ComponentFixture<unknown>): Promise<void> {
+  const visible = (fixture.componentInstance as { visible?: { set: (on: boolean) => void } })
+    .visible;
+
+  visible?.set(true);
+
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
+
 /** The rendered text, whitespace-collapsed, for asserting what a user reads. */
 export function text(fixture: ComponentFixture<unknown>): string {
   return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ').trim() ?? '';
+}
+
+/**
+ * What a user reads inside an open dialog.
+ *
+ * `dx-popup` renders into an overlay appended to `document.body`, not inside
+ * the component's own element — so {@link text} sees an empty string however
+ * open the dialog is, and a spec asserting on it fails in a way that suggests
+ * the template is broken rather than that it is somewhere else.
+ */
+export function dialogText(): string {
+  return document.body.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 }
 
 /** Every element matching a selector. */

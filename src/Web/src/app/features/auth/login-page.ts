@@ -5,7 +5,7 @@ import { DxButtonModule, DxTextBoxModule } from 'devextreme-angular';
 import { IdentityApi } from '../../core/api/api.contracts';
 import type { SignInResponse } from '../../core/api/models';
 import { SessionService } from '../../core/auth/session.service';
-import { ToastService } from '../../core/ui/toast.service';
+import { failureMessage, ToastService } from '../../core/ui/toast.service';
 
 /**
  * Sign in, and the second factor when the account carries one.
@@ -118,6 +118,6 @@ export class LoginPage {
   }
 
   private describe(error: unknown, fallback: string): string {
-    return error instanceof Error && error.message ? error.message : fallback;
+    return failureMessage(error, fallback);
   }
 }

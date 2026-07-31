@@ -23,7 +23,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
 import { AssetsApi, CustomFieldsApi, OrganizationApi } from '../../core/api/api.contracts';
 import type { AssetDetail } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
-import { ToastService } from '../../core/ui/toast.service';
+import { failureMessage, ToastService } from '../../core/ui/toast.service';
 
 /**
  * Registering an asset.
@@ -407,9 +407,7 @@ export class AssetFormDialog {
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          this.error.set(
-            error instanceof Error && error.message ? error.message : 'The asset could not be created.',
-          );
+          this.error.set(failureMessage(error, 'The asset could not be created.'));
         },
       });
   }

@@ -12,7 +12,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
 import { AssetsApi, ServiceDeskApi } from '../../core/api/api.contracts';
 import { RequestKind, RequestPriority } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
-import { ToastService } from '../../core/ui/toast.service';
+import { failureMessage, ToastService } from '../../core/ui/toast.service';
 
 /** The API serialises these enums by name, so the value submitted is the word itself. */
 const KIND_ITEMS: { value: RequestKind; text: string }[] = [
@@ -301,9 +301,7 @@ export class TicketFormDialog {
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          const message =
-            error instanceof Error && error.message ? error.message : 'The ticket could not be raised.';
-          this.error.set(message);
+          this.error.set(failureMessage(error, 'The ticket could not be raised.'));
           this.toast.failure(error, 'The ticket could not be raised.');
         },
       });

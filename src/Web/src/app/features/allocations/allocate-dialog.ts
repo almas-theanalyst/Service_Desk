@@ -14,7 +14,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
 
 import { AllocationsApi, OrganizationApi } from '../../core/api/api.contracts';
 import { RefreshBus } from '../../core/ui/refresh-bus';
-import { ToastService } from '../../core/ui/toast.service';
+import { failureMessage, ToastService } from '../../core/ui/toast.service';
 
 /**
  * Raising an allocation request.
@@ -191,11 +191,7 @@ export class AllocateDialog {
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          this.error.set(
-            error instanceof Error && error.message
-              ? error.message
-              : 'The request could not be raised.',
-          );
+          this.error.set(failureMessage(error, 'The request could not be raised.'));
         },
       });
   }
