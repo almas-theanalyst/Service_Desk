@@ -305,14 +305,20 @@ internal static class CustomFieldEndpoints
             return TypedResults.Problem("Asset not found.", statusCode: StatusCodes.Status404NotFound);
         }
 
-        Dictionary<string, string?> values = await db.Set<AssetCustomValue>()
+        var valueRows = await db.Set<AssetCustomValue>()
             .AsNoTracking()
             .Where(value => value.AssetId == assetId)
-            .ToDictionaryAsync(
-                value => value.Definition!.FieldName,
-                value => value.Value,
-                cancellationToken)
+            // Projected in SQL first, then keyed in memory. ToDictionaryAsync
+            // applies its selectors client-side, so a navigation used as the key
+            // is dereferenced after materialisation — and without an Include it
+            // is null. The "!" made that a runtime NullReferenceException rather
+            // than a compile error.
+            .Select(value => new { FieldName = value.Definition!.FieldName, value.Value })
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        var values = valueRows
+            .ToDictionary(row => row.FieldName, row => row.Value, StringComparer.Ordinal);
 
         return TypedResults.Ok<IReadOnlyDictionary<string, string?>>(values);
     }

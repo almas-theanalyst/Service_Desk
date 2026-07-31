@@ -1,8 +1,13 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.Assets.Contracts;
 using AMS.Api.Modules.Assets.Data;
+using AMS.Api.Modules.Assets.Features.CreateAsset;
+using AMS.Api.Modules.Assets.Features.GetAsset;
 using AMS.Api.Modules.Assets.Features.ListAssets;
 using AMS.Api.Modules.Assets.Features.ManageCustomFields;
+using AMS.Api.Modules.Assets.Features.QrTagging;
+using AMS.Api.Modules.Assets.Features.ScrapAsset;
+using AMS.Api.Modules.Assets.Features.UpdateAsset;
 
 namespace AMS.Api.Modules.Assets;
 
@@ -36,6 +41,11 @@ internal sealed class AssetsModule : IModule
         endpoints.MapGroup("/api/assets")
                  .WithTags("Assets")
                  .MapListAssets()
-                 .MapCustomFields();
+                 .MapCustomFields()
+                 .MapGetAsset()
+                 .MapCreateAsset()
+                 .MapUpdateAsset()
+                 .MapScrapAsset()
+                 .MapQrTagging();
     }
 }
