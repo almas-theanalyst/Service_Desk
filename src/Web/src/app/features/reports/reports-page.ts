@@ -238,8 +238,6 @@ export class ReportsPage {
 
   protected readonly rows = computed<readonly unknown[]>(() => this.rowsResource.value() ?? []);
 
-  protected readonly loading = computed(() => this.rowsResource.isLoading());
-
   /** Spread copy: `dx-chart`'s `dataSource` input rejects a readonly array. */
   protected chartData(): unknown[] {
     return [...this.rows()];

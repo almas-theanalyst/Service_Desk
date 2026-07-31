@@ -3,11 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { DxButtonModule } from 'devextreme-angular';
 
 import { AcknowledgementsApi, AssetsApi } from '../../core/api/api.contracts';
-import type {
-  AcknowledgementListItem,
-  AcknowledgementStatus,
-  CustomerSite,
-} from '../../core/api/models';
+import type { AcknowledgementRow, SiteRow } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 import { AmsGridColumn, EntityGrid } from '../../shared/ui/entity-grid';
@@ -20,7 +16,15 @@ const COLUMNS: readonly AmsGridColumn[] = [
 ];
 
 /** What each step of the consent state machine offers next. `Completed` offers nothing. */
-const NEXT_STEP_LABEL: Readonly<Record<AcknowledgementStatus, string | null>> = {
+/**
+ * What to offer next, per status.
+ *
+ * Keyed by the status string the server sends. Each label maps to its own
+ * endpoint — there is no single "advance" call, because deciding what comes
+ * next is the server's rule and a client that guessed would be a second copy
+ * of the state machine.
+ */
+const NEXT_STEP_LABEL: Readonly<Record<string, string | null>> = {
   NotGenerated: 'Generate consent PDF',
   PendingSignature: 'Capture signature',
   PendingManagerApproval: 'Manager approve',
@@ -76,23 +80,37 @@ export class AcknowledgementsPage {
     stream: () => this.assets.list({ status: 'In Stock', take: 200 }),
   });
 
-  protected readonly rows = computed<readonly AcknowledgementListItem[]>(
+  protected readonly rows = computed<readonly AcknowledgementRow[]>(
     () => this.ackResource.value() ?? [],
   );
 
-  protected readonly sites = computed<readonly CustomerSite[]>(() => this.siteResource.value() ?? []);
+  protected readonly sites = computed<readonly SiteRow[]>(() => this.siteResource.value() ?? []);
 
   protected readonly countLabel = computed(() => `${this.rows().length}`);
 
   /** The one asset "Map asset here" offers. `null` disables every card's button. */
   protected readonly mappableAssetId = computed(() => this.inStockAssets.value()?.items[0]?.id ?? null);
 
-  protected actionLabel(status: AcknowledgementStatus): string | null {
-    return NEXT_STEP_LABEL[status];
+  protected actionLabel(status: string): string | null {
+    return NEXT_STEP_LABEL[status] ?? null;
   }
 
-  protected advance(row: AcknowledgementListItem): void {
-    this.acknowledgements.advance(row.id).subscribe({
+  /**
+   * Takes the step the row's status calls for.
+   *
+   * Signing sends an empty path: capturing the image is the mobile app's job,
+   * and this screen records that a signature was taken rather than pretending
+   * to draw one.
+   */
+  protected advance(row: AcknowledgementRow): void {
+    const step =
+      row.status === 'NotGenerated'
+        ? this.acknowledgements.generate(row.allocationId)
+        : row.status === 'PendingSignature'
+          ? this.acknowledgements.sign(row.allocationId, '')
+          : this.acknowledgements.approve(row.allocationId);
+
+    step.subscribe({
       next: () => {
         this.toast.success('Moved to the next step.');
         this.refresh.bump();
@@ -103,7 +121,7 @@ export class AcknowledgementsPage {
     });
   }
 
-  protected mapAsset(site: CustomerSite): void {
+  protected mapAsset(site: SiteRow): void {
     const assetId = this.mappableAssetId();
 
     if (assetId === null) {

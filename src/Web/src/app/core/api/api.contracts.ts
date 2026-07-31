@@ -31,6 +31,7 @@ import type {
   EmployeeListItem,
   ExpiryDue,
   GrantAccessRequest,
+  ApplicationRow,
   GrantRow,
   HealthAlertRow,
   IdleAsset,
@@ -214,6 +215,8 @@ export abstract class OrganizationApi {
   abstract addLocation(locationCode: string, locationName: string): Observable<unknown>;
   abstract addDepartment(departmentName: string): Observable<unknown>;
   abstract toggleDepartment(departmentId: number): Observable<void>;
+  /** Master data the access screen offers; the same rows the org screen maintains. */
+  abstract applications(): Observable<readonly ApplicationRow[]>;
 }
 
 export abstract class AppAccessApi {

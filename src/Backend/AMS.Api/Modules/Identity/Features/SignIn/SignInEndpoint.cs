@@ -19,9 +19,15 @@ public sealed record SignInRequest(string Username, string Password);
 /// <param name="MustChangePassword">Client routes straight to the change-password screen.</param>
 /// <param name="MfaRequired">True when a second factor is outstanding — everything else is empty and <paramref name="ChallengeToken"/> is set.</param>
 /// <param name="ChallengeToken">Short-lived token exchanged with an authenticator or recovery code at <c>/api/identity/mfa/verify</c>.</param>
+/// <param name="UserId">
+/// Who the caller is. The token carries it as a claim, but a client that parses
+/// its own JWT to find out who it is has started depending on the token's
+/// internal shape — and "assign this to me" needs the id.
+/// </param>
 public sealed record SignInResponse(
     string Token,
     DateTime ExpiresOnUtc,
+    int UserId,
     string DisplayName,
     IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<string> Capabilities,
@@ -60,6 +66,7 @@ internal static class SignInEndpoint
             return TypedResults.Ok(new SignInResponse(
                 Token: string.Empty,
                 ExpiresOnUtc: default,
+                UserId: 0,
                 DisplayName: string.Empty,
                 Roles: [],
                 Capabilities: [],
@@ -91,6 +98,7 @@ internal static class SignInEndpoint
         return TypedResults.Ok(new SignInResponse(
             token.Token,
             token.ExpiresOnUtc,
+            subject.UserId,
             subject.DisplayName,
             subject.Roles,
             subject.Capabilities,

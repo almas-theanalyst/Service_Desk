@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DxButtonModule, DxProgressBarModule } from 'devextreme-angular';
@@ -61,6 +62,7 @@ function severityOf(value: number, warnAt: number, dangerAt: number): Severity {
   selector: 'ams-device-health-page',
   imports: [
     ApprovalCard,
+    DatePipe,
     DxButtonModule,
     DxProgressBarModule,
     EmptyState,

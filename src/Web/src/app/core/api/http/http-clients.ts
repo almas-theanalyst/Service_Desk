@@ -54,6 +54,7 @@ import type {
   EmployeeListItem,
   ExpiryDue,
   GrantAccessRequest,
+  ApplicationRow,
   GrantRow,
   HealthAlertRow,
   IdleAsset,
@@ -531,6 +532,10 @@ export class HttpOrganizationApi extends OrganizationApi {
 
   employees(): Observable<readonly EmployeeListItem[]> {
     return this.api.get('/api/organization/employees');
+  }
+
+  applications(): Observable<readonly ApplicationRow[]> {
+    return this.api.get('/api/organization/applications');
   }
 
   addLocation(locationCode: string, locationName: string): Observable<unknown> {

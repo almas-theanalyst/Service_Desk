@@ -208,6 +208,7 @@ export type SaveApplicationRequest = Schemas['SaveApplicationRequest'];
 export type CreatedLookup = Schemas['CreatedLookup'];
 export type CreatedEmployee = Schemas['CreatedEmployee'];
 export type GrantRow = Schemas['GrantRow'];
+export type ApplicationRow = Schemas['ApplicationRow'];
 export type GrantAccessRequest = Schemas['GrantAccessRequest'];
 
 /* ----------------------------------------------------------- notifications */

@@ -116,8 +116,14 @@ export class AppAccessPage {
     stream: () => this.organization.employees(),
   });
 
+  /**
+   * Applications come from the organisation module, not the access one.
+   *
+   * The list is master data — the same rows the org screen maintains — so
+   * serving it from two places would be two places to keep in step.
+   */
   private readonly applications = rxResource({
-    stream: () => this.appAccess.applications(),
+    stream: () => this.organization.applications(),
   });
 
   /** Mutable copies: `dx-select-box` types `items` as `any[]`, the clients return readonly. */
@@ -147,7 +153,10 @@ export class AppAccessPage {
 
     this.busy.set(true);
 
-    this.appAccess.grant({ employeeId, applicationId }).subscribe({
+    // No per-application login id: this screen grants access, and the
+    // account name in the target system is captured where that system is
+    // administered rather than guessed here.
+    this.appAccess.grant({ employeeId, applicationId, applicationLoginId: null }).subscribe({
       next: () => {
         this.busy.set(false);
         this.employeeId.set(null);

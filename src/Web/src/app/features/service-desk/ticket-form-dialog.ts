@@ -96,6 +96,35 @@ const PRIORITY_ITEMS: { value: RequestPriority; text: string }[] = [
           </label>
         </div>
 
+        <div class="row">
+          <label class="field">
+            <span class="field__label">Category</span>
+            <dx-select-box
+              [items]="categoryItems()"
+              displayExpr="categoryName"
+              valueExpr="id"
+              [value]="categoryId()"
+              (valueChange)="selectCategory($event)"
+              [showClearButton]="true"
+              placeholder="Unclassified"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Subcategory</span>
+            <dx-select-box
+              [items]="subCategoryItems()"
+              displayExpr="subCategoryName"
+              valueExpr="id"
+              [value]="subCategoryId()"
+              (valueChange)="subCategoryId.set($event)"
+              [showClearButton]="true"
+              [disabled]="categoryId() === null"
+              placeholder="None"
+            />
+          </label>
+        </div>
+
         @if (isAssetIssue()) {
           <label class="field">
             <span class="field__label">Asset</span>
@@ -198,6 +227,34 @@ export class TicketFormDialog {
   protected readonly description = signal('');
   protected readonly kind = signal<RequestKind>(RequestKind.SupportTicket);
   protected readonly priority = signal<RequestPriority>(RequestPriority.Medium);
+
+  protected readonly categoryId = signal<number | null>(null);
+
+  protected readonly subCategoryId = signal<number | null>(null);
+
+  private readonly categoriesResource = rxResource({
+    stream: () => this.desk.categories(),
+  });
+
+  protected readonly categoryItems = computed(() => [...(this.categoriesResource.value() ?? [])]);
+
+  /** The chosen category's children, so the second box cannot offer a foreign one. */
+  protected readonly subCategoryItems = computed(() => [
+    ...(this.categoryItems().find((category) => category.id === this.categoryId())?.subCategories ??
+      []),
+  ]);
+
+  /**
+   * Changing the category clears the subcategory.
+   *
+   * Leaving it would post a pair the server rejects — a subcategory that
+   * belongs to a different category classifies the ticket as two unrelated
+   * things at once.
+   */
+  protected selectCategory(categoryId: number | null): void {
+    this.categoryId.set(categoryId);
+    this.subCategoryId.set(null);
+  }
   protected readonly assetId = signal<number | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -228,6 +285,10 @@ export class TicketFormDialog {
         priority: this.priority(),
         assetId: this.isAssetIssue() ? this.assetId() : null,
         onBehalfOfEmployeeId: null,
+        // Classification is optional: somebody reporting a broken laptop at
+        // 8am should not be blocked on picking the right taxonomy.
+        requestCategoryId: this.categoryId(),
+        requestSubCategoryId: this.subCategoryId(),
       })
       .subscribe({
         next: (requestNumber) => {

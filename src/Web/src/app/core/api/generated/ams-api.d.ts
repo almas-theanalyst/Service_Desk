@@ -1313,6 +1313,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organization/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Applications access can be granted to. */
+        get: operations["ListApplications"];
+        put?: never;
+        /** Add an application access can be granted to. */
+        post: operations["CreateApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organization/employees": {
         parameters: {
             query?: never;
@@ -1376,23 +1394,6 @@ export interface paths {
         /** Edit a supplier's contact details. */
         put: operations["UpdateVendor"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/organization/applications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add an application access can be granted to. */
-        post: operations["CreateApplication"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2249,6 +2250,13 @@ export interface components {
             expectedReturnDate: null | string;
             status: string;
             isOverdue: boolean;
+        };
+        /** @description An application access can be granted to. */
+        ApplicationRow: {
+            /** Format: int32 */
+            id: number;
+            applicationName: string;
+            isActive: boolean;
         };
         /** @description A category an asset can be filed under. */
         AssetCategoryRow: {
@@ -3134,6 +3142,13 @@ export interface components {
              * @description When the token stops being accepted.
              */
             expiresOnUtc: string;
+            /**
+             * Format: int32
+             * @description Who the caller is. The token carries it as a claim, but a client that parses
+             *     its own JWT to find out who it is has started depending on the token's
+             *     internal shape — and "assign this to me" needs the id.
+             */
+            userId: number;
             /** @description Shown in the user chip. */
             displayName: string;
             /** @description Every role held — the chip shows the first, the rest matter for what renders. */
@@ -5445,6 +5460,50 @@ export interface operations {
             };
         };
     };
+    ListApplications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationRow"][];
+                };
+            };
+        };
+    };
+    CreateApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveApplicationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedLookup"];
+                };
+            };
+        };
+    };
     ListEmployees: {
         parameters: {
             query?: never;
@@ -5554,30 +5613,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    CreateApplication: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveApplicationRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedLookup"];
-                };
             };
         };
     };

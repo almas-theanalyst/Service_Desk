@@ -5,7 +5,7 @@ import { DxButtonModule, DxProgressBarModule } from 'devextreme-angular';
 import { of } from 'rxjs';
 
 import { VerificationApi } from '../../core/api/api.contracts';
-import type { VerificationCondition, VerificationRow } from '../../core/api/models';
+import type { WorkingCondition, VerificationRow } from '../../core/api/models';
 import { Capabilities } from '../../core/auth/capabilities';
 import { SessionService } from '../../core/auth/session.service';
 import { RefreshBus } from '../../core/ui/refresh-bus';
@@ -21,7 +21,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
   { dataField: 'locationName', caption: 'Location', width: 130 },
 ];
 
-const CONDITIONS: readonly VerificationCondition[] = ['Good', 'Repair', 'Scrap', 'Missing'];
+const CONDITIONS: readonly WorkingCondition[] = ['Good', 'Repair', 'Scrap', 'Missing'];
 
 /**
  * The desktop fallback for the physical verification cycle.
@@ -73,7 +73,7 @@ export class PvCyclePage {
 
   private readonly rowsResource = rxResource({
     params: () => ({ id: this.cycle()?.cycleId ?? null, version: this.refresh.version() }),
-    stream: ({ params }) => (params.id === null ? of([]) : this.verification.rows(params.id)),
+    stream: ({ params }) => (params.id === null ? of([]) : this.verification.rows()),
   });
 
   protected readonly rows = computed<readonly VerificationRow[]>(
@@ -95,7 +95,7 @@ export class PvCyclePage {
     return Math.round((cycle.verifiedCount / cycle.totalCount) * 100);
   });
 
-  protected record(row: VerificationRow, condition: VerificationCondition): void {
+  protected record(row: VerificationRow, condition: WorkingCondition): void {
     const cycleId = this.cycle()?.cycleId;
 
     if (cycleId === undefined) {

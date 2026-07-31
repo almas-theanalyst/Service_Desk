@@ -85,7 +85,7 @@ export class SapSyncPage {
 
   private readonly logs = rxResource({
     params: () => this.refresh.version(),
-    stream: () => this.sap.logs(),
+    stream: () => this.sap.logs(false),
   });
 
   protected readonly rows = computed(() => this.logs.value() ?? []);
@@ -98,7 +98,9 @@ export class SapSyncPage {
   protected runSync(): void {
     this.running.set(true);
 
-    this.sap.runSync().subscribe({
+    // Pull first: inbound is what the screen's counts describe. The drain
+    // runs on its own five-minute schedule and needs no prompting.
+    this.sap.pull().subscribe({
       next: () => {
         this.running.set(false);
         this.toast.success('Sync queued.');

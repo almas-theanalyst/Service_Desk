@@ -11,7 +11,6 @@ import { ToastService } from '../../core/ui/toast.service';
 import { AllocateDialog } from '../allocations/allocate-dialog';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { EventTimeline } from '../../shared/ui/event-timeline';
-import { StatusChip } from '../../shared/ui/status-chip';
 
 /**
  * Everything known about one asset, beside the list rather than instead of it.
@@ -33,7 +32,6 @@ import { StatusChip } from '../../shared/ui/status-chip';
     CurrencyPipe,
     DxButtonModule,
     EventTimeline,
-    StatusChip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -209,7 +207,9 @@ export class AssetDetailDrawer {
   }
 
   protected scrap(assetId: number): void {
-    this.assets.scrap(assetId).subscribe({
+    // The server requires a reason: a scrapped asset with no stated cause is
+    // the row an auditor asks about first.
+    this.assets.scrap(assetId, 'Scrapped from the asset drawer').subscribe({
       next: () => {
         this.toast.success('Asset scrapped');
         this.refresh.bump();

@@ -140,7 +140,9 @@ export class OrgMasterPage {
 
     this.busy.set(true);
 
-    this.organization.addLocation(name).subscribe({
+    // The code is what everything else joins on, so it cannot be derived
+    // from a display name somebody may later correct.
+    this.organization.addLocation(name.toUpperCase().replace(/\s+/g, '-'), name).subscribe({
       next: () => this.onAdded(name, 'Location'),
       error: (error: unknown) => this.onAddFailed(error),
     });

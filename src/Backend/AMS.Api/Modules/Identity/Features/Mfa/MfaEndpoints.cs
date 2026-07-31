@@ -111,6 +111,7 @@ internal static class MfaEndpoints
         return TypedResults.Ok(new SignInResponse(
             token.Token,
             token.ExpiresOnUtc,
+            subject.UserId,
             subject.DisplayName,
             subject.Roles,
             subject.Capabilities,
