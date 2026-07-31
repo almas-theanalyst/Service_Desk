@@ -1,6 +1,7 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.ServiceDesk.Data;
 using AMS.Api.Modules.ServiceDesk.Features.ListRequests;
+using AMS.Api.Modules.ServiceDesk.Features.TransitionRequest;
 
 namespace AMS.Api.Modules.ServiceDesk;
 
@@ -31,6 +32,7 @@ internal sealed class ServiceDeskModule : IModule
 
         endpoints.MapGroup("/api/requests")
                  .WithTags("Service desk")
-                 .MapServiceRequests();
+                 .MapServiceRequests()
+                 .MapTransitions();
     }
 }
