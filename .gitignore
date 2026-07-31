@@ -207,3 +207,4 @@ deploy/state/
 
 # ASP.NET Core Data Protection keyring — machine-specific secrets, never commit
 **/App_Data/dp-keys/
+src/Mobile/ams_mobile/coverage/
