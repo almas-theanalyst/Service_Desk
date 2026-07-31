@@ -1,0 +1,201 @@
+<ams-page-header title="Users" [count]="rows().length ? ('' + rows().length) : null">
+  <dx-button
+    type="default"
+    stylingMode="contained"
+    text="New user"
+    (onClick)="openCreate()"
+  />
+</ams-page-header>
+
+<div class="layout">
+  <ams-entity-grid
+    class="layout__list"
+    [data]="rows()"
+    [columns]="columns"
+    keyExpr="id"
+    [allowExport]="true"
+    exportName="ams-users"
+    noDataText="No accounts yet."
+    (rowActivated)="select($any($event))"
+  />
+
+  @if (selected(); as user) {
+    <aside class="detail">
+      <header class="detail__head">
+        <div>
+          <h2 class="detail__name ams-display">{{ user.displayName }}</h2>
+          <p class="detail__username ams-mono">{{ user.username }}</p>
+        </div>
+
+        <div class="detail__actions">
+          <dx-button
+            stylingMode="outlined"
+            [text]="user.isLocked ? 'Unlock' : 'Lock'"
+            (onClick)="toggleLock(user)"
+          />
+          <dx-button stylingMode="outlined" text="Reset password" (onClick)="resetPassword(user)" />
+        </div>
+      </header>
+
+      @if (revealedPassword(); as password) {
+        <!-- Shown once. The server keeps only the hash, so there is no second
+             chance to read this and no screen that can show it again. -->
+        <p class="reveal">
+          <span class="reveal__label">Temporary password — copy it now</span>
+          <span class="reveal__value ams-mono">{{ password }}</span>
+        </p>
+      }
+
+      <section class="block">
+        <span class="block__title">Roles</span>
+        <dx-tag-box
+          [items]="roleItems()"
+          displayExpr="roleName"
+          valueExpr="id"
+          [value]="selectedRoleIds()"
+          (valueChange)="setRoles($event)"
+          placeholder="No roles"
+        />
+        <p class="block__hint">The effective set is the union of every role held.</p>
+      </section>
+
+      <section class="block">
+        <span class="block__title">Branches</span>
+        <dx-check-box
+          text="Every branch, including ones created later"
+          [value]="user.hasAllBranches"
+          (valueChange)="setAllBranches($event)"
+        />
+        @if (!user.hasAllBranches) {
+          <dx-tag-box
+            [items]="locationItems()"
+            displayExpr="locationName"
+            valueExpr="id"
+            [value]="user.branchIds"
+            (valueChange)="setBranches($event)"
+            placeholder="No branches — this user sees nothing"
+          />
+        }
+      </section>
+
+      <section class="block">
+        <span class="block__title">Capability overrides</span>
+        <p class="block__hint">
+          One capability granted or denied to this person regardless of their roles. A deny
+          outranks a grant, and both outrank the roles.
+        </p>
+
+        @for (capability of user.grantedOverrides; track capability) {
+          <span class="override override--grant">
+            {{ capability }}
+            <dx-button stylingMode="text" icon="close" (onClick)="clearOverride(capability)" />
+          </span>
+        }
+
+        @for (capability of user.deniedOverrides; track capability) {
+          <span class="override override--deny">
+            {{ capability }}
+            <dx-button stylingMode="text" icon="close" (onClick)="clearOverride(capability)" />
+          </span>
+        }
+
+        <div class="override-form">
+          <dx-select-box
+            [items]="capabilityItems()"
+            displayExpr="name"
+            valueExpr="name"
+            [value]="overrideCapability()"
+            (valueChange)="overrideCapability.set($event)"
+            [searchEnabled]="true"
+            placeholder="Choose a capability"
+          />
+          <dx-select-box
+            [items]="[{ text: 'Grant', value: true }, { text: 'Deny', value: false }]"
+            displayExpr="text"
+            valueExpr="value"
+            [value]="overrideGranted()"
+            (valueChange)="overrideGranted.set($event)"
+          />
+          <dx-text-box
+            [value]="overrideReason()"
+            (valueChange)="overrideReason.set($event)"
+            valueChangeEvent="input"
+            placeholder="Why (recorded on the override)"
+          />
+          <dx-button
+            type="default"
+            stylingMode="contained"
+            text="Apply"
+            [disabled]="overrideCapability() === null"
+            (onClick)="addOverride()"
+          />
+        </div>
+      </section>
+    </aside>
+  } @else {
+    <ams-empty-state
+      class="layout__detail"
+      title="No account selected"
+      message="Pick a row to change roles, branches or overrides."
+    />
+  }
+</div>
+
+<dx-popup
+  [visible]="createOpen()"
+  (visibleChange)="createOpen.set($event)"
+  title="New user"
+  [width]="420"
+  [height]="'auto'"
+  [showCloseButton]="true"
+  [hideOnOutsideClick]="true"
+>
+  <div *dxTemplate="let data of 'content'" class="form">
+    <label class="field">
+      <span class="field__label">Username</span>
+      <dx-text-box
+        [value]="newUsername()"
+        (valueChange)="newUsername.set($event)"
+        valueChangeEvent="input"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Display name</span>
+      <dx-text-box
+        [value]="newDisplayName()"
+        (valueChange)="newDisplayName.set($event)"
+        valueChangeEvent="input"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Temporary password</span>
+      <dx-text-box
+        [value]="newPassword()"
+        (valueChange)="newPassword.set($event)"
+        valueChangeEvent="input"
+        mode="text"
+        placeholder="At least 12 characters"
+      />
+      <span class="field__hint">They must change it at first sign-in.</span>
+    </label>
+
+    <dx-check-box
+      text="Every branch"
+      [value]="newAllBranches()"
+      (valueChange)="newAllBranches.set($event === true)"
+    />
+
+    <div class="actions">
+      <dx-button stylingMode="outlined" text="Cancel" (onClick)="createOpen.set(false)" />
+      <dx-button
+        type="default"
+        stylingMode="contained"
+        text="Create"
+        [disabled]="!canCreate() || busy()"
+        (onClick)="create()"
+      />
+    </div>
+  </div>
+</dx-popup>

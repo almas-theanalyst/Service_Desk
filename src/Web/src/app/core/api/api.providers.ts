@@ -9,6 +9,7 @@ import {
   CustomFieldsApi,
   DashboardApi,
   DevicesApi,
+  IdentityAdminApi,
   IdentityApi,
   MovementsApi,
   NotificationsApi,
@@ -30,6 +31,7 @@ import {
   HttpCustomFieldsApi,
   HttpDashboardApi,
   HttpDevicesApi,
+  HttpIdentityAdminApi,
   HttpIdentityApi,
   HttpMovementsApi,
   HttpNotificationsApi,
@@ -52,6 +54,7 @@ import {
  */
 const BINDINGS: readonly [abstract new (...args: never[]) => unknown, Type<unknown>][] = [
   [IdentityApi, HttpIdentityApi],
+  [IdentityAdminApi, HttpIdentityAdminApi],
   [AssetsApi, HttpAssetsApi],
   [CustomFieldsApi, HttpCustomFieldsApi],
   [AllocationsApi, HttpAllocationsApi],

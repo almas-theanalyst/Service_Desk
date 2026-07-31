@@ -123,6 +123,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
     capability: Capabilities.sapManage, badge: 'failedSapSyncs',
   },
   { text: 'Reports', icon: ICONS.reports, path: '/reports', capability: Capabilities.reportView },
+  {
+    text: 'Users', icon: ICONS.appAccess, path: '/admin/users',
+    capability: Capabilities.userManage,
+  },
   { text: 'Settings', icon: ICONS.settings, path: '/settings', capability: Capabilities.settingsManage },
   {
     text: 'Notifications', icon: ICONS.notifications, path: '/notifications',

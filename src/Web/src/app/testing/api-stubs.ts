@@ -10,6 +10,7 @@ import {
   CustomFieldsApi,
   DashboardApi,
   DevicesApi,
+  IdentityAdminApi,
   IdentityApi,
   MovementsApi,
   NotificationsApi,
@@ -43,11 +44,15 @@ export function apiError(status: number, detail: string): Observable<never> {
 }
 
 /**
- * Builds a stub class for one abstract client.
+ * Builds a stub for one abstract client.
  *
- * Anything not overridden answers with an empty list, so a screen under test
- * renders its empty state rather than throwing on an undefined method — the
- * failure mode that makes a spec suite expensive to keep alive.
+ * A Proxy rather than a fixed object, so a method nobody listed still answers
+ * instead of throwing "is not a function". A screen calls whatever it calls —
+ * a write nobody thought to stub is normal, and blowing up on it makes the spec
+ * fail for a reason that has nothing to do with what it was testing.
+ *
+ * Reads get their declared fixture; anything else resolves to undefined, which
+ * is what a 204 looks like to a caller.
  */
 function stub<T extends abstract new (...args: never[]) => object>(
   token: T,
@@ -58,16 +63,31 @@ function stub<T extends abstract new (...args: never[]) => object>(
 
   return {
     provide: token,
-    useFactory: () => {
-      const instance: Record<string, unknown> = {};
+    useFactory: () =>
+      new Proxy(
+        {},
+        {
+          get: (_target, property: string | symbol) => {
+            if (typeof property !== 'string') {
+              return undefined;
+            }
 
-      for (const [name, value] of Object.entries(merged)) {
-        instance[name] =
-          typeof value === 'function' ? value : (): Observable<unknown> => of(value);
-      }
+            const declared = merged[property];
 
-      return instance;
-    },
+            if (typeof declared === 'function') {
+              return declared;
+            }
+
+            if (property in merged) {
+              return (): Observable<unknown> => of(declared);
+            }
+
+            // Unstubbed: succeed quietly. A command that returns nothing is the
+            // common case, and a spec that cares provides its own.
+            return (): Observable<undefined> => of(undefined);
+          },
+        },
+      ),
   };
 }
 
@@ -111,6 +131,11 @@ export function provideApiStubs(overrides: Record<string, Overrides> = {}): Prov
 
   return [
     stub(IdentityApi, {}, at('identity')),
+    stub(
+      IdentityAdminApi,
+      { users: [], roles: [], capabilities: [] },
+      at('identityAdmin'),
+    ),
     stub(
       AssetsApi,
       { list: { items: [], totalCount: 0 }, categories: [], statuses: [], qrLabels: [] },

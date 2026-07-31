@@ -33,6 +33,7 @@ export type ResetPasswordRequest = Schemas['ResetPasswordRequest'];
 export type RoleCapabilityRequest = Schemas['RoleCapabilityRequest'];
 export type RoleMembershipRequest = Schemas['RoleMembershipRequest'];
 
+
 /* ------------------------------------------------------------------ assets */
 
 export type AssetListPage = Schemas['AssetListPage'];

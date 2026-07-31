@@ -11,6 +11,7 @@ import {
   CustomFieldsApi,
   DashboardApi,
   DevicesApi,
+  IdentityAdminApi,
   IdentityApi,
   MovementsApi,
   NotificationsApi,
@@ -27,6 +28,9 @@ import type {
   AcknowledgementRow,
   AssetCategoryRow,
   AssetStatusRow,
+  CapabilityDetail,
+  CreateRoleRequest,
+  CreateUserRequest,
   ActiveAllocation,
   AgeingBand,
   AllocationDecisionRequest,
@@ -79,9 +83,12 @@ import type {
   RequestHistoryEntry,
   RequestListItem,
   RequestTransition,
+  RoleDetail,
   SaveCustomFieldRequest,
   SaveEmailProfileRequest,
   SaveSiteRequest,
+  SetBranchesRequest,
+  SetOverrideRequest,
   SignInRequest,
   SignInResponse,
   SiteRow,
@@ -93,6 +100,7 @@ import type {
   SyncSummary,
   TransferListItem,
   UnmappedAsset,
+  UserRow,
   VendorListItem,
   VerificationCompletion,
   VerificationRow,
@@ -147,6 +155,89 @@ export class HttpIdentityApi extends IdentityApi {
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.api.post('/api/identity/change-password', { currentPassword, newPassword });
+  }
+}
+
+@Injectable()
+export class HttpIdentityAdminApi extends IdentityAdminApi {
+  private readonly api = inject(TypedHttp);
+
+  users(): Observable<readonly UserRow[]> {
+    return this.api.get('/api/identity/users');
+  }
+
+  createUser(request: CreateUserRequest): Observable<UserRow> {
+    return this.api.post('/api/identity/users', request);
+  }
+
+  lock(userId: number): Observable<void> {
+    return this.api.post('/api/identity/users/{userId}/lock', undefined as never, {
+      path: { userId },
+    });
+  }
+
+  unlock(userId: number): Observable<void> {
+    return this.api.post('/api/identity/users/{userId}/unlock', undefined as never, {
+      path: { userId },
+    });
+  }
+
+  resetPassword(userId: number, temporaryPassword: string): Observable<void> {
+    return this.api.post(
+      '/api/identity/users/{userId}/reset-password',
+      { temporaryPassword },
+      { path: { userId } },
+    );
+  }
+
+  addRole(userId: number, roleId: number): Observable<void> {
+    return this.api.post('/api/identity/users/{userId}/roles', { roleId }, { path: { userId } });
+  }
+
+  removeRole(userId: number, roleId: number): Observable<void> {
+    return this.api.delete('/api/identity/users/{userId}/roles/{roleId}', {
+      path: { userId, roleId },
+    });
+  }
+
+  setBranches(userId: number, request: SetBranchesRequest): Observable<void> {
+    return this.api.put('/api/identity/users/{userId}/branches', request, { path: { userId } });
+  }
+
+  setOverride(userId: number, request: SetOverrideRequest): Observable<void> {
+    return this.api.put('/api/identity/users/{userId}/overrides', request, { path: { userId } });
+  }
+
+  clearOverride(userId: number, capability: string): Observable<void> {
+    return this.api.delete('/api/identity/users/{userId}/overrides/{capability}', {
+      path: { userId, capability },
+    });
+  }
+
+  roles(): Observable<readonly RoleDetail[]> {
+    return this.api.get('/api/identity/roles');
+  }
+
+  createRole(request: CreateRoleRequest): Observable<RoleDetail> {
+    return this.api.post('/api/identity/roles', request);
+  }
+
+  grantRoleCapability(roleId: number, capability: string): Observable<void> {
+    return this.api.post(
+      '/api/identity/roles/{roleId}/capabilities',
+      { capability },
+      { path: { roleId } },
+    );
+  }
+
+  revokeRoleCapability(roleId: number, capability: string): Observable<void> {
+    return this.api.delete('/api/identity/roles/{roleId}/capabilities/{capability}', {
+      path: { roleId, capability },
+    });
+  }
+
+  capabilities(): Observable<readonly CapabilityDetail[]> {
+    return this.api.get('/api/identity/capabilities');
   }
 }
 

@@ -4,6 +4,9 @@ import type {
   AcknowledgementRow,
   AssetCategoryRow,
   AssetStatusRow,
+  CapabilityDetail,
+  CreateRoleRequest,
+  CreateUserRequest,
   ActiveAllocation,
   AgeingBand,
   AllocationDecisionRequest,
@@ -56,9 +59,12 @@ import type {
   RequestHistoryEntry,
   RequestListItem,
   RequestTransition,
+  RoleDetail,
   SaveCustomFieldRequest,
   SaveEmailProfileRequest,
   SaveSiteRequest,
+  SetBranchesRequest,
+  SetOverrideRequest,
   SignInRequest,
   SignInResponse,
   SiteRow,
@@ -70,6 +76,7 @@ import type {
   SyncSummary,
   TransferListItem,
   UnmappedAsset,
+  UserRow,
   VendorListItem,
   VerificationCompletion,
   VerificationRow,
@@ -100,6 +107,36 @@ export abstract class IdentityApi {
   abstract disableMfa(): Observable<void>;
   abstract regenerateRecoveryCodes(): Observable<RecoveryCodesResponse>;
   abstract changePassword(currentPassword: string, newPassword: string): Observable<void>;
+}
+
+/**
+ * User, role and capability administration.
+ *
+ * Separate from {@link IdentityApi}, which is about the signed-in user's own
+ * session. Everything here is somebody administering *other* people, gated on
+ * `user.manage`, and mixing the two would put account creation behind the same
+ * token that merely proves you are logged in.
+ */
+export abstract class IdentityAdminApi {
+  abstract users(): Observable<readonly UserRow[]>;
+  abstract createUser(request: CreateUserRequest): Observable<UserRow>;
+  abstract lock(userId: number): Observable<void>;
+  abstract unlock(userId: number): Observable<void>;
+  /** Returns the temporary password, shown once and never retrievable again. */
+  abstract resetPassword(userId: number, temporaryPassword: string): Observable<void>;
+  abstract addRole(userId: number, roleId: number): Observable<void>;
+  abstract removeRole(userId: number, roleId: number): Observable<void>;
+  abstract setBranches(userId: number, request: SetBranchesRequest): Observable<void>;
+  /** A per-user grant or deny that outranks whatever the roles say. */
+  abstract setOverride(userId: number, request: SetOverrideRequest): Observable<void>;
+  abstract clearOverride(userId: number, capability: string): Observable<void>;
+
+  abstract roles(): Observable<readonly RoleDetail[]>;
+  abstract createRole(request: CreateRoleRequest): Observable<RoleDetail>;
+  abstract grantRoleCapability(roleId: number, capability: string): Observable<void>;
+  abstract revokeRoleCapability(roleId: number, capability: string): Observable<void>;
+
+  abstract capabilities(): Observable<readonly CapabilityDetail[]>;
 }
 
 export abstract class AssetsApi {

@@ -123,7 +123,29 @@ export function buttonWith(
   fixture: ComponentFixture<unknown>,
   label: string,
 ): HTMLElement | undefined {
-  return all(fixture, 'div.dx-button, button').find((element) =>
+  return all(fixture, 'dx-button, .dx-button, button').find((element) =>
     (element.textContent ?? '').toLowerCase().includes(label.toLowerCase()),
   );
+}
+
+/**
+ * What `dx-data-grid` was handed, since it will not render rows here.
+ *
+ * The grid measures itself before drawing, and jsdom reports every element as
+ * zero-sized, so its body stays empty however long the spec waits. Asserting on
+ * the data bound to it is the honest alternative: the column definitions are
+ * asserted separately, and the grid's own rendering is DevExtreme's to test.
+ */
+export function gridData<TRow>(fixture: ComponentFixture<unknown>): readonly TRow[] {
+  const grid = one(fixture, 'ams-entity-grid');
+
+  if (grid === null) {
+    return [];
+  }
+
+  const componentRef = (fixture.debugElement.query(
+    (node) => node.nativeElement === grid,
+  )?.componentInstance ?? null) as { data?: () => readonly TRow[] } | null;
+
+  return componentRef?.data?.() ?? [];
 }
