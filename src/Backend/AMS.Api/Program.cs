@@ -28,8 +28,18 @@ builder.Services.AddProblemDetails();
 // after it, and nothing fails — the mobile app keeps sending 2 and the server
 // keeps accepting it, now meaning something else. A name either matches or is
 // rejected outright.
+//
+// Numbers are strict for the same reason. ASP.NET Core's web defaults allow an
+// integer to arrive as "5" as well as 5, and the OpenAPI document faithfully
+// reports that as type ["integer","string"] — which means every generated
+// client types every id as `string | number` and every screen casts. The
+// leniency buys nothing here: no client of this API sends quoted numbers, and
+// the ambiguity is paid for on every field of every response forever.
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
 builder.Services.AddAmsTime();
 builder.Services.AddAmsAuth(builder.Configuration);
 builder.Services.AddAmsSecurity(builder.Configuration);
