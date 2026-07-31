@@ -4,12 +4,13 @@ import 'dart:convert';
 import 'package:ams_mobile/core/api/api_client.dart';
 import 'package:ams_mobile/core/auth/auth_service.dart';
 import 'package:ams_mobile/core/auth/session.dart';
-import 'package:ams_mobile/core/auth/token_store.dart';
 import 'package:ams_mobile/core/connectivity/connectivity_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import 'support/fakes.dart';
 
 /// Signing in, which has a branch that is not a failure.
 ///
@@ -36,10 +37,10 @@ void main() {
   AuthService serviceReturning(
     String body, {
     int status = 200,
-    _FakeTokenStore? tokens,
+    FakeTokenStore? tokens,
     void Function(http.Request request)? inspect,
   }) {
-    final AuthService service = AuthService(tokens: tokens ?? _FakeTokenStore());
+    final AuthService service = AuthService(tokens: tokens ?? FakeTokenStore());
 
     service.client = ApiClient(
       tokenProvider: () => service.token,
@@ -56,7 +57,7 @@ void main() {
 
   group('signIn', () {
     test('establishes a session when both factors are satisfied', () async {
-      final _FakeTokenStore tokens = _FakeTokenStore();
+      final FakeTokenStore tokens = FakeTokenStore();
 
       final SignInOutcome outcome =
           await serviceReturning(sessionJson(), tokens: tokens).signIn('suresh', 'pw');
@@ -81,7 +82,7 @@ void main() {
     });
 
     test('does not establish a session on the MFA branch', () async {
-      final _FakeTokenStore tokens = _FakeTokenStore();
+      final FakeTokenStore tokens = FakeTokenStore();
 
       final AuthService service = serviceReturning(
         '{"mfaRequired":true,"challengeToken":"challenge-abc"}',
@@ -97,7 +98,7 @@ void main() {
     });
 
     test('never persists the challenge token', () async {
-      final _FakeTokenStore tokens = _FakeTokenStore();
+      final FakeTokenStore tokens = FakeTokenStore();
 
       await serviceReturning(
         '{"mfaRequired":true,"challengeToken":"challenge-abc"}',
@@ -132,7 +133,7 @@ void main() {
     });
 
     test('says the device is offline rather than blaming the password', () async {
-      final AuthService service = AuthService(tokens: _FakeTokenStore());
+      final AuthService service = AuthService(tokens: FakeTokenStore());
 
       service.client = ApiClient(
         tokenProvider: () => null,
@@ -166,7 +167,7 @@ void main() {
     });
 
     test('refuses to run before a client was assigned', () async {
-      final AuthService service = AuthService(tokens: _FakeTokenStore());
+      final AuthService service = AuthService(tokens: FakeTokenStore());
 
       // A clearer failure than a null dereference at the one moment somebody is
       // trying to get into the app.
@@ -216,7 +217,7 @@ void main() {
 
   group('restore', () {
     test('brings back a session that is still valid', () async {
-      final _FakeTokenStore tokens = _FakeTokenStore()
+      final FakeTokenStore tokens = FakeTokenStore()
         ..stored = Session.fromJson(jsonDecode(sessionJson()) as Map<String, dynamic>);
 
       final AuthService service = AuthService(tokens: tokens);
@@ -230,7 +231,7 @@ void main() {
     });
 
     test('discards an expired session and clears the store', () async {
-      final _FakeTokenStore tokens = _FakeTokenStore()
+      final FakeTokenStore tokens = FakeTokenStore()
         ..stored = Session.fromJson(
           jsonDecode(sessionJson(validFor: const Duration(hours: -1)))
               as Map<String, dynamic>,
@@ -247,7 +248,7 @@ void main() {
     });
 
     test('finishes even when nothing was stored', () async {
-      final AuthService service = AuthService(tokens: _FakeTokenStore());
+      final AuthService service = AuthService(tokens: FakeTokenStore());
 
       await service.restore();
 
@@ -260,7 +261,7 @@ void main() {
 
   group('signOut', () {
     test('drops the session and the stored token', () async {
-      final _FakeTokenStore tokens = _FakeTokenStore();
+      final FakeTokenStore tokens = FakeTokenStore();
 
       final AuthService service = serviceReturning(sessionJson(), tokens: tokens);
 
@@ -273,7 +274,7 @@ void main() {
     });
 
     test('tells its listeners, so the app leaves the signed-in screens', () async {
-      final AuthService service = AuthService(tokens: _FakeTokenStore());
+      final AuthService service = AuthService(tokens: FakeTokenStore());
 
       int notifications = 0;
 
@@ -342,29 +343,6 @@ void main() {
       service.dispose();
     });
   });
-}
-
-/// A [TokenStore] that keeps the session in memory.
-class _FakeTokenStore implements TokenStore {
-  Session? stored;
-  bool cleared = false;
-
-  final List<Session> writes = <Session>[];
-
-  @override
-  Future<Session?> read() async => stored;
-
-  @override
-  Future<void> write(Session session) async {
-    stored = session;
-    writes.add(session);
-  }
-
-  @override
-  Future<void> clear() async {
-    stored = null;
-    cleared = true;
-  }
 }
 
 /// A [Connectivity] whose results the test drives.
