@@ -1,4 +1,6 @@
 using AMS.Api.Common.Abstractions;
+using AMS.Api.Modules.Transfers.Contracts;
+using AMS.Api.Modules.Transfers.Data;
 using AMS.Api.Modules.Transfers.Features.CompleteTransfer;
 
 namespace AMS.Api.Modules.Transfers;
@@ -19,6 +21,10 @@ internal sealed class TransfersModule : IModule
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // Published port: the SAP module reports on this queue and can requeue a
+        // failure, but the transfer row stays this module's to own.
+        services.AddScoped<ISapOutbox, SapOutbox>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
