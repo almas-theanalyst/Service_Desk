@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, map } from 'rxjs';
 
 import {
   AcknowledgementsApi,
@@ -15,36 +15,47 @@ import {
   MovementsApi,
   NotificationsApi,
   OrganizationApi,
+  ReportsApi,
   SapApi,
   ServiceDeskApi,
   SettingsApi,
+  SoftwareCatalogApi,
   TransfersApi,
   VerificationApi,
 } from '../api.contracts';
 import type {
-  AcknowledgementListItem,
+  AcknowledgementRow,
+  ActiveAllocation,
+  AgeingBand,
   AllocationDecisionRequest,
   AllocationListItem,
-  AppGrantListItem,
-  ApplicationListItem,
   AssetDetail,
-  AssetEventItem,
   AssetListPage,
   AssetQuery,
+  AssetValueRow,
+  ContractDetail,
   ContractListItem,
   CreateAssetRequest,
   CreateContractRequest,
-  CreateCustomFieldRequest,
+  CreateCycleRequest,
   CreateRequestRequest,
   CreateTransferRequest,
-  CustomFieldDefinition,
-  CustomerSite,
+  CustomFieldBreakdown,
+  CustomFieldDetail,
+  CycleProgress,
+  CycleRow,
   DashboardSummary,
   DepartmentListItem,
-  DeviceHealthItem,
-  DiscoveredDeviceItem,
+  DeviceRow,
+  DiscoveredDeviceRow,
+  EmailProfileRow,
   EmployeeListItem,
-  GrantAppAccessRequest,
+  ExpiryDue,
+  GrantAccessRequest,
+  GrantRow,
+  HealthAlertRow,
+  IdleAsset,
+  IssuedKeyResponse,
   LocationListItem,
   MfaConfirmRequest,
   MfaEnrollmentResponse,
@@ -53,32 +64,50 @@ import type {
   NavBadges,
   NotificationItem,
   PendingApproval,
+  PendingVerification,
   PhotoUploadResponse,
+  QrAssignment,
+  QrLabel,
   RecordVerificationRequest,
   RecoveryCodesResponse,
-  ReportSeries,
+  RegisterDeviceRequest,
   RequestAllocationRequest,
-  RequestCategory,
+  RequestCategoryRow,
   RequestHistoryEntry,
   RequestListItem,
-  SapSyncLogItem,
+  RequestTransition,
+  SaveCustomFieldRequest,
+  SaveEmailProfileRequest,
+  SaveSiteRequest,
   SignInRequest,
   SignInResponse,
-  SmtpProfile,
+  SiteRow,
+  SoftwareCatalogRequest,
+  SoftwareCatalogRow,
+  SoftwareComplianceRow,
+  StaleAgent,
+  SyncLogRow,
+  SyncSummary,
   TransferListItem,
+  UnmappedAsset,
   VendorListItem,
-  VerificationCycle,
+  VerificationCompletion,
   VerificationRow,
 } from '../models';
+import { TypedHttp } from './typed-http';
 
 /**
- * The live implementations — thin, and deliberately so.
+ * The API clients — thin, and deliberately so.
  *
  * Nothing here reshapes a response. A client that renames fields or derives a
  * status becomes a second, undocumented copy of the contract that drifts from
  * the API the moment either side changes. Where a screen needs a different
  * shape, the screen computes it; where the API's shape is wrong, the API is
  * where it gets fixed.
+ *
+ * Every call goes through {@link TypedHttp}, so the route, its path parameters
+ * and the request body are checked against the generated OpenAPI types when the
+ * app compiles rather than when somebody opens the screen.
  *
  * Paths are relative (`/api/...`) so the dev-server proxy (proxy.conf.json)
  * forwards them to the API on port 1600 and production serves them same-origin.
@@ -87,418 +116,673 @@ import type {
 
 @Injectable()
 export class HttpIdentityApi extends IdentityApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override signIn(request: SignInRequest): Observable<SignInResponse> {
-    return this.http.post<SignInResponse>('/api/identity/login', request);
+  signIn(request: SignInRequest): Observable<SignInResponse> {
+    return this.api.post('/api/identity/login', request);
   }
 
-  override verifyMfa(request: MfaVerifyRequest): Observable<SignInResponse> {
-    return this.http.post<SignInResponse>('/api/identity/mfa/verify', request);
+  verifyMfa(request: MfaVerifyRequest): Observable<SignInResponse> {
+    return this.api.post('/api/identity/mfa/verify', request);
   }
 
-  override enrollMfa(): Observable<MfaEnrollmentResponse> {
-    return this.http.post<MfaEnrollmentResponse>('/api/identity/mfa/enroll', {});
+  enrollMfa(): Observable<MfaEnrollmentResponse> {
+    return this.api.post('/api/identity/mfa/enroll', undefined as never);
   }
 
-  override confirmMfa(request: MfaConfirmRequest): Observable<RecoveryCodesResponse> {
-    return this.http.post<RecoveryCodesResponse>('/api/identity/mfa/confirm', request);
+  confirmMfa(request: MfaConfirmRequest): Observable<RecoveryCodesResponse> {
+    return this.api.post('/api/identity/mfa/confirm', request);
+  }
+
+  disableMfa(): Observable<void> {
+    return this.api.delete('/api/identity/mfa');
+  }
+
+  regenerateRecoveryCodes(): Observable<RecoveryCodesResponse> {
+    return this.api.post('/api/identity/mfa/recovery-codes', undefined as never);
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.api.post('/api/identity/change-password', { currentPassword, newPassword });
   }
 }
 
 @Injectable()
 export class HttpAssetsApi extends AssetsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(query: AssetQuery): Observable<AssetListPage> {
-    let params = new HttpParams();
-
-    // Omitted rather than sent empty: `status=` binds to an empty string
-    // server-side, which is a filter for assets whose status is blank.
-    if (query.status) {
-      params = params.set('status', query.status);
-    }
-
-    if (query.search) {
-      params = params.set('search', query.search);
-    }
-
-    params = params.set('skip', query.skip ?? 0).set('take', query.take ?? 50);
-
-    return this.http.get<AssetListPage>('/api/assets', { params });
+  list(query: AssetQuery): Observable<AssetListPage> {
+    return this.api.get('/api/assets', { query });
   }
 
-  override get(assetId: number): Observable<AssetDetail> {
-    return this.http.get<AssetDetail>(`/api/assets/${assetId}`);
+  get(assetId: number): Observable<AssetDetail> {
+    return this.api.get('/api/assets/{assetId}', { path: { assetId } });
   }
 
-  override events(assetId: number): Observable<readonly AssetEventItem[]> {
-    return this.http.get<readonly AssetEventItem[]>(`/api/assets/${assetId}/events`);
+  byQr(qrValue: string): Observable<AssetDetail> {
+    return this.api.get('/api/assets/by-qr/{qrValue}', { path: { qrValue } });
   }
 
-  override create(request: CreateAssetRequest): Observable<void> {
-    return this.http.post<void>('/api/assets', request);
+  create(request: CreateAssetRequest): Observable<unknown> {
+    return this.api.post('/api/assets', request);
   }
 
-  override scrap(assetId: number): Observable<void> {
-    return this.http.post<void>(`/api/assets/${assetId}/scrap`, {});
+  scrap(assetId: number, reason: string): Observable<void> {
+    return this.api.post('/api/assets/{assetId}/scrap', { reason }, { path: { assetId } });
+  }
+
+  assignQr(assetId: number): Observable<QrAssignment> {
+    return this.api.post('/api/assets/{assetId}/qr', undefined as never, { path: { assetId } });
+  }
+
+  qrLabels(): Observable<readonly QrLabel[]> {
+    return this.api.get('/api/assets/qr-labels');
   }
 }
 
 @Injectable()
 export class HttpCustomFieldsApi extends CustomFieldsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(categoryName: string): Observable<readonly CustomFieldDefinition[]> {
-    const params = new HttpParams().set('categoryName', categoryName);
-    return this.http.get<readonly CustomFieldDefinition[]>('/api/custom-fields', { params });
+  list(): Observable<readonly CustomFieldDetail[]> {
+    return this.api.get('/api/assets/custom-fields');
   }
 
-  override create(request: CreateCustomFieldRequest): Observable<void> {
-    return this.http.post<void>('/api/custom-fields', request);
+  create(request: SaveCustomFieldRequest): Observable<CustomFieldDetail> {
+    return this.api.post('/api/assets/custom-fields', request);
   }
 
-  override retire(fieldId: number): Observable<void> {
-    return this.http.post<void>(`/api/custom-fields/${fieldId}/retire`, {});
+  retire(definitionId: number): Observable<void> {
+    return this.api.post('/api/assets/custom-fields/{definitionId}/retire', undefined as never, {
+      path: { definitionId },
+    });
+  }
+
+  addOption(definitionId: number, optionValue: string, displayOrder: number): Observable<void> {
+    return this.api.post(
+      '/api/assets/custom-fields/{definitionId}/options',
+      { optionValue, displayOrder },
+      { path: { definitionId } },
+    );
   }
 }
 
 @Injectable()
 export class HttpAllocationsApi extends AllocationsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(): Observable<readonly AllocationListItem[]> {
-    return this.http.get<readonly AllocationListItem[]>('/api/allocations');
+  list(): Observable<readonly AllocationListItem[]> {
+    return this.api.get('/api/allocations');
   }
 
-  /**
-   * No employee id in the path or query, by design: the API reads it from the
-   * token. An endpoint that accepts one is `/allocations/anyones`.
-   */
-  override mine(): Observable<readonly AllocationListItem[]> {
-    return this.http.get<readonly AllocationListItem[]>('/api/allocations/mine');
+  mine(): Observable<readonly AllocationListItem[]> {
+    return this.api.get('/api/allocations/mine');
   }
 
-  override pending(): Observable<readonly PendingApproval[]> {
-    return this.http.get<readonly PendingApproval[]>('/api/allocations/pending');
+  overdue(): Observable<readonly AllocationListItem[]> {
+    return this.api.get('/api/allocations/overdue');
   }
 
-  override request(request: RequestAllocationRequest): Observable<void> {
-    return this.http.post<void>('/api/allocations/requests', request);
+  pending(): Observable<readonly PendingApproval[]> {
+    return this.api.get('/api/allocations/pending');
   }
 
-  override approve(approvalId: number, request: AllocationDecisionRequest): Observable<void> {
-    return this.http.post<void>(`/api/allocations/requests/${approvalId}/approve`, request);
+  request(request: RequestAllocationRequest): Observable<unknown> {
+    return this.api.post('/api/allocations/requests', request);
   }
 
-  override reject(approvalId: number, request: AllocationDecisionRequest): Observable<void> {
-    return this.http.post<void>(`/api/allocations/requests/${approvalId}/reject`, request);
+  approve(approvalId: number): Observable<void> {
+    return this.api.post('/api/allocations/requests/{approvalId}/approve', undefined as never, {
+      path: { approvalId },
+    });
   }
 
-  override requestReturn(allocationId: number): Observable<void> {
-    return this.http.post<void>(`/api/allocations/${allocationId}/return-request`, {});
+  reject(approvalId: number, request: AllocationDecisionRequest): Observable<void> {
+    return this.api.post('/api/allocations/requests/{approvalId}/reject', request, {
+      path: { approvalId },
+    });
   }
 
-  override receiveReturn(allocationId: number): Observable<void> {
-    return this.http.post<void>(`/api/allocations/${allocationId}/receive-return`, {});
+  requestReturn(allocationId: number): Observable<void> {
+    return this.api.post('/api/allocations/{allocationId}/return-request', undefined as never, {
+      path: { allocationId },
+    });
+  }
+
+  receiveReturn(allocationId: number): Observable<void> {
+    return this.api.post('/api/allocations/{allocationId}/receive-return', undefined as never, {
+      path: { allocationId },
+    });
   }
 }
 
 @Injectable()
 export class HttpAcknowledgementsApi extends AcknowledgementsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(): Observable<readonly AcknowledgementListItem[]> {
-    return this.http.get<readonly AcknowledgementListItem[]>('/api/acks');
+  list(): Observable<readonly AcknowledgementRow[]> {
+    return this.api.get('/api/allocations/acknowledgements');
   }
 
-  override advance(acknowledgementId: number): Observable<void> {
-    return this.http.post<void>(`/api/acks/${acknowledgementId}/advance`, {});
+  generate(allocationId: number): Observable<unknown> {
+    return this.api.post('/api/allocations/{allocationId}/acknowledgement', undefined as never, {
+      path: { allocationId },
+    });
   }
 
-  override sites(): Observable<readonly CustomerSite[]> {
-    return this.http.get<readonly CustomerSite[]>('/api/customer-sites');
+  sign(allocationId: number, signatureImagePath: string): Observable<void> {
+    return this.api.post(
+      '/api/allocations/{allocationId}/acknowledgement/sign',
+      { signatureImagePath },
+      { path: { allocationId } },
+    );
   }
 
-  override mapAsset(siteId: number, assetId: number): Observable<void> {
-    return this.http.post<void>('/api/site-mappings', { siteId, assetId });
+  approve(allocationId: number): Observable<void> {
+    return this.api.post(
+      '/api/allocations/{allocationId}/acknowledgement/approve',
+      undefined as never,
+      { path: { allocationId } },
+    );
+  }
+
+  sites(): Observable<readonly SiteRow[]> {
+    return this.api.get('/api/allocations/customer-sites');
+  }
+
+  createSite(request: SaveSiteRequest): Observable<SiteRow> {
+    return this.api.post('/api/allocations/customer-sites', request);
+  }
+
+  mapAsset(siteId: number, assetId: number): Observable<unknown> {
+    return this.api.post('/api/allocations/site-mappings', { customerSiteId: siteId, assetId });
+  }
+
+  removeMapping(mappingId: number): Observable<void> {
+    return this.api.post('/api/allocations/site-mappings/{mappingId}/remove', undefined as never, {
+      path: { mappingId },
+    });
   }
 }
 
 @Injectable()
 export class HttpServiceDeskApi extends ServiceDeskApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(openOnly: boolean): Observable<readonly RequestListItem[]> {
-    const params = new HttpParams().set('openOnly', openOnly);
-    return this.http.get<readonly RequestListItem[]>('/api/requests', { params });
+  list(openOnly: boolean): Observable<readonly RequestListItem[]> {
+    return this.api.get('/api/requests', { query: { openOnly } });
   }
 
-  override history(requestId: number): Observable<readonly RequestHistoryEntry[]> {
-    return this.http.get<readonly RequestHistoryEntry[]>(`/api/requests/${requestId}/history`);
+  history(requestId: number): Observable<readonly RequestHistoryEntry[]> {
+    return this.api.get('/api/requests/{requestId}/history', { path: { requestId } });
   }
 
-  override create(request: CreateRequestRequest): Observable<string> {
-    return this.http.post<string>('/api/requests', request);
+  categories(): Observable<readonly RequestCategoryRow[]> {
+    return this.api.get('/api/requests/categories');
   }
 
-  override assignToMe(requestId: number): Observable<void> {
-    return this.http.post<void>(`/api/requests/${requestId}/assign`, {});
+  create(request: CreateRequestRequest): Observable<string> {
+    return this.api.post('/api/requests', request);
   }
 
-  override transition(requestId: number, status: string): Observable<void> {
-    return this.http.post<void>(`/api/requests/${requestId}/transition`, { status });
+  /**
+   * Assigns a ticket.
+   *
+   * The server takes a required user id: unassigning is not this endpoint's
+   * job, and passing null here would have posted `assignedToUserId: null` for a
+   * field the contract says is always present.
+   */
+  assign(requestId: number, userId: number): Observable<void> {
+    return this.api.post(
+      '/api/requests/{requestId}/assign',
+      { assignedToUserId: userId },
+      { path: { requestId } },
+    );
   }
 
-  override close(requestId: number): Observable<void> {
-    return this.http.post<void>(`/api/requests/${requestId}/close`, {});
+  /**
+   * Dispatches to the move's own endpoint.
+   *
+   * The switch is exhaustive over `RequestTransition`, so adding a move to the
+   * union without adding it here is a compile error rather than a call that
+   * silently does nothing.
+   */
+  transition(requestId: number, move: RequestTransition, notes: string | null): Observable<void> {
+    const body = { notes };
+    const path = { requestId };
+
+    switch (move) {
+      case 'start':
+        return this.api.post('/api/requests/{requestId}/start', body, { path });
+      case 'hold':
+        return this.api.post('/api/requests/{requestId}/hold', body, { path });
+      case 'resolve':
+        return this.api.post('/api/requests/{requestId}/resolve', body, { path });
+      case 'close':
+        return this.api.post('/api/requests/{requestId}/close', body, { path });
+      case 'reject':
+        return this.api.post('/api/requests/{requestId}/reject', body, { path });
+      case 'reopen':
+        return this.api.post('/api/requests/{requestId}/reopen', body, { path });
+    }
   }
 }
 
 @Injectable()
 export class HttpMovementsApi extends MovementsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(): Observable<readonly MovementListItem[]> {
-    return this.http.get<readonly MovementListItem[]>('/api/movements');
+  list(): Observable<readonly MovementListItem[]> {
+    return this.api.get('/api/movements');
   }
 
-  override receive(movementId: number): Observable<void> {
-    return this.http.post<void>(`/api/movements/${movementId}/receive`, {});
+  receive(movementId: number): Observable<void> {
+    return this.api.post('/api/movements/{movementId}/receive', undefined as never, {
+      path: { movementId },
+    });
   }
 }
 
 @Injectable()
 export class HttpTransfersApi extends TransfersApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(): Observable<readonly TransferListItem[]> {
-    return this.http.get<readonly TransferListItem[]>('/api/transfers');
+  list(): Observable<readonly TransferListItem[]> {
+    return this.api.get('/api/transfers');
   }
 
-  override create(request: CreateTransferRequest): Observable<void> {
-    return this.http.post<void>('/api/transfers', request);
+  create(request: CreateTransferRequest): Observable<unknown> {
+    return this.api.post('/api/transfers', request);
   }
 
-  override approve(transferId: number): Observable<void> {
-    return this.http.post<void>(`/api/transfers/${transferId}/approve`, {});
+  approve(transferId: number): Observable<void> {
+    return this.api.post('/api/transfers/{transferId}/approve', undefined as never, {
+      path: { transferId },
+    });
   }
 
-  override reject(transferId: number): Observable<void> {
-    return this.http.post<void>(`/api/transfers/${transferId}/reject`, {});
+  reject(transferId: number, reason: string): Observable<void> {
+    return this.api.post(
+      '/api/transfers/{transferId}/reject',
+      { remarks: reason },
+      { path: { transferId } },
+    );
   }
 
-  override complete(transferId: number): Observable<void> {
-    return this.http.post<void>(`/api/transfers/${transferId}/complete`, {});
+  complete(transferId: number): Observable<void> {
+    return this.api.post('/api/transfers/{transferId}/complete', undefined as never, {
+      path: { transferId },
+    });
+  }
+
+  cancel(transferId: number): Observable<void> {
+    return this.api.post('/api/transfers/{transferId}/cancel', undefined as never, {
+      path: { transferId },
+    });
   }
 }
 
 @Injectable()
 export class HttpVerificationApi extends VerificationApi {
+  private readonly api = inject(TypedHttp);
   private readonly http = inject(HttpClient);
 
-  override currentCycle(): Observable<VerificationCycle> {
-    return this.http.get<VerificationCycle>('/api/verification/cycle');
+  currentCycle(): Observable<CycleProgress> {
+    return this.api.get('/api/verification/cycle');
   }
 
-  override rows(cycleId: number): Observable<readonly VerificationRow[]> {
-    const params = new HttpParams().set('cycleId', cycleId);
-    return this.http.get<readonly VerificationRow[]>('/api/verification/assets', { params });
+  cycles(): Observable<readonly CycleRow[]> {
+    return this.api.get('/api/verification/cycles');
   }
 
-  override record(request: RecordVerificationRequest): Observable<void> {
-    return this.http.post<void>('/api/verification', request);
+  createCycle(request: CreateCycleRequest): Observable<CycleRow> {
+    return this.api.post('/api/verification/cycles', request);
   }
 
-  override uploadPhoto(
-    cycleId: number,
-    assetId: number,
-    photo: File,
-  ): Observable<PhotoUploadResponse> {
-    const body = new FormData();
-    body.append('file', photo, photo.name);
+  closeCycle(cycleId: number): Observable<void> {
+    return this.api.post('/api/verification/cycles/{cycleId}/close', undefined as never, {
+      path: { cycleId },
+    });
+  }
 
-    // Multipart, so no Content-Type header is set by hand: the browser has to
-    // append the boundary itself, and a hand-written header omits it and makes
-    // the server reject a body that is otherwise correct.
-    const params = new HttpParams().set('cycleId', cycleId).set('assetId', assetId);
+  rows(): Observable<readonly VerificationRow[]> {
+    return this.api.get('/api/verification/assets');
+  }
 
-    return this.http.post<PhotoUploadResponse>('/api/verification/photo', body, { params });
+  record(request: RecordVerificationRequest): Observable<unknown> {
+    return this.api.post('/api/verification', request);
+  }
+
+  /**
+   * The one call that does not go through {@link TypedHttp}.
+   *
+   * It posts multipart rather than JSON, which the generated request types do
+   * not describe. Routed through `HttpClient` directly rather than widening the
+   * typed layer to accept bodies it cannot check.
+   */
+  uploadPhoto(photo: File): Observable<PhotoUploadResponse> {
+    const form = new FormData();
+    form.append('photo', photo, photo.name);
+
+    return this.http.post<PhotoUploadResponse>('/api/verification/photo', form);
   }
 }
 
 @Injectable()
 export class HttpContractsApi extends ContractsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(): Observable<readonly ContractListItem[]> {
-    return this.http.get<readonly ContractListItem[]>('/api/contracts');
+  list(): Observable<readonly ContractListItem[]> {
+    return this.api.get('/api/contracts');
   }
 
-  override create(request: CreateContractRequest): Observable<void> {
-    return this.http.post<void>('/api/contracts', request);
+  get(contractId: number): Observable<ContractDetail> {
+    return this.api.get('/api/contracts/{contractId}', { path: { contractId } });
   }
 
-  /** The API binds a bare `DateOnly` body here, not an object. */
-  override renew(contractId: number, newEndDate: string): Observable<void> {
-    return this.http.post<void>(`/api/contracts/${contractId}/renew`, JSON.stringify(newEndDate), {
-      headers: { 'Content-Type': 'application/json' },
+  create(request: CreateContractRequest): Observable<unknown> {
+    return this.api.post('/api/contracts', request);
+  }
+
+  renew(contractId: number, newEndDate: string): Observable<void> {
+    return this.api.post('/api/contracts/{contractId}/renew', newEndDate, { path: { contractId } });
+  }
+
+  linkAssets(contractId: number, assetIds: readonly number[]): Observable<void> {
+    return this.api.post(
+      '/api/contracts/{contractId}/assets',
+      { assetIds: [...assetIds] },
+      { path: { contractId } },
+    );
+  }
+
+  unlinkAsset(contractId: number, assetId: number): Observable<void> {
+    return this.api.delete('/api/contracts/{contractId}/assets/{assetId}', {
+      path: { contractId, assetId },
     });
   }
 }
 
 @Injectable()
 export class HttpOrganizationApi extends OrganizationApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override locations(): Observable<readonly LocationListItem[]> {
-    return this.http.get<readonly LocationListItem[]>('/api/organization/locations');
+  locations(): Observable<readonly LocationListItem[]> {
+    return this.api.get('/api/organization/locations');
   }
 
-  override departments(): Observable<readonly DepartmentListItem[]> {
-    return this.http.get<readonly DepartmentListItem[]>('/api/organization/departments');
+  departments(): Observable<readonly DepartmentListItem[]> {
+    return this.api.get('/api/organization/departments');
   }
 
-  override vendors(): Observable<readonly VendorListItem[]> {
-    return this.http.get<readonly VendorListItem[]>('/api/organization/vendors');
+  vendors(): Observable<readonly VendorListItem[]> {
+    return this.api.get('/api/organization/vendors');
   }
 
-  override employees(): Observable<readonly EmployeeListItem[]> {
-    return this.http.get<readonly EmployeeListItem[]>('/api/organization/employees');
+  employees(): Observable<readonly EmployeeListItem[]> {
+    return this.api.get('/api/organization/employees');
   }
 
-  override addLocation(locationName: string): Observable<void> {
-    return this.http.post<void>('/api/organization/locations', { locationName });
+  addLocation(locationCode: string, locationName: string): Observable<unknown> {
+    return this.api.post('/api/organization/locations', {
+      locationCode,
+      locationName,
+      isHeadOffice: false,
+    });
   }
 
-  override addDepartment(departmentName: string): Observable<void> {
-    return this.http.post<void>('/api/organization/departments', { departmentName });
+  addDepartment(departmentName: string): Observable<unknown> {
+    return this.api.post('/api/organization/departments', { departmentName });
   }
 
-  override toggleDepartment(departmentId: number): Observable<void> {
-    return this.http.post<void>(`/api/organization/departments/${departmentId}/toggle`, {});
+  toggleDepartment(departmentId: number): Observable<void> {
+    return this.api.post('/api/organization/departments/{departmentId}/toggle', undefined as never, {
+      path: { departmentId },
+    });
   }
 }
 
 @Injectable()
 export class HttpAppAccessApi extends AppAccessApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override grants(): Observable<readonly AppGrantListItem[]> {
-    return this.http.get<readonly AppGrantListItem[]>('/api/app-grants');
+  grants(): Observable<readonly GrantRow[]> {
+    return this.api.get('/api/organization/app-access');
   }
 
-  override applications(): Observable<readonly ApplicationListItem[]> {
-    return this.http.get<readonly ApplicationListItem[]>('/api/applications');
+  grant(request: GrantAccessRequest): Observable<unknown> {
+    return this.api.post('/api/organization/app-access', request);
   }
 
-  override grant(request: GrantAppAccessRequest): Observable<void> {
-    return this.http.post<void>('/api/app-grants', request);
-  }
-
-  override revoke(grantId: number): Observable<void> {
-    return this.http.post<void>(`/api/app-grants/${grantId}/revoke`, {});
+  revoke(grantId: number): Observable<void> {
+    return this.api.post('/api/organization/app-access/{grantId}/revoke', undefined as never, {
+      path: { grantId },
+    });
   }
 }
 
 @Injectable()
 export class HttpNotificationsApi extends NotificationsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override list(): Observable<readonly NotificationItem[]> {
-    return this.http.get<readonly NotificationItem[]>('/api/notifications');
+  list(): Observable<readonly NotificationItem[]> {
+    return this.api.get('/api/notifications');
   }
 
-  override markAllRead(): Observable<void> {
-    return this.http.post<void>('/api/notifications/mark-read', {});
+  unreadCount(): Observable<number> {
+    return this.api.get('/api/notifications/unread-count').pipe(map((row) => row.count ?? 0));
+  }
+
+  markAllRead(): Observable<void> {
+    return this.api.post('/api/notifications/mark-read', undefined as never);
   }
 }
 
 @Injectable()
 export class HttpDashboardApi extends DashboardApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override summary(): Observable<DashboardSummary> {
-    return this.http.get<DashboardSummary>('/api/dashboard/summary');
+  summary(): Observable<DashboardSummary> {
+    return this.api.get('/api/reports/dashboard');
   }
 
-  /** One call, one row — five separate badge counts would be five round trips. */
-  override navBadges(): Observable<NavBadges> {
-    return this.http.get<NavBadges>('/api/dashboard/nav-badges');
+  /**
+   * Several calls, one badge set.
+   *
+   * `forkJoin` rather than separate resources so the badges appear together: a
+   * nav bar whose counts arrive one at a time reads as broken even when every
+   * number is right.
+   */
+  navBadges(): Observable<NavBadges> {
+    return forkJoin({
+      dashboard: this.api.get('/api/reports/dashboard'),
+      unread: this.api.get('/api/notifications/unread-count'),
+      sap: this.api.get('/api/sap/summary'),
+    }).pipe(
+      map(
+        ({ dashboard, unread, sap }): NavBadges => ({
+          unreadNotifications: unread.count ?? 0,
+          pendingAllocations: dashboard.pendingApprovals ?? 0,
+          openTickets: dashboard.openRequests ?? 0,
+          expiringContracts: dashboard.contractsExpiringSoon ?? 0,
+          deviceAlerts: dashboard.staleAgents ?? 0,
+          unregisteredDevices: dashboard.unregisteredDevices ?? 0,
+          failedSapSyncs: sap.failedCount ?? 0,
+        }),
+      ),
+    );
+  }
+}
+
+@Injectable()
+export class HttpReportsApi extends ReportsApi {
+  private readonly api = inject(TypedHttp);
+
+  ageing(): Observable<readonly AgeingBand[]> {
+    return this.api.get('/api/reports/ageing');
   }
 
-  override reports(): Observable<readonly ReportSeries[]> {
-    return this.http.get<readonly ReportSeries[]>('/api/reports');
+  unmapped(): Observable<readonly UnmappedAsset[]> {
+    return this.api.get('/api/reports/unmapped');
+  }
+
+  expiryDue(withinDays: number): Observable<readonly ExpiryDue[]> {
+    return this.api.get('/api/reports/expiry-due', { query: { withinDays } });
+  }
+
+  pendingVerification(): Observable<readonly PendingVerification[]> {
+    return this.api.get('/api/reports/pv-pending');
+  }
+
+  verificationCompletion(): Observable<readonly VerificationCompletion[]> {
+    return this.api.get('/api/reports/pv-completion');
+  }
+
+  activeAllocations(): Observable<readonly ActiveAllocation[]> {
+    return this.api.get('/api/reports/active-allocations');
+  }
+
+  assetValue(): Observable<readonly AssetValueRow[]> {
+    return this.api.get('/api/reports/asset-value');
+  }
+
+  customFieldBreakdown(definitionId: number): Observable<readonly CustomFieldBreakdown[]> {
+    return this.api.get('/api/reports/custom-field/{definitionId}', { path: { definitionId } });
+  }
+
+  idleAssets(idleDays: number): Observable<readonly IdleAsset[]> {
+    return this.api.get('/api/reports/idle-assets', { query: { idleDays } });
+  }
+
+  staleAgents(): Observable<readonly StaleAgent[]> {
+    return this.api.get('/api/reports/stale-agents');
+  }
+
+  healthAlerts(): Observable<readonly HealthAlertRow[]> {
+    return this.api.get('/api/reports/health-alerts');
+  }
+
+  softwareCompliance(): Observable<readonly SoftwareComplianceRow[]> {
+    return this.api.get('/api/reports/software-compliance');
   }
 }
 
 @Injectable()
 export class HttpSapApi extends SapApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override logs(): Observable<readonly SapSyncLogItem[]> {
-    return this.http.get<readonly SapSyncLogItem[]>('/api/sap/logs');
+  logs(failedOnly: boolean): Observable<readonly SyncLogRow[]> {
+    return this.api.get('/api/sap/logs', { query: { failedOnly } });
   }
 
-  override runSync(): Observable<void> {
-    return this.http.post<void>('/api/sap/sync', {});
+  summary(): Observable<SyncSummary> {
+    return this.api.get('/api/sap/summary');
   }
 
-  override retry(logId: number): Observable<void> {
-    return this.http.post<void>(`/api/sap/logs/${logId}/retry`, {});
+  pull(): Observable<unknown> {
+    return this.api.post('/api/sap/pull', undefined as never);
+  }
+
+  drain(): Observable<unknown> {
+    return this.api.post('/api/sap/drain', undefined as never);
+  }
+
+  retry(logId: number): Observable<void> {
+    return this.api.post('/api/sap/logs/{logId}/retry', undefined as never, { path: { logId } });
   }
 }
 
 @Injectable()
 export class HttpDevicesApi extends DevicesApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override health(): Observable<readonly DeviceHealthItem[]> {
-    return this.http.get<readonly DeviceHealthItem[]>('/api/devices/health');
+  health(): Observable<readonly DeviceRow[]> {
+    return this.api.get('/api/devices');
   }
 
-  override discovered(): Observable<readonly DiscoveredDeviceItem[]> {
-    return this.http.get<readonly DiscoveredDeviceItem[]>('/api/devices/discovered');
+  discovered(pendingOnly: boolean): Observable<readonly DiscoveredDeviceRow[]> {
+    return this.api.get('/api/devices/discovered', { query: { pendingOnly } });
   }
 
-  override registerDiscovered(deviceId: number): Observable<void> {
-    return this.http.post<void>(`/api/devices/discovered/${deviceId}/register`, {});
+  link(deviceId: number, assetId: number): Observable<void> {
+    return this.api.post(
+      '/api/devices/discovered/{deviceId}/link',
+      { assetId },
+      { path: { deviceId } },
+    );
   }
 
-  override ignoreDiscovered(deviceId: number): Observable<void> {
-    return this.http.post<void>(`/api/devices/discovered/${deviceId}/ignore`, {});
+  register(deviceId: number, request: RegisterDeviceRequest): Observable<unknown> {
+    return this.api.post('/api/devices/discovered/{deviceId}/register', request, {
+      path: { deviceId },
+    });
   }
 
-  override raiseTicket(deviceId: number): Observable<void> {
-    return this.http.post<void>(`/api/devices/${deviceId}/raise-ticket`, {});
+  ignore(deviceId: number): Observable<void> {
+    return this.api.post('/api/devices/discovered/{deviceId}/ignore', undefined as never, {
+      path: { deviceId },
+    });
+  }
+
+  issueKey(keyName: string): Observable<IssuedKeyResponse> {
+    return this.api.post('/api/devices/keys', keyName);
+  }
+
+  revokeKey(keyId: number): Observable<void> {
+    return this.api.post('/api/devices/keys/{keyId}/revoke', undefined as never, {
+      path: { keyId },
+    });
+  }
+}
+
+@Injectable()
+export class HttpSoftwareCatalogApi extends SoftwareCatalogApi {
+  private readonly api = inject(TypedHttp);
+
+  list(includeInactive: boolean): Observable<readonly SoftwareCatalogRow[]> {
+    return this.api.get('/api/software-catalog', { query: { includeInactive } });
+  }
+
+  create(request: SoftwareCatalogRequest): Observable<SoftwareCatalogRow> {
+    return this.api.post('/api/software-catalog', request);
+  }
+
+  update(entryId: number, request: SoftwareCatalogRequest): Observable<void> {
+    return this.api.put('/api/software-catalog/{entryId}', request, { path: { entryId } });
+  }
+
+  deactivate(entryId: number): Observable<void> {
+    return this.api.delete('/api/software-catalog/{entryId}', { path: { entryId } });
   }
 }
 
 @Injectable()
 export class HttpSettingsApi extends SettingsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(TypedHttp);
 
-  override smtpProfiles(): Observable<readonly SmtpProfile[]> {
-    return this.http.get<readonly SmtpProfile[]>('/api/email-settings');
+  emailProfiles(): Observable<readonly EmailProfileRow[]> {
+    return this.api.get('/api/settings/email');
   }
 
-  override setDefaultSmtpProfile(profileId: number): Observable<void> {
-    return this.http.post<void>(`/api/email-settings/${profileId}/default`, {});
+  createEmailProfile(request: SaveEmailProfileRequest): Observable<EmailProfileRow> {
+    return this.api.post('/api/settings/email', request);
   }
 
-  override sendTestEmail(): Observable<void> {
-    return this.http.post<void>('/api/email-settings/test', {});
+  updateEmailProfile(profileId: number, request: SaveEmailProfileRequest): Observable<void> {
+    return this.api.put('/api/settings/email/{profileId}', request, { path: { profileId } });
   }
 
-  override requestCategories(): Observable<readonly RequestCategory[]> {
-    return this.http.get<readonly RequestCategory[]>('/api/request-categories');
+  setDefaultEmailProfile(profileId: number): Observable<void> {
+    return this.api.post('/api/settings/email/{profileId}/default', undefined as never, {
+      path: { profileId },
+    });
   }
 
-  override addRequestCategory(categoryName: string): Observable<void> {
-    return this.http.post<void>('/api/request-categories', { categoryName });
-  }
-
-  override removeRequestCategory(categoryId: number): Observable<void> {
-    return this.http.delete<void>(`/api/request-categories/${categoryId}`);
+  sendTestEmail(profileId: number, toAddress: string): Observable<void> {
+    return this.api.post(
+      '/api/settings/email/{profileId}/test',
+      { toAddress },
+      { path: { profileId } },
+    );
   }
 }

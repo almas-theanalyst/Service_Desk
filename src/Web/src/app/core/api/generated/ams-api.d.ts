@@ -1156,6 +1156,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SMTP profiles. Passwords are never returned. */
+        get: operations["ListEmailProfiles"];
+        put?: never;
+        /** Add an SMTP profile. */
+        post: operations["CreateEmailProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/email/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a profile. Omit the password to keep the stored one. */
+        put: operations["UpdateEmailProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/email/{profileId}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make this the profile everything sends from. */
+        post: operations["SetDefaultEmailProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/email/{profileId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a test message through the outbox. */
+        post: operations["SendTestEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organization/locations": {
         parameters: {
             query?: never;
@@ -1706,6 +1775,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active ticket categories with their subcategories. */
+        get: operations["ListRequestCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requests/{requestId}/assign": {
         parameters: {
             query?: never;
@@ -2021,9 +2107,9 @@ export interface components {
         /** @description One consent form and where it has got to. */
         AcknowledgementRow: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             /** Format: int32 */
-            allocationId: number | string;
+            allocationId: number;
             assetNumber: string;
             assetName: string;
             employeeName: string;
@@ -2036,9 +2122,9 @@ export interface components {
         /** @description An asset currently in somebody's hands. */
         ActiveAllocation: {
             /** Format: int32 */
-            allocationId: number | string;
+            allocationId: number;
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             assetName: string;
             employeeCode: string;
@@ -2047,7 +2133,7 @@ export interface components {
             /** Format: date-time */
             allocatedOnUtc: string;
             /** Format: int32 */
-            daysHeld: number | string;
+            daysHeld: number;
             /** Format: date */
             expectedReturnDate: null | string;
             isOverdue: boolean;
@@ -2057,35 +2143,35 @@ export interface components {
         AddOptionRequest: {
             optionValue: string;
             /** Format: int32 */
-            displayOrder: number | string;
+            displayOrder: number;
         };
         /** @description One age band of the ageing report. */
         AgeingBand: {
             band: string;
             /** Format: int32 */
-            assetCount: number | string;
+            assetCount: number;
             /** Format: double */
-            totalValue: null | number | string;
+            totalValue: null | number;
         };
         /** @description A lightweight liveness and load reading. */
         AgentHeartbeatRequest: {
             hostname: string;
             biosSerialNumber: null | string;
             /** Format: double */
-            cpuPercent: number | string;
+            cpuPercent: number;
             /** Format: double */
-            memoryPercent: number | string;
+            memoryPercent: number;
             /** Format: double */
-            systemDrivePercent: number | string;
+            systemDrivePercent: number;
             /** Format: int32 */
-            uptimeHours: number | string;
+            uptimeHours: number;
             loggedInUser: null | string;
         };
         /** @description What the agent is told about its own submission. */
         AgentIntakeResponse: {
             matched: boolean;
             /** Format: int32 */
-            assetId: null | number | string;
+            assetId: null | number;
             outcome: string;
         };
         /** @description A full inventory snapshot from one machine. */
@@ -2097,9 +2183,9 @@ export interface components {
             chassisType: null | string;
             processor: null | string;
             /** Format: int32 */
-            memoryGb: null | number | string;
+            memoryGb: null | number;
             /** Format: int32 */
-            storageGb: null | number | string;
+            storageGb: null | number;
             operatingSystem: null | string;
             operatingSystemBuild: null | string;
             architecture: null | string;
@@ -2107,7 +2193,7 @@ export interface components {
             macAddress: null | string;
             ipAddress: null | string;
             /** Format: double */
-            batteryHealthPercent: null | number | string;
+            batteryHealthPercent: null | number;
             installedSoftware: null | components["schemas"]["InstalledSoftwareEntry"][];
         };
         /** @description A decision on a pending request. Remarks are required to reject. */
@@ -2117,9 +2203,9 @@ export interface components {
         /** @description One row of the allocation register. */
         AllocationListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             assetName: string;
             employeeName: string;
@@ -2133,7 +2219,7 @@ export interface components {
         /** @description Everything the detail drawer shows about one asset. */
         AssetDetail: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             assetNumber: string;
             assetName: string;
             serialNumber: null | string;
@@ -2146,7 +2232,7 @@ export interface components {
             /** Format: date */
             acquisitionDate: null | string;
             /** Format: int32 */
-            ageInDays: null | number | string;
+            ageInDays: null | number;
             qrCodeValue: null | string;
             sapAssetNumber: null | string;
             remarks: null | string;
@@ -2154,13 +2240,13 @@ export interface components {
             model: null | string;
             processor: null | string;
             /** Format: int32 */
-            memoryGb: null | number | string;
+            memoryGb: null | number;
             /** Format: int32 */
-            storageGb: null | number | string;
+            storageGb: null | number;
             operatingSystem: null | string;
             antivirus: null | string;
             /** Format: double */
-            purchaseCost: null | number | string;
+            purchaseCost: null | number;
             /** Format: date */
             warrantyEndDate: null | string;
             customValues: {
@@ -2173,7 +2259,7 @@ export interface components {
         /** @description One row of the asset register. */
         AssetListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             assetNumber: string;
             assetName: string;
             categoryName: string;
@@ -2186,23 +2272,23 @@ export interface components {
         AssetListPage: {
             items: components["schemas"]["AssetListItem"][];
             /** Format: int32 */
-            totalCount: number | string;
+            totalCount: number;
         };
         /** @description Book value of one category in one branch. */
         AssetValueRow: {
             categoryName: string;
             locationName: null | string;
             /** Format: int32 */
-            assetCount: number | string;
+            assetCount: number;
             /** Format: double */
-            totalPurchaseCost: null | number | string;
+            totalPurchaseCost: null | number;
             /** Format: double */
-            averageAgeYears: null | number | string;
+            averageAgeYears: null | number;
         };
         /** @description Who to give the ticket to. */
         AssignRequestBody: {
             /** Format: int32 */
-            assignedToUserId: number | string;
+            assignedToUserId: number;
         };
         /** @description One capability in the vocabulary, for the role editor's checklist. */
         CapabilityDetail: {
@@ -2218,7 +2304,7 @@ export interface components {
         /** @description One contract in full, with what it covers. */
         ContractDetail: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             contractNumber: string;
             contractName: string;
             contractType: string;
@@ -2228,12 +2314,12 @@ export interface components {
             /** Format: date */
             endDate: string;
             /** Format: double */
-            contractValue: null | number | string;
+            contractValue: null | number;
             /** Format: int32 */
-            licensedSeats: null | number | string;
+            licensedSeats: null | number;
             autoRenew: boolean;
             /** Format: int32 */
-            renewalCount: number | string;
+            renewalCount: number;
             remarks: null | string;
             coveredAssets: components["schemas"]["CoveredAsset"][];
             /** Format: byte */
@@ -2246,7 +2332,7 @@ export interface components {
          */
         ContractListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             contractNumber: string;
             contractName: string;
             contractType: string;
@@ -2256,14 +2342,14 @@ export interface components {
             /** Format: date */
             endDate: string;
             /** Format: int32 */
-            daysToExpiry: number | string;
+            daysToExpiry: number;
             /** Format: double */
-            contractValue: null | number | string;
+            contractValue: null | number;
             /** Format: int32 */
-            coveredAssetCount: number | string;
+            coveredAssetCount: number;
             autoRenew: boolean;
             /** Format: int32 */
-            renewalCount: number | string;
+            renewalCount: number;
         };
         /**
          * @description What kind of agreement this is.
@@ -2273,7 +2359,7 @@ export interface components {
         /** @description An asset a contract covers. */
         CoveredAsset: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             assetName: string;
         };
@@ -2282,9 +2368,9 @@ export interface components {
             assetNumber: string;
             assetName: string;
             /** Format: int32 */
-            assetCategoryId: number | string;
+            assetCategoryId: number;
             /** Format: int32 */
-            currentLocationId: null | number | string;
+            currentLocationId: null | number;
             serialNumber: null | string;
             /** Format: date */
             acquisitionDate: null | string;
@@ -2292,15 +2378,15 @@ export interface components {
             model: null | string;
             processor: null | string;
             /** Format: int32 */
-            memoryGb: null | number | string;
+            memoryGb: null | number;
             /** Format: int32 */
-            storageGb: null | number | string;
+            storageGb: null | number;
             operatingSystem: null | string;
             /** Format: int32 */
-            vendorId: null | number | string;
+            vendorId: null | number;
             purchaseOrderNumber: null | string;
             /** Format: double */
-            purchaseCost: null | number | string;
+            purchaseCost: null | number;
             /** Format: date */
             warrantyStartDate: null | string;
             /** Format: date */
@@ -2316,13 +2402,13 @@ export interface components {
             contractName: string;
             contractType: components["schemas"]["ContractType"];
             /** Format: int32 */
-            vendorId: null | number | string;
+            vendorId: null | number;
             /** Format: date */
             startDate: string;
             /** Format: date */
             endDate: string;
             /** Format: double */
-            contractValue: null | number | string;
+            contractValue: null | number;
             autoRenew: boolean;
         };
         /** @description A campaign to open. */
@@ -2336,39 +2422,39 @@ export interface components {
         /** @description What the caller needs to navigate to the asset it just created. */
         CreatedAsset: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             assetNumber: string;
         };
         /** @description A newly created employee. */
         CreatedEmployee: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             employeeCode: string;
             fullName: string;
         };
         /** @description What a newly created lookup row is. */
         CreatedLookup: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             name: string;
         };
         /** @description The shipment just created. */
         CreatedMovement: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             /** Format: int32 */
-            fromLocationId: number | string;
+            fromLocationId: number;
             /** Format: int32 */
-            toLocationId: number | string;
+            toLocationId: number;
         };
         /** @description A shipment to despatch. */
         CreateMovementRequest: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             /** Format: int32 */
-            toLocationId: number | string;
+            toLocationId: number;
             movementType: components["schemas"]["MovementType"];
             courierName: null | string;
             trackingNumber: null | string;
@@ -2382,9 +2468,13 @@ export interface components {
             description: null | string;
             priority: components["schemas"]["RequestPriority"];
             /** Format: int32 */
-            assetId: null | number | string;
+            assetId: null | number;
             /** Format: int32 */
-            onBehalfOfEmployeeId: null | number | string;
+            onBehalfOfEmployeeId: null | number;
+            /** Format: int32 */
+            requestCategoryId: null | number;
+            /** Format: int32 */
+            requestSubCategoryId: null | number;
         };
         /** @description New role details. */
         CreateRoleRequest: {
@@ -2394,14 +2484,14 @@ export interface components {
         /** @description A new transfer request. Only the pair matching the type is read. */
         CreateTransferRequest: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             transferType: components["schemas"]["TransferType"];
             /** Format: int32 */
-            toEmployeeId: null | number | string;
+            toEmployeeId: null | number;
             /** Format: int32 */
-            toDepartmentId: null | number | string;
+            toDepartmentId: null | number;
             /** Format: int32 */
-            toLocationId: null | number | string;
+            toLocationId: null | number;
             toCostCenter: null | string;
             remarks: null | string;
         };
@@ -2411,32 +2501,32 @@ export interface components {
             displayName: string;
             temporaryPassword: string;
             /** Format: int32 */
-            employeeId: null | number | string;
+            employeeId: null | number;
             hasAllBranches: boolean;
         };
         /** @description How many assets carry each value of one custom field. */
         CustomFieldBreakdown: {
             fieldValue: string;
             /** Format: int32 */
-            assetCount: number | string;
+            assetCount: number;
         };
         /** @description A field definition and its choices, as the form builder needs them. */
         CustomFieldDetail: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             /** Format: int32 */
-            assetCategoryId: number | string;
+            assetCategoryId: number;
             fieldName: string;
             displayLabel: string;
             fieldType: string;
             isRequired: boolean;
             /** Format: double */
-            minValue: null | number | string;
+            minValue: null | number;
             /** Format: double */
-            maxValue: null | number | string;
+            maxValue: null | number;
             validationRegex: null | string;
             /** Format: int32 */
-            displayOrder: number | string;
+            displayOrder: number;
             isActive: boolean;
             options: string[];
         };
@@ -2448,17 +2538,17 @@ export interface components {
         /** @description Progress of the active cycle. */
         CycleProgress: {
             /** Format: int32 */
-            cycleId: number | string;
+            cycleId: number;
             cycleName: string;
             /** Format: int32 */
-            verifiedCount: number | string;
+            verifiedCount: number;
             /** Format: int32 */
-            totalCount: number | string;
+            totalCount: number;
         };
         /** @description A verification campaign and how far it got. */
         CycleRow: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             cycleName: string;
             /** Format: date */
             startDate: string;
@@ -2468,57 +2558,57 @@ export interface components {
             /** Format: date-time */
             closedOnUtc: null | string;
             /** Format: int32 */
-            verifiedCount: number | string;
+            verifiedCount: number;
         };
         /** @description The single-row KPI set behind the dashboard. */
         DashboardSummary: {
             /** Format: int32 */
-            totalAssets: number | string;
+            totalAssets: number;
             /** Format: int32 */
-            allocatedAssets: number | string;
+            allocatedAssets: number;
             /** Format: int32 */
-            inStockAssets: number | string;
+            inStockAssets: number;
             /** Format: int32 */
-            underRepairAssets: number | string;
+            underRepairAssets: number;
             /** Format: int32 */
-            scrappedAssets: number | string;
+            scrappedAssets: number;
             /** Format: int32 */
-            unmappedAssets: number | string;
+            unmappedAssets: number;
             /** Format: int32 */
-            openRequests: number | string;
+            openRequests: number;
             /** Format: int32 */
-            pendingApprovals: number | string;
+            pendingApprovals: number;
             /** Format: int32 */
-            contractsExpiringSoon: number | string;
+            contractsExpiringSoon: number;
             /** Format: int32 */
-            verifiedThisCycle: number | string;
+            verifiedThisCycle: number;
             /** Format: int32 */
-            agentsReportingToday: number | string;
+            agentsReportingToday: number;
             /** Format: int32 */
-            staleAgents: number | string;
+            staleAgents: number;
             /** Format: int32 */
-            unregisteredDevices: number | string;
+            unregisteredDevices: number;
         };
         DepartmentListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             departmentName: string;
             isActive: boolean;
         };
         /** @description One monitored machine, with whatever is currently wrong with it. */
         DeviceRow: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             hostname: string;
             assetNumber: string;
             /** Format: double */
-            cpuPercent: number | string;
+            cpuPercent: number;
             /** Format: double */
-            memoryPercent: number | string;
+            memoryPercent: number;
             /** Format: double */
-            systemDrivePercent: number | string;
+            systemDrivePercent: number;
             /** Format: int32 */
-            uptimeHours: number | string;
+            uptimeHours: number;
             loggedInUser: null | string;
             /** Format: date-time */
             lastSeenOnUtc: string;
@@ -2528,7 +2618,7 @@ export interface components {
         /** @description A machine awaiting an administrator's decision. */
         DiscoveredDeviceRow: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             hostname: string;
             serialNumber: null | string;
             operatingSystem: null | string;
@@ -2536,20 +2626,35 @@ export interface components {
             /** Format: date-time */
             lastSeenOnUtc: string;
         };
+        /** @description An SMTP profile as an administrator sees it. Never the password. */
+        EmailProfileRow: {
+            /** Format: int32 */
+            id: number;
+            profileName: string;
+            host: string;
+            /** Format: int32 */
+            port: number;
+            useSsl: boolean;
+            fromAddress: string;
+            username: null | string;
+            hasPassword: boolean;
+            isDefault: boolean;
+            isActive: boolean;
+        };
         /**
          * @description An employee row. `HeldAssetCount` is how many assets this person
          *     currently holds.
          */
         EmployeeListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             employeeCode: string;
             fullName: string;
             departmentName: null | string;
             locationName: null | string;
             reportingManagerName: null | string;
             /** Format: int32 */
-            heldAssetCount: number | string;
+            heldAssetCount: number;
         };
         /** @description Something with a date approaching: warranty, calibration or contract. */
         ExpiryDue: {
@@ -2559,22 +2664,22 @@ export interface components {
             /** Format: date */
             dueDate: string;
             /** Format: int32 */
-            daysRemaining: number | string;
+            daysRemaining: number;
         };
         /** @description Access to give somebody. */
         GrantAccessRequest: {
             /** Format: int32 */
-            employeeId: number | string;
+            employeeId: number;
             /** Format: int32 */
-            applicationId: number | string;
+            applicationId: number;
             applicationLoginId: null | string;
         };
         /** @description One grant, active or historical. */
         GrantRow: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             /** Format: int32 */
-            employeeId: number | string;
+            employeeId: number;
             employeeName: string;
             applicationName: string;
             applicationLoginId: null | string;
@@ -2587,28 +2692,28 @@ export interface components {
         /** @description A machine that is currently breaching a health threshold. */
         HealthAlertRow: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             hostname: string;
             locationName: null | string;
             /** Format: double */
-            systemDrivePercent: number | string;
+            systemDrivePercent: number;
             /** Format: double */
-            memoryPercent: number | string;
+            memoryPercent: number;
             /** Format: int32 */
-            uptimeHours: number | string;
+            uptimeHours: number;
             /** Format: date-time */
             lastSeenOnUtc: string;
         };
         /** @description Stock nobody has drawn in a long time. */
         IdleAsset: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             assetName: string;
             locationName: null | string;
             /** Format: int32 */
-            daysIdle: number | string;
+            daysIdle: number;
             /** Format: date-time */
             lastMovementOnUtc: null | string;
         };
@@ -2623,18 +2728,18 @@ export interface components {
         /** @description A newly issued agent key. Shown once. */
         IssuedKeyResponse: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             keyName: string;
             plaintextKey: string;
         };
         /** @description Assets to bring under a contract. */
         LinkAssetsRequest: {
-            assetIds: (number | string)[];
+            assetIds: number[];
         };
         /** @description Which existing asset a discovered machine actually is. */
         LinkDeviceRequest: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
         };
         /**
          * @description A branch row. `AssetCount` is what currently sits there — the
@@ -2642,20 +2747,20 @@ export interface components {
          */
         LocationListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             locationCode: string;
             locationName: string;
             isHeadOffice: boolean;
             isActive: boolean;
             /** Format: int32 */
-            assetCount: number | string;
+            assetCount: number;
         };
         /** @description Which asset to install where. */
         MapAssetRequest: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             /** Format: int32 */
-            customerSiteId: number | string;
+            customerSiteId: number;
         };
         /** @description Code confirming the user can produce one from the new secret. */
         MfaConfirmRequest: {
@@ -2674,7 +2779,7 @@ export interface components {
         /** @description One row of the movements register. */
         MovementListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             assetNumber: string;
             assetName: string;
             movementType: string;
@@ -2694,7 +2799,7 @@ export interface components {
         /** @description One alert in the caller's list. */
         NotificationItem: {
             /** Format: int64 */
-            id: number | string;
+            id: number;
             text: string;
             deepLink: null | string;
             isRead: boolean;
@@ -2704,7 +2809,7 @@ export interface components {
         /** @description An allocation request waiting on a decision. */
         PendingApproval: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             assetNumber: string;
             assetName: string;
             employeeName: string;
@@ -2714,7 +2819,7 @@ export interface components {
         /** @description An asset the active verification cycle has not reached yet. */
         PendingVerification: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             assetName: string;
             locationName: null | string;
@@ -2729,13 +2834,13 @@ export interface components {
         /** @description The value now on the asset's label. */
         QrAssignment: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             qrCodeValue: string;
         };
         /** @description One label to print: the code, and enough text to identify it by eye. */
         QrLabel: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             assetName: string;
             qrCodeValue: string;
@@ -2744,15 +2849,15 @@ export interface components {
         /** @description A capture from the mobile app or the desktop fallback. */
         RecordVerificationRequest: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             /** Format: int32 */
-            cycleId: number | string;
+            cycleId: number;
             condition: components["schemas"]["WorkingCondition"];
             scannedQrValue: null | string;
             /** Format: double */
-            gpsLatitude: null | number | string;
+            gpsLatitude: null | number;
             /** Format: double */
-            gpsLongitude: null | number | string;
+            gpsLongitude: null | number;
             photoPath: null | string;
             serialVerified: boolean;
             remarks: null | string;
@@ -2765,18 +2870,25 @@ export interface components {
         RegisterDeviceRequest: {
             assetNumber: string;
             /** Format: int32 */
-            assetCategoryId: number | string;
+            assetCategoryId: number;
             /** Format: int32 */
-            locationId: null | number | string;
+            locationId: null | number;
         };
         /** @description Who the asset should go to, and until when if the issue is temporary. */
         RequestAllocationRequest: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             /** Format: int32 */
-            employeeId: number | string;
+            employeeId: number;
             /** Format: date */
             expectedReturnDate: null | string;
+        };
+        /** @description One way of classifying a ticket, with the finer choices under it. */
+        RequestCategoryRow: {
+            /** Format: int32 */
+            id: number;
+            categoryName: string;
+            subCategories: components["schemas"]["RequestSubCategoryRow"][];
         };
         /** @description One entry of a ticket's history. */
         RequestHistoryEntry: {
@@ -2793,7 +2905,7 @@ export interface components {
         /** @description One row of the service desk queue. */
         RequestListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             requestNumber: string;
             kind: string;
             subject: string;
@@ -2805,10 +2917,16 @@ export interface components {
             /** Format: date-time */
             createdOnUtc: string;
             /** Format: double */
-            ageInHours: number | string;
+            ageInHours: number;
         };
         /** @enum {unknown} */
         RequestPriority: "Low" | "Medium" | "High" | "Critical";
+        /** @description A subdivision of a category. */
+        RequestSubCategoryRow: {
+            /** Format: int32 */
+            id: number;
+            subCategoryName: string;
+        };
         /** @description A newly issued temporary password. */
         ResetPasswordRequest: {
             temporaryPassword: string;
@@ -2820,33 +2938,33 @@ export interface components {
         /** @description A role and the capabilities currently granted to it. */
         RoleDetail: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             roleName: string;
             description: null | string;
             isSystemRole: boolean;
             isActive: boolean;
             /** Format: int32 */
-            memberCount: number | string;
+            memberCount: number;
             capabilities: string[];
         };
         /** @description Which role to add or remove. */
         RoleMembershipRequest: {
             /** Format: int32 */
-            roleId: number | string;
+            roleId: number;
         };
         /** @description What a drain did. */
         SapDrainResult: {
             /** Format: int32 */
-            sent: number | string;
+            sent: number;
             /** Format: int32 */
-            failed: number | string;
+            failed: number;
         };
         /** @description What a pull did. */
         SapPullResult: {
             /** Format: int32 */
-            processed: number | string;
+            processed: number;
             /** Format: int32 */
-            failed: number | string;
+            failed: number;
             /** Format: date-time */
             newWatermark: null | string;
         };
@@ -2857,22 +2975,34 @@ export interface components {
         /** @description A new or edited field definition. */
         SaveCustomFieldRequest: {
             /** Format: int32 */
-            assetCategoryId: number | string;
+            assetCategoryId: number;
             fieldName: string;
             displayLabel: string;
             fieldType: components["schemas"]["CustomFieldType"];
             isRequired: boolean;
             /** Format: double */
-            minValue: null | number | string;
+            minValue: null | number;
             /** Format: double */
-            maxValue: null | number | string;
+            maxValue: null | number;
             validationRegex: null | string;
             /** Format: int32 */
-            displayOrder: number | string;
+            displayOrder: number;
         };
         /** @description A department to create or rename. */
         SaveDepartmentRequest: {
             departmentName: string;
+        };
+        /** @description Creating or changing a profile. */
+        SaveEmailProfileRequest: {
+            profileName: string;
+            host: string;
+            /** Format: int32 */
+            port: number;
+            useSsl: boolean;
+            fromAddress: string;
+            username: null | string;
+            password: null | string;
+            isActive: boolean;
         };
         /** @description An employee to create or edit. */
         SaveEmployeeRequest: {
@@ -2881,11 +3011,11 @@ export interface components {
             email: null | string;
             phone: null | string;
             /** Format: int32 */
-            departmentId: null | number | string;
+            departmentId: null | number;
             /** Format: int32 */
-            locationId: null | number | string;
+            locationId: null | number;
             /** Format: int32 */
-            reportingManagerId: null | number | string;
+            reportingManagerId: null | number;
             /** Format: byte */
             rowVersion: null | string;
         };
@@ -2901,9 +3031,9 @@ export interface components {
             city: null | string;
             address: null | string;
             /** Format: double */
-            latitude: null | number | string;
+            latitude: null | number;
             /** Format: double */
-            longitude: null | number | string;
+            longitude: null | number;
         };
         /** @description A supplier to create or edit. */
         SaveVendorRequest: {
@@ -2916,9 +3046,13 @@ export interface components {
         ScrapAssetRequest: {
             reason: string;
         };
+        /** @description Where to send the test message. */
+        SendTestEmailRequest: {
+            toAddress: string;
+        };
         /** @description The complete branch reach to set. Replaces whatever was there. */
         SetBranchesRequest: {
-            branchIds: (number | string)[];
+            branchIds: number[];
             hasAllBranches: boolean;
         };
         /** @description Values to store against an asset, by field name. */
@@ -2958,7 +3092,7 @@ export interface components {
             /** @description Effective set. The client uses it to hide what the server would refuse anyway. */
             capabilities: string[];
             /** @description Branches in scope; empty when HasAllBranches is true. */
-            branchIds: (number | string)[];
+            branchIds: number[];
             /** @description True when scope is every branch, including future ones. */
             hasAllBranches: boolean;
             /** @description Client routes straight to the change-password screen. */
@@ -2974,62 +3108,62 @@ export interface components {
         /** @description A customer or project site, with how much is installed there. */
         SiteRow: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             siteName: string;
             city: null | string;
             /** Format: double */
-            latitude: null | number | string;
+            latitude: null | number;
             /** Format: double */
-            longitude: null | number | string;
+            longitude: null | number;
             isActive: boolean;
             /** Format: int32 */
-            installedAssetCount: number | string;
+            installedAssetCount: number;
         };
         /** @description What an administrator is cataloguing or changing. */
         SoftwareCatalogRequest: {
             softwareName: string;
             publisher: null | string;
             /** Format: int32 */
-            licensedSeats: null | number | string;
+            licensedSeats: null | number;
             /** Format: int32 */
-            contractId: null | number | string;
+            contractId: null | number;
             isBlacklisted: boolean;
             isActive: boolean;
         };
         /** @description One catalogued title, with how many machines it is on. */
         SoftwareCatalogRow: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             softwareName: string;
             publisher: null | string;
             /** Format: int32 */
-            licensedSeats: null | number | string;
+            licensedSeats: null | number;
             /** Format: int32 */
-            contractId: null | number | string;
+            contractId: null | number;
             isBlacklisted: boolean;
             isActive: boolean;
             /** Format: int32 */
-            installedCount: number | string;
+            installedCount: number;
         };
         /** @description Seats bought against seats installed for one title. */
         SoftwareComplianceRow: {
             /** Format: int32 */
-            softwareCatalogId: null | number | string;
+            softwareCatalogId: null | number;
             softwareName: string;
             publisher: null | string;
             /** Format: int32 */
-            licensedSeats: null | number | string;
+            licensedSeats: null | number;
             /** Format: int32 */
-            installedCount: number | string;
+            installedCount: number;
             /** Format: int32 */
-            seatsRemaining: null | number | string;
+            seatsRemaining: null | number;
             isBlacklisted: boolean;
             isUnlicensed: boolean;
         };
         /** @description A machine that has stopped reporting. */
         StaleAgent: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             hostname: string;
             locationName: null | string;
@@ -3037,38 +3171,38 @@ export interface components {
             /** Format: date-time */
             lastSeenOnUtc: string;
             /** Format: int32 */
-            daysSilent: number | string;
+            daysSilent: number;
         };
         /** @description One line of the sync log. */
         SyncLogRow: {
             /** Format: int64 */
-            id: number | string;
+            id: number;
             direction: string;
             syncType: string;
             outcome: string;
             message: string;
             /** Format: int32 */
-            recordsProcessed: number | string;
+            recordsProcessed: number;
             /** Format: int32 */
-            recordsFailed: number | string;
+            recordsFailed: number;
             /** Format: date-time */
             startedOnUtc: string;
             /** Format: int32 */
-            attemptCount: number | string;
+            attemptCount: number;
         };
         /** @description How much is waiting to go to SAP, and how much has failed. */
         SyncSummary: {
             /** Format: int32 */
-            pendingCount: number | string;
+            pendingCount: number;
             /** Format: int32 */
-            failedCount: number | string;
+            failedCount: number;
             /** Format: date-time */
             lastSuccessfulOnUtc: null | string;
         };
         /** @description One entry of the asset's lifecycle timeline. */
         TimelineEntry: {
             /** Format: int64 */
-            id: number | string;
+            id: number;
             eventType: string;
             description: string;
             /** Format: date-time */
@@ -3084,7 +3218,7 @@ export interface components {
         /** @description One row of the transfer register. */
         TransferListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             assetNumber: string;
             assetName: string;
             transferType: string;
@@ -3106,7 +3240,7 @@ export interface components {
         /** @description An asset with nobody assigned to it. */
         UnmappedAsset: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             assetName: string;
             locationName: null | string;
@@ -3114,14 +3248,14 @@ export interface components {
         /** @description The topbar badge count. */
         UnreadCount: {
             /** Format: int32 */
-            count: number | string;
+            count: number;
         };
         /** @description Editable asset fields. */
         UpdateAssetRequest: {
             assetName: string;
             serialNumber: null | string;
             /** Format: int32 */
-            assetCategoryId: number | string;
+            assetCategoryId: number;
             /** Format: date */
             acquisitionDate: null | string;
             /** Format: date */
@@ -3136,15 +3270,15 @@ export interface components {
         UpdateContractRequest: {
             contractName: string;
             /** Format: int32 */
-            vendorId: null | number | string;
+            vendorId: null | number;
             /** Format: date */
             startDate: string;
             /** Format: date */
             endDate: string;
             /** Format: double */
-            contractValue: null | number | string;
+            contractValue: null | number;
             /** Format: int32 */
-            licensedSeats: null | number | string;
+            licensedSeats: null | number;
             autoRenew: boolean;
             remarks: null | string;
             /** Format: byte */
@@ -3153,11 +3287,11 @@ export interface components {
         /** @description A user account as the administration screen lists it. */
         UserRow: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             username: string;
             displayName: string;
             /** Format: int32 */
-            employeeId: null | number | string;
+            employeeId: null | number;
             isActive: boolean;
             isLocked: boolean;
             mustChangePassword: boolean;
@@ -3166,13 +3300,13 @@ export interface components {
             /** Format: date-time */
             lastLoginOnUtc: null | string;
             roles: string[];
-            branchIds: (number | string)[];
+            branchIds: number[];
             grantedOverrides: string[];
             deniedOverrides: string[];
         };
         VendorListItem: {
             /** Format: int32 */
-            id: number | string;
+            id: number;
             vendorName: string;
             contactPerson: null | string;
             phone: null | string;
@@ -3180,19 +3314,19 @@ export interface components {
         /** @description How far through the active cycle one branch is. */
         VerificationCompletion: {
             /** Format: int32 */
-            locationId: null | number | string;
+            locationId: null | number;
             locationName: string;
             /** Format: int32 */
-            totalAssets: number | string;
+            totalAssets: number;
             /** Format: int32 */
-            verifiedAssets: number | string;
+            verifiedAssets: number;
             /** Format: double */
-            completionPercent: number | string;
+            completionPercent: number;
         };
         /** @description One asset in the cycle, verified or not. */
         VerificationRow: {
             /** Format: int32 */
-            assetId: number | string;
+            assetId: number;
             assetNumber: string;
             assetName: string;
             holderName: null | string;
@@ -3578,8 +3712,8 @@ export interface operations {
             query?: {
                 status?: string;
                 search?: string;
-                skip?: number | string;
-                take?: number | string;
+                skip?: number;
+                take?: number;
             };
             header?: never;
             path?: never;
@@ -3625,7 +3759,7 @@ export interface operations {
     ListCustomFields: {
         parameters: {
             query?: {
-                categoryId?: number | string;
+                categoryId?: number;
                 includeRetired?: boolean;
             };
             header?: never;
@@ -3878,8 +4012,8 @@ export interface operations {
     GetQrLabels: {
         parameters: {
             query?: {
-                locationId?: number | string;
-                take?: number | string;
+                locationId?: number;
+                take?: number;
             };
             header?: never;
             path?: never;
@@ -4917,7 +5051,7 @@ export interface operations {
     ListNotifications: {
         parameters: {
             query?: {
-                take?: number | string;
+                take?: number;
             };
             header?: never;
             path?: never;
@@ -4965,12 +5099,124 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": null | (number | string)[];
+                "application/json": null | number[];
             };
         };
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListEmailProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailProfileRow"][];
+                };
+            };
+        };
+    };
+    CreateEmailProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEmailProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailProfileRow"];
+                };
+            };
+        };
+    };
+    UpdateEmailProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEmailProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SetDefaultEmailProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SendTestEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendTestEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5293,7 +5539,7 @@ export interface operations {
     ListAppAccess: {
         parameters: {
             query?: {
-                employeeId?: number | string;
+                employeeId?: number;
                 activeOnly?: boolean;
             };
             header?: never;
@@ -5418,7 +5664,7 @@ export interface operations {
     GetExpiryDue: {
         parameters: {
             query?: {
-                withinDays?: number | string;
+                withinDays?: number;
             };
             header?: never;
             path?: never;
@@ -5542,7 +5788,7 @@ export interface operations {
     GetIdleAssets: {
         parameters: {
             query?: {
-                idleDays?: number | string;
+                idleDays?: number;
             };
             header?: never;
             path?: never;
@@ -5564,7 +5810,7 @@ export interface operations {
     GetStaleAgents: {
         parameters: {
             query?: {
-                silentDays?: number | string;
+                silentDays?: number;
             };
             header?: never;
             path?: never;
@@ -5627,7 +5873,7 @@ export interface operations {
         parameters: {
             query?: {
                 failedOnly?: boolean;
-                take?: number | string;
+                take?: number;
             };
             header?: never;
             path?: never;
@@ -5790,6 +6036,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RequestHistoryEntry"][];
+                };
+            };
+        };
+    };
+    ListRequestCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestCategoryRow"][];
                 };
             };
         };
@@ -6111,7 +6377,7 @@ export interface operations {
     ListVerificationAssets: {
         parameters: {
             query?: {
-                cycleId?: number | string;
+                cycleId?: number;
             };
             header?: never;
             path?: never;
@@ -6155,8 +6421,8 @@ export interface operations {
     UploadVerificationPhoto: {
         parameters: {
             query: {
-                cycleId: number | string;
-                assetId: number | string;
+                cycleId: number;
+                assetId: number;
             };
             header?: never;
             path?: never;

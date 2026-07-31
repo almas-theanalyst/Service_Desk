@@ -75,7 +75,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
     />
 
     <ng-template #actions let-cell>
-      @if (!cell.data.revokedOn) {
+      @if (!cell.data.revokedOnUtc) {
         <dx-button stylingMode="outlined" text="Revoke" (onClick)="revoke(cell.data.id)" />
       }
     </ng-template>
@@ -128,7 +128,7 @@ export class AppAccessPage {
   protected readonly rows = computed(() =>
     (this.grantsResource.value() ?? []).map((grant) => ({
       ...grant,
-      statusLabel: grant.revokedOn ? `Revoked ${this.formatDate(grant.revokedOn)}` : 'Active',
+      statusLabel: grant.revokedOnUtc ? `Revoked ${this.formatDate(grant.revokedOnUtc)}` : 'Active',
     })),
   );
 
