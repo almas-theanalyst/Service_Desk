@@ -2,7 +2,7 @@ import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { apiError } from '../../testing/api-stubs';
-import { render } from '../../testing/render';
+import { dialogText, open, render } from '../../testing/render';
 
 import { MasterEditDialog } from './master-edit-dialog';
 
@@ -193,6 +193,60 @@ describe('MasterEditDialog', () => {
     // The server names the duplicate, which is what somebody needs to fix it.
     expect(component['error']()).toBe('A vendor called Dell India already exists.');
     expect(component['visible']()).toBe(true);
+  });
+
+  it.each([
+    ['Locations' as const, ['Branch code', 'Branch name']],
+    ['Vendors' as const, ['Vendor name', 'Contact person', 'Phone', 'Email']],
+    ['Employees' as const, ['Employee code', 'Full name', 'Email', 'Phone', 'Branch']],
+  ])('WhenOpen_For%s_AsksOnlyForThatKindsFields', async (kind, expected) => {
+    const fixture = await render(MasterEditDialog, { api: api(), inputs: { kind } });
+
+    await open(fixture);
+
+    const labels = [...document.querySelectorAll('.field__label')].map((element) =>
+      (element.textContent ?? '').trim(),
+    );
+
+    // One dialog serves three masters, so the wrong branch showing is a form
+    // asking a vendor for its branch code — and every field on screen is one
+    // somebody will try to fill in.
+    expect(labels).toEqual(expected);
+  });
+
+  it('WhenOpen_ForABranch_SaysWhyTheCodeMatters', async () => {
+    const fixture = await render(MasterEditDialog, {
+      api: api(),
+      inputs: { kind: 'Locations' },
+    });
+
+    await open(fixture);
+
+    // Assets, employees and movements all join on it. Somebody editing a branch
+    // has no way to know that from the field name alone.
+    expect(dialogText()).toContain('Everything else joins on this');
+  });
+
+  it('WhenOpen_AndTheServerRefuses_PutsTheReasonOnScreen', async () => {
+    const fixture = await render(MasterEditDialog, {
+      api: api({ addVendor: () => apiError(409, 'A vendor called Dell India already exists.') }),
+      inputs: { kind: 'Vendors' },
+    });
+
+    await open(fixture);
+
+    const component = fixture.componentInstance;
+
+    component['name'].set('Dell India');
+    component['submit']();
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Held in a template branch: the signal carrying it is not the same as
+    // anybody reading it.
+    expect(dialogText()).toContain('already exists');
   });
 
   it('Submit_WhenIncomplete_DoesNotCallTheServer', async () => {
