@@ -2,6 +2,7 @@ using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.Assets.Contracts;
 using AMS.Api.Modules.Assets.Data;
 using AMS.Api.Modules.Assets.Features.ListAssets;
+using AMS.Api.Modules.Assets.Features.ManageCustomFields;
 
 namespace AMS.Api.Modules.Assets;
 
@@ -25,6 +26,7 @@ internal sealed class AssetsModule : IModule
         services.AddScoped<IAssetDescriptorReads, AssetDescriptorReads>();
         services.AddScoped<IAssetStateWrites, AssetStateWrites>();
         services.AddScoped<IAssetInventoryWrites, AssetInventoryWrites>();
+        services.AddScoped<IAssetCustomValueWrites, AssetCustomValueWrites>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
@@ -33,6 +35,7 @@ internal sealed class AssetsModule : IModule
 
         endpoints.MapGroup("/api/assets")
                  .WithTags("Assets")
-                 .MapListAssets();
+                 .MapListAssets()
+                 .MapCustomFields();
     }
 }

@@ -558,6 +558,54 @@ namespace AMS.Api.Common.Persistence.Migrations
                     b.ToTable("AssetCategory", "Assets");
                 });
 
+            modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.AssetCustomValue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CustomFieldDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OptionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateOnly?>("ValueDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("ValueNumber")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OptionId");
+
+                    b.HasIndex("AssetId", "CustomFieldDefinitionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetCustomValue_AssetField");
+
+                    b.HasIndex("CustomFieldDefinitionId", "ValueNumber")
+                        .HasDatabaseName("IX_AssetCustomValue_NumericLookup");
+
+                    b.ToTable("AssetCustomValue", "Assets");
+                });
+
             modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.AssetEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -811,6 +859,98 @@ namespace AMS.Api.Common.Persistence.Migrations
                         .HasDatabaseName("UX_AssetStatus_Name");
 
                     b.ToTable("AssetStatus", "Assets");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.CustomFieldDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AssetCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DefaultValue")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("DisplayLabel")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FieldName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("FieldType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("MaxValue")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("MinValue")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("ValidationRegex")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetCategoryId", "FieldName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomFieldDefinition_CategoryField");
+
+                    b.ToTable("CustomFieldDefinition", "Assets", t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomFieldDefinition_Range", "[MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue]");
+                        });
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.CustomFieldOption", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CustomFieldDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OptionValue")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomFieldDefinitionId", "OptionValue")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomFieldOption_Value");
+
+                    b.ToTable("CustomFieldOption", "Assets");
                 });
 
             modelBuilder.Entity("AMS.Api.Modules.Contracts.Domain.Contract", b =>
@@ -2729,6 +2869,32 @@ namespace AMS.Api.Common.Persistence.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.AssetCustomValue", b =>
+                {
+                    b.HasOne("AMS.Api.Modules.Assets.Domain.Asset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AMS.Api.Modules.Assets.Domain.CustomFieldDefinition", "Definition")
+                        .WithMany()
+                        .HasForeignKey("CustomFieldDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AMS.Api.Modules.Assets.Domain.CustomFieldOption", "Option")
+                        .WithMany()
+                        .HasForeignKey("OptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Asset");
+
+                    b.Navigation("Definition");
+
+                    b.Navigation("Option");
+                });
+
             modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.AssetEvent", b =>
                 {
                     b.HasOne("AMS.Api.Modules.Assets.Domain.Asset", "Asset")
@@ -2771,6 +2937,28 @@ namespace AMS.Api.Common.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Asset");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.CustomFieldDefinition", b =>
+                {
+                    b.HasOne("AMS.Api.Modules.Assets.Domain.AssetCategory", "AssetCategory")
+                        .WithMany()
+                        .HasForeignKey("AssetCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AssetCategory");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.CustomFieldOption", b =>
+                {
+                    b.HasOne("AMS.Api.Modules.Assets.Domain.CustomFieldDefinition", "Definition")
+                        .WithMany("Options")
+                        .HasForeignKey("CustomFieldDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Definition");
                 });
 
             modelBuilder.Entity("AMS.Api.Modules.Contracts.Domain.ContractAsset", b =>
@@ -2987,6 +3175,11 @@ namespace AMS.Api.Common.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Cycle");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Assets.Domain.CustomFieldDefinition", b =>
+                {
+                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("AMS.Api.Modules.Identity.Domain.Role", b =>

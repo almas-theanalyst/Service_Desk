@@ -25,6 +25,7 @@ internal sealed class AssetsSeeder(IClock clock, ILocationLookup locations, IEmp
 
         await SeedStatusesAsync(db, cancellationToken).ConfigureAwait(false);
         await SeedCategoriesAsync(db, cancellationToken).ConfigureAwait(false);
+        await SeedCustomFieldsAsync(db, cancellationToken).ConfigureAwait(false);
 
         if (!includeSampleData || await db.Set<Asset>().AnyAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -68,6 +69,61 @@ internal sealed class AssetsSeeder(IClock clock, ILocationLookup locations, IEmp
         foreach (string category in categories.Where(name => !existing.Contains(name)))
         {
             db.Add(new AssetCategory { CategoryName = category });
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The field definitions the rest of the system names directly.
+    /// </summary>
+    /// <remarks>
+    /// Reference data, not samples: the discovery agent writes
+    /// <c>battery_health</c> on every laptop it inventories, and a deployment
+    /// without that definition silently drops the value on every machine in the
+    /// fleet. Seeded in every environment for that reason.
+    /// </remarks>
+    private static async Task SeedCustomFieldsAsync(AmsDbContext db, CancellationToken cancellationToken)
+    {
+        Dictionary<string, int> categories = await db.Set<AssetCategory>()
+            .ToDictionaryAsync(category => category.CategoryName, category => category.Id, cancellationToken)
+            .ConfigureAwait(false);
+
+        (string Category, string Name, string Label, CustomFieldType Type, bool Required, decimal? Min, decimal? Max, int Order)[] fields =
+        [
+            ("Laptop", "battery_health", "Battery health %", CustomFieldType.Percentage, false, 0m, 100m, 1),
+            ("Laptop", "charger_serial", "Charger serial", CustomFieldType.Text, false, null, null, 2),
+            ("Laptop", "tpm_enabled", "TPM enabled", CustomFieldType.Boolean, false, null, null, 3),
+            ("Server", "rack_position", "Rack position", CustomFieldType.Text, true, null, null, 1),
+            ("Server", "ilo_ip", "iLO / iDRAC IP", CustomFieldType.Text, true, null, null, 2),
+            ("Printer", "page_counter", "Page counter", CustomFieldType.Number, false, 0m, null, 1),
+            ("Monitor", "panel_size_inches", "Panel size (in)", CustomFieldType.Number, false, 0m, 200m, 1),
+        ];
+
+        HashSet<string> existing = [.. await db.Set<CustomFieldDefinition>()
+            .Select(definition => definition.AssetCategoryId + "|" + definition.FieldName)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false)];
+
+        foreach ((string category, string name, string label, CustomFieldType type, bool required, decimal? min, decimal? max, int order) in fields)
+        {
+            if (!categories.TryGetValue(category, out int categoryId)
+                || existing.Contains($"{categoryId}|{name}"))
+            {
+                continue;
+            }
+
+            db.Add(new CustomFieldDefinition
+            {
+                AssetCategoryId = categoryId,
+                FieldName = name,
+                DisplayLabel = label,
+                FieldType = type,
+                IsRequired = required,
+                MinValue = min,
+                MaxValue = max,
+                DisplayOrder = order,
+            });
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
