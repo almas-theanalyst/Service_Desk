@@ -1,4 +1,17 @@
-<ams-page-header title="Physical verification" />
+<ams-page-header title="Physical verification">
+  @if (canManageCycles()) {
+    @if (cycle()) {
+      <dx-button stylingMode="outlined" text="Close cycle" (onClick)="closeOpen.set(true)" />
+    } @else {
+      <dx-button
+        type="default"
+        stylingMode="contained"
+        text="Open a cycle"
+        (onClick)="openNewCycle()"
+      />
+    }
+  }
+</ams-page-header>
 
 <section class="progress">
   @if (cycle(); as activeCycle) {
@@ -18,7 +31,12 @@
       [showStatus]="false"
     />
   } @else {
-    <span class="progress__loading">Loading the current cycle…</span>
+    <!-- No active cycle is a normal state between rounds, not a loading one.
+         Saying "loading" forever is how a screen looks broken when it is
+         simply waiting for somebody to start the next count. -->
+    <span class="progress__loading">
+      No cycle is open. Verification records only count inside one.
+    </span>
   }
 </section>
 
@@ -50,3 +68,79 @@
     <span class="verified__meta">Not yet verified</span>
   }
 </ng-template>
+
+@if (canManageCycles()) {
+  <section class="history">
+    <h2 class="history__title ams-display">Past cycles</h2>
+
+    <ams-entity-grid
+      [data]="pastCycles()"
+      [columns]="cycleColumns"
+      keyExpr="id"
+      noDataText="No cycles have run yet."
+    />
+  </section>
+
+  <dx-popup
+    [visible]="newOpen()"
+    (visibleChange)="newOpen.set($event)"
+    title="Open a verification cycle"
+    [width]="400"
+    [height]="'auto'"
+    [showCloseButton]="true"
+    [hideOnOutsideClick]="true"
+  >
+    <div *dxTemplate="let data of 'content'" class="form">
+      <label class="field">
+        <span class="field__label">Cycle name</span>
+        <dx-text-box
+          [value]="newName()"
+          (valueChange)="newName.set($event)"
+          valueChangeEvent="input"
+          placeholder="e.g. FY2026 Q3 count"
+        />
+      </label>
+
+      <div class="row">
+        <label class="field">
+          <span class="field__label">Starts</span>
+          <dx-date-box
+            type="date"
+            [value]="$any(newStart())"
+            (valueChange)="setStart($event)"
+            displayFormat="d MMM yyyy"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Ends</span>
+          <dx-date-box
+            type="date"
+            [value]="$any(newEnd())"
+            (valueChange)="setEnd($event)"
+            displayFormat="d MMM yyyy"
+          />
+        </label>
+      </div>
+
+      <div class="actions">
+        <dx-button stylingMode="outlined" text="Cancel" (onClick)="newOpen.set(false)" />
+        <dx-button
+          type="default"
+          stylingMode="contained"
+          text="Open cycle"
+          [disabled]="!canOpenCycle() || busy()"
+          (onClick)="createCycle()"
+        />
+      </div>
+    </div>
+  </dx-popup>
+
+  <ams-confirm-dialog
+    [(visible)]="closeOpen"
+    title="Close this cycle?"
+    [message]="closeMessage()"
+    confirmLabel="Close cycle"
+    (confirmed)="closeCycle()"
+  />
+}

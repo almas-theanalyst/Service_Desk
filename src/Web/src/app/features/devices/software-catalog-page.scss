@@ -1,0 +1,50 @@
+.filters {
+  margin: 0 0 0.75rem;
+}
+
+.form {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.field__label {
+  font-size: 0.8rem;
+  color: var(--ams-text-muted);
+}
+
+.field__hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--ams-text-muted);
+}
+
+.reveal {
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--ams-radius);
+  background: color-mix(in srgb, var(--ams-warn) 12%, transparent);
+  border: 0.0625rem solid color-mix(in srgb, var(--ams-warn) 40%, transparent);
+}
+
+.reveal__label {
+  font-size: 0.75rem;
+  color: var(--ams-text-muted);
+}
+
+.reveal__value {
+  font-size: 0.95rem;
+  word-break: break-all;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

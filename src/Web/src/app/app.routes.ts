@@ -127,6 +127,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/role-admin-page').then((m) => m.RoleAdminPage),
       },
       {
+        path: 'software',
+        canActivate: [requireCapability(Capabilities.deviceView)],
+        loadComponent: () =>
+          import('./features/devices/software-catalog-page').then((m) => m.SoftwareCatalogPage),
+      },
+      {
         path: 'admin/users',
         canActivate: [requireCapability(Capabilities.userManage)],
         loadComponent: () => import('./features/admin/user-admin-page').then((m) => m.UserAdminPage),

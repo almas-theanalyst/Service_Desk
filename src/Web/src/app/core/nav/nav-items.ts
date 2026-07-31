@@ -124,6 +124,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { text: 'Reports', icon: ICONS.reports, path: '/reports', capability: Capabilities.reportView },
   {
+    text: 'Software', icon: ICONS.devices, path: '/software',
+    capability: Capabilities.deviceView,
+  },
+  {
     text: 'Users', icon: ICONS.appAccess, path: '/admin/users',
     capability: Capabilities.userManage,
   },
