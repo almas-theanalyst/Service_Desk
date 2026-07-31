@@ -20,6 +20,16 @@ internal sealed class PhysicalVerificationCycleConfiguration : IEntityTypeConfig
         builder.HasIndex(cycle => cycle.CycleName)
                .IsUnique()
                .HasDatabaseName("UX_PhysicalVerificationCycle_Name");
+
+        // One open cycle at a time, in the database rather than in a
+        // read-then-write check. Two people opening the annual cycle at the same
+        // moment both pass such a check, and the captures then split across two
+        // campaigns with neither complete — found at the end, when it is too
+        // late to merge them.
+        builder.HasIndex(cycle => cycle.IsActive)
+               .IsUnique()
+               .HasFilter("[IsActive] = 1")
+               .HasDatabaseName("UX_PhysicalVerificationCycle_OneActive");
     }
 }
 

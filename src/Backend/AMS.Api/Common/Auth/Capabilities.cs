@@ -29,6 +29,7 @@ public static class Capabilities
     public const string TransferApprove = "transfer.approve";
     public const string VerificationView = "verification.view";
     public const string VerificationRecord = "verification.record";
+    public const string VerificationCycleManage = "verification.cycle-manage";
     public const string ContractManage = "contract.manage";
     public const string OrganizationView = "organization.view";
     public const string OrganizationEdit = "organization.edit";
@@ -87,6 +88,7 @@ public static class WellKnownRoles
             Capabilities.MovementView, Capabilities.MovementCreate, Capabilities.MovementReceive,
             Capabilities.TransferView, Capabilities.TransferApprove,
             Capabilities.VerificationView, Capabilities.VerificationRecord,
+            Capabilities.VerificationCycleManage,
             Capabilities.OrganizationView, Capabilities.OrganizationEdit,
             Capabilities.AppAccessManage, Capabilities.ReportView,
             Capabilities.QrLabelPrint, Capabilities.AcknowledgementManage,

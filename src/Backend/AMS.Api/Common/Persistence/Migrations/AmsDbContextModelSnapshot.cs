@@ -2804,6 +2804,11 @@ namespace AMS.Api.Common.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_PhysicalVerificationCycle_Name");
 
+                    b.HasIndex("IsActive")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PhysicalVerificationCycle_OneActive")
+                        .HasFilter("[IsActive] = 1");
+
                     b.ToTable("PhysicalVerificationCycle", "Verification");
                 });
 

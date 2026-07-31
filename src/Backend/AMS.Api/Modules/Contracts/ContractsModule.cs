@@ -1,5 +1,6 @@
 using AMS.Api.Common.Abstractions;
 using AMS.Api.Modules.Contracts.Features.ListContracts;
+using AMS.Api.Modules.Contracts.Features.ManageContract;
 
 namespace AMS.Api.Modules.Contracts;
 
@@ -28,6 +29,7 @@ internal sealed class ContractsModule : IModule
 
         endpoints.MapGroup("/api/contracts")
                  .WithTags("Contracts")
-                 .MapContracts();
+                 .MapContracts()
+                 .MapContractWrites();
     }
 }
