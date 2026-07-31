@@ -7,6 +7,9 @@ import type {
   CapabilityDetail,
   CreateRoleRequest,
   CreateUserRequest,
+  CreatedEmployee,
+  CreatedLookup,
+  CreatedMovement,
   ActiveAllocation,
   AgeingBand,
   AllocationDecisionRequest,
@@ -20,6 +23,7 @@ import type {
   CreateAssetRequest,
   CreateContractRequest,
   CreateCycleRequest,
+  CreateMovementRequest,
   CreateRequestRequest,
   CreateTransferRequest,
   CustomFieldBreakdown,
@@ -62,7 +66,10 @@ import type {
   RoleDetail,
   SaveCustomFieldRequest,
   SaveEmailProfileRequest,
+  SaveEmployeeRequest,
+  SaveLocationRequest,
   SaveSiteRequest,
+  SaveVendorRequest,
   SetBranchesRequest,
   SetOverrideRequest,
   SignInRequest,
@@ -77,6 +84,7 @@ import type {
   TransferListItem,
   UnmappedAsset,
   UpdateAssetRequest,
+  UpdateContractRequest,
   UserRow,
   VendorListItem,
   VerificationCompletion,
@@ -216,6 +224,7 @@ export abstract class ServiceDeskApi {
 
 export abstract class MovementsApi {
   abstract list(): Observable<readonly MovementListItem[]>;
+  abstract create(request: CreateMovementRequest): Observable<CreatedMovement>;
   abstract receive(movementId: number): Observable<void>;
 }
 
@@ -249,6 +258,9 @@ export abstract class ContractsApi {
   abstract list(): Observable<readonly ContractListItem[]>;
   abstract get(contractId: number): Observable<ContractDetail>;
   abstract create(request: CreateContractRequest): Observable<unknown>;
+  /** Carries the rowVersion, so a stale edit is refused rather than applied. */
+  abstract update(contractId: number, request: UpdateContractRequest): Observable<void>;
+  abstract delete(contractId: number): Observable<void>;
   abstract renew(contractId: number, newEndDate: string): Observable<void>;
   abstract linkAssets(contractId: number, assetIds: readonly number[]): Observable<void>;
   abstract unlinkAsset(contractId: number, assetId: number): Observable<void>;
@@ -262,6 +274,14 @@ export abstract class OrganizationApi {
   abstract addLocation(locationCode: string, locationName: string): Observable<unknown>;
   abstract addDepartment(departmentName: string): Observable<unknown>;
   abstract toggleDepartment(departmentId: number): Observable<void>;
+  abstract updateLocation(locationId: number, request: SaveLocationRequest): Observable<void>;
+  abstract addVendor(request: SaveVendorRequest): Observable<CreatedLookup>;
+  abstract updateVendor(vendorId: number, request: SaveVendorRequest): Observable<void>;
+  abstract addEmployee(request: SaveEmployeeRequest): Observable<CreatedEmployee>;
+  abstract updateEmployee(employeeId: number, request: SaveEmployeeRequest): Observable<void>;
+  /** Deactivates rather than deletes: an employee's history outlives their account. */
+  abstract deactivateEmployee(employeeId: number): Observable<void>;
+  abstract addApplication(applicationName: string): Observable<CreatedLookup>;
   /** Master data the access screen offers; the same rows the org screen maintains. */
   abstract applications(): Observable<readonly ApplicationRow[]>;
 }

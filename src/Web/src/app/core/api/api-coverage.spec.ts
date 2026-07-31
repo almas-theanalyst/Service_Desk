@@ -37,29 +37,16 @@ const NEVER_WEB_FACING: readonly string[] = [
 /**
  * Endpoints with no client method yet.
  *
- * Each is a screen that has not been built. The list only shrinks: an addition
- * here needs a reason in review, and the alternative — leaving them
- * undocumented — is how the app came to have eighty-nine unused endpoints
- * without anybody noticing.
+ * Empty, and the test above keeps it that way: every operation the API serves
+ * now has a client. An endpoint added without one fails here, which is the
+ * whole point — the alternative is how the app came to have eighty-nine unused
+ * endpoints without anybody noticing.
+ *
+ * A client method is not a screen. That second layer is tracked by each
+ * feature's own specs rather than here, because "is it reachable by a user" is
+ * a question about a template, not about a route table.
  */
-const UNWIRED: readonly string[] = [
-  // Correcting a contract. The dialog is create-only; renew exists.
-  'put /api/contracts/{contractId}',
-  'delete /api/contracts/{contractId}',
-
-  // Creating a shipment. The movements screen can only receive one.
-  'post /api/movements',
-
-  // Master-data corrections. The bulk of this data arrives from SAP and the HR
-  // feed, but the server exposes correction endpoints under organization.edit.
-  'post /api/organization/vendors',
-  'put /api/organization/vendors/{vendorId}',
-  'post /api/organization/employees',
-  'put /api/organization/employees/{employeeId}',
-  'post /api/organization/employees/{employeeId}/deactivate',
-  'put /api/organization/locations/{locationId}',
-  'post /api/organization/applications',
-];
+const UNWIRED: readonly string[] = [];
 
 /** `get /api/assets/{assetId}` for every operation in the generated contract. */
 function operationsInContract(): Set<string> {

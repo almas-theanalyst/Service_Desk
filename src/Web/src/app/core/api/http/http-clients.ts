@@ -31,6 +31,9 @@ import type {
   CapabilityDetail,
   CreateRoleRequest,
   CreateUserRequest,
+  CreatedEmployee,
+  CreatedLookup,
+  CreatedMovement,
   ActiveAllocation,
   AgeingBand,
   AllocationDecisionRequest,
@@ -44,6 +47,7 @@ import type {
   CreateAssetRequest,
   CreateContractRequest,
   CreateCycleRequest,
+  CreateMovementRequest,
   CreateRequestRequest,
   CreateTransferRequest,
   CustomFieldBreakdown,
@@ -86,7 +90,10 @@ import type {
   RoleDetail,
   SaveCustomFieldRequest,
   SaveEmailProfileRequest,
+  SaveEmployeeRequest,
+  SaveLocationRequest,
   SaveSiteRequest,
+  SaveVendorRequest,
   SetBranchesRequest,
   SetOverrideRequest,
   SignInRequest,
@@ -101,6 +108,7 @@ import type {
   TransferListItem,
   UnmappedAsset,
   UpdateAssetRequest,
+  UpdateContractRequest,
   UserRow,
   VendorListItem,
   VerificationCompletion,
@@ -491,6 +499,10 @@ export class HttpMovementsApi extends MovementsApi {
     return this.api.get('/api/movements');
   }
 
+  create(request: CreateMovementRequest): Observable<CreatedMovement> {
+    return this.api.post('/api/movements', request);
+  }
+
   receive(movementId: number): Observable<void> {
     return this.api.post('/api/movements/{movementId}/receive', undefined as never, {
       path: { movementId },
@@ -599,6 +611,14 @@ export class HttpContractsApi extends ContractsApi {
     return this.api.post('/api/contracts', request);
   }
 
+  update(contractId: number, request: UpdateContractRequest): Observable<void> {
+    return this.api.put('/api/contracts/{contractId}', request, { path: { contractId } });
+  }
+
+  delete(contractId: number): Observable<void> {
+    return this.api.delete('/api/contracts/{contractId}', { path: { contractId } });
+  }
+
   renew(contractId: number, newEndDate: string): Observable<void> {
     return this.api.post('/api/contracts/{contractId}/renew', newEndDate, { path: { contractId } });
   }
@@ -658,6 +678,42 @@ export class HttpOrganizationApi extends OrganizationApi {
     return this.api.post('/api/organization/departments/{departmentId}/toggle', undefined as never, {
       path: { departmentId },
     });
+  }
+
+  updateLocation(locationId: number, request: SaveLocationRequest): Observable<void> {
+    return this.api.put('/api/organization/locations/{locationId}', request, {
+      path: { locationId },
+    });
+  }
+
+  addVendor(request: SaveVendorRequest): Observable<CreatedLookup> {
+    return this.api.post('/api/organization/vendors', request);
+  }
+
+  updateVendor(vendorId: number, request: SaveVendorRequest): Observable<void> {
+    return this.api.put('/api/organization/vendors/{vendorId}', request, { path: { vendorId } });
+  }
+
+  addEmployee(request: SaveEmployeeRequest): Observable<CreatedEmployee> {
+    return this.api.post('/api/organization/employees', request);
+  }
+
+  updateEmployee(employeeId: number, request: SaveEmployeeRequest): Observable<void> {
+    return this.api.put('/api/organization/employees/{employeeId}', request, {
+      path: { employeeId },
+    });
+  }
+
+  deactivateEmployee(employeeId: number): Observable<void> {
+    return this.api.post(
+      '/api/organization/employees/{employeeId}/deactivate',
+      undefined as never,
+      { path: { employeeId } },
+    );
+  }
+
+  addApplication(applicationName: string): Observable<CreatedLookup> {
+    return this.api.post('/api/organization/applications', { applicationName });
   }
 }
 

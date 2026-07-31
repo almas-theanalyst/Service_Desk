@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DxButtonModule } from 'devextreme-angular';
 
@@ -10,6 +10,7 @@ import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 import { AmsGridColumn, EntityGrid } from '../../shared/ui/entity-grid';
 import { PageHeader } from '../../shared/ui/page-header';
+import { MovementFormDialog } from './movement-form-dialog';
 
 /** A register row with courier and tracking number folded into one mono field. */
 interface MovementRow extends MovementListItem {
@@ -42,10 +43,19 @@ const COLUMNS: readonly AmsGridColumn[] = [
  */
 @Component({
   selector: 'ams-movement-list-page',
-  imports: [DxButtonModule, EntityGrid, PageHeader],
+  imports: [DxButtonModule, EntityGrid, MovementFormDialog, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ams-page-header title="Movements &amp; logistics" [count]="countLabel()" />
+    <ams-page-header title="Movements &amp; logistics" [count]="countLabel()">
+      @if (canCreate()) {
+        <dx-button
+          type="default"
+          stylingMode="contained"
+          text="New movement"
+          (onClick)="formOpen.set(true)"
+        />
+      }
+    </ams-page-header>
 
     <ams-entity-grid
       [data]="rows()"
@@ -54,6 +64,8 @@ const COLUMNS: readonly AmsGridColumn[] = [
       height="calc(100vh - 12rem)"
       noDataText="No shipments recorded yet."
     />
+
+    <ams-movement-form-dialog [(visible)]="formOpen" />
 
     <ng-template #actions let-cell>
       @if (cell.data.status === 'InTransit' && canReceive()) {
@@ -85,6 +97,10 @@ export class MovementListPage {
   protected readonly countLabel = computed(() => `${this.rows().length}`);
 
   protected readonly canReceive = computed(() => this.session.has(Capabilities.movementReceive));
+
+  protected readonly canCreate = computed(() => this.session.has(Capabilities.movementCreate));
+
+  protected readonly formOpen = signal(false);
 
   protected receive(row: MovementRow): void {
     this.movements.receive(row.id).subscribe({
