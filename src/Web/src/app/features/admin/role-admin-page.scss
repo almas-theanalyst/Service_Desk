@@ -1,0 +1,92 @@
+.matrix {
+  background: var(--ams-surface);
+  border: 0.0625rem solid var(--ams-line);
+  border-radius: var(--ams-radius);
+  overflow-x: auto;
+}
+
+.matrix__head,
+.matrix__row {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) repeat(auto-fit, minmax(7rem, 7rem));
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+}
+
+.matrix__head {
+  border-bottom: 0.0625rem solid var(--ams-line);
+  position: sticky;
+  top: 0;
+  background: var(--ams-surface);
+}
+
+.matrix__corner {
+  font-size: 0.75rem;
+  color: var(--ams-text-muted);
+}
+
+.matrix__role {
+  display: grid;
+  gap: 0.1rem;
+  text-align: center;
+}
+
+.matrix__role-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.matrix__role-meta {
+  font-size: 0.68rem;
+  color: var(--ams-text-muted);
+}
+
+.matrix__group {
+  padding: 0.6rem 1rem 0.2rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ams-text-muted);
+}
+
+.matrix__row:nth-of-type(even) {
+  background: color-mix(in srgb, var(--ams-line) 25%, transparent);
+}
+
+.matrix__capability {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.8rem;
+}
+
+.matrix__hint {
+  font-size: 0.7rem;
+  color: var(--ams-text-muted);
+}
+
+.matrix__cell {
+  display: flex;
+  justify-content: center;
+}
+
+.form {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.field__label {
+  font-size: 0.8rem;
+  color: var(--ams-text-muted);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

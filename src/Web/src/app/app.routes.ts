@@ -122,6 +122,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
+        path: 'admin/roles',
+        canActivate: [requireCapability(Capabilities.userManage)],
+        loadComponent: () => import('./features/admin/role-admin-page').then((m) => m.RoleAdminPage),
+      },
+      {
         path: 'admin/users',
         canActivate: [requireCapability(Capabilities.userManage)],
         loadComponent: () => import('./features/admin/user-admin-page').then((m) => m.UserAdminPage),

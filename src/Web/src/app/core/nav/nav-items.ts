@@ -127,6 +127,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
     text: 'Users', icon: ICONS.appAccess, path: '/admin/users',
     capability: Capabilities.userManage,
   },
+  {
+    text: 'Roles', icon: ICONS.appAccess, path: '/admin/roles',
+    capability: Capabilities.userManage,
+  },
   { text: 'Settings', icon: ICONS.settings, path: '/settings', capability: Capabilities.settingsManage },
   {
     text: 'Notifications', icon: ICONS.notifications, path: '/notifications',

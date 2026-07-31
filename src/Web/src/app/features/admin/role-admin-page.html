@@ -1,0 +1,92 @@
+<ams-page-header title="Roles" [count]="roles().length ? ('' + roles().length) : null">
+  <dx-button type="default" stylingMode="contained" text="New role" (onClick)="openCreate()" />
+</ams-page-header>
+
+@if (roles().length === 0) {
+  <ams-empty-state title="No roles" message="Roles appear here once the database is seeded." />
+} @else {
+  <div class="matrix">
+    <div class="matrix__head">
+      <span class="matrix__corner">Capability</span>
+      @for (role of roles(); track role.id) {
+        <span class="matrix__role">
+          <span class="matrix__role-name">{{ role.roleName }}</span>
+          <span class="matrix__role-meta">
+            {{ role.memberCount }} member(s)
+            @if (role.isSystemRole) {
+              · seeded
+            }
+          </span>
+        </span>
+      }
+    </div>
+
+    @for (group of groups(); track group.module) {
+      <div class="matrix__group">{{ group.module }}</div>
+
+      @for (capability of group.capabilities; track capability.name) {
+        <div class="matrix__row">
+          <span class="matrix__capability">
+            <span class="ams-mono">{{ capability.name }}</span>
+            @if (capability.description) {
+              <span class="matrix__hint">{{ capability.description }}</span>
+            }
+          </span>
+
+          @for (role of roles(); track role.id) {
+            <span class="matrix__cell">
+              <dx-check-box
+                [value]="holds(role, capability.name)"
+                (valueChange)="toggle(role, capability.name, $event)"
+                [hint]="role.roleName + ' · ' + capability.name"
+              />
+            </span>
+          }
+        </div>
+      }
+    }
+  </div>
+}
+
+<dx-popup
+  [visible]="createOpen()"
+  (visibleChange)="createOpen.set($event)"
+  title="New role"
+  [width]="400"
+  [height]="'auto'"
+  [showCloseButton]="true"
+  [hideOnOutsideClick]="true"
+>
+  <div *dxTemplate="let data of 'content'" class="form">
+    <label class="field">
+      <span class="field__label">Role name</span>
+      <dx-text-box
+        [value]="newRoleName()"
+        (valueChange)="newRoleName.set($event)"
+        valueChangeEvent="input"
+        placeholder="e.g. Branch Auditor"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Description</span>
+      <dx-text-box
+        [value]="newDescription()"
+        (valueChange)="newDescription.set($event)"
+        valueChangeEvent="input"
+        placeholder="What this role is for"
+      />
+    </label>
+
+    <div class="actions">
+      <dx-button stylingMode="outlined" text="Cancel" (onClick)="createOpen.set(false)" />
+      <dx-button
+        type="default"
+        stylingMode="contained"
+        text="Create"
+        [disabled]="!canCreate() || busy()"
+        (onClick)="create()"
+      />
+    </div>
+  </div>
+</dx-popup>
