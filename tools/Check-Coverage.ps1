@@ -13,7 +13,7 @@
     alert evaluator, the custom-field validator — which the unit tests own.
 
 .PARAMETER Threshold
-    Minimum combined line coverage, as a percentage. Defaults to 90.
+    Minimum combined line coverage, as a percentage. Defaults to 96 — the measured floor, ratcheted up as it rises.
 
 .EXAMPLE
     ./tools/Check-Coverage.ps1
@@ -22,7 +22,7 @@
 [CmdletBinding()]
 param(
     [ValidateRange(0, 100)]
-    [int] $Threshold = 90
+    [int] $Threshold = 96
 )
 
 $ErrorActionPreference = 'Stop'

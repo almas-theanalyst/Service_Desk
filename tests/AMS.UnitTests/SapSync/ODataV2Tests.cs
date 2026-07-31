@@ -203,6 +203,170 @@ public sealed class ODataV2Tests
         json.ShouldContain("/Date(1698883200000)/");
     }
 
+    // ----------------------------------------------------------------- direct
+    //
+    // The converters below are exercised against the types themselves rather
+    // than through a SAP contract, because none of the contracts currently
+    // declares a non-nullable date or any decimal at all. They are registered on
+    // a shared, read-only JsonSerializerOptions, so the first contract that does
+    // declare one picks up this behaviour with nothing else changed — which
+    // makes it worth having pinned before that happens rather than after.
+
+    [Fact]
+    public void Date_NonNullable_ReadsTheSameLiteral()
+    {
+        DateTime read = JsonSerializer.Deserialize<DateTime>("\"/Date(1698883200000)/\"", Options);
+
+        // A contract with a mandatory date takes a different code path from one
+        // with an optional date, and "mandatory" is the one a finance feed is
+        // more likely to declare.
+        read.ShouldBe(new DateTime(2023, 11, 2, 0, 0, 0, DateTimeKind.Utc));
+        read.Kind.ShouldBe(DateTimeKind.Utc);
+    }
+
+    [Fact]
+    public void Date_NonNullable_ThatIsNotTheLiteral_Throws() =>
+        Should.Throw<JsonException>(
+            () => JsonSerializer.Deserialize<DateTime>("\"2023-11-02T00:00:00Z\"", Options));
+
+    [Fact]
+    public void Date_RoundTrips()
+    {
+        DateTime original = new(2026, 7, 30, 9, 15, 30, DateTimeKind.Utc);
+
+        DateTime read = JsonSerializer.Deserialize<DateTime>(
+            JsonSerializer.Serialize(original, Options),
+            Options);
+
+        // The property that actually matters: what this app posts to SAP has to
+        // be readable by the same converters that read what SAP sends back.
+        read.ShouldBe(original);
+    }
+
+    [Fact]
+    public void Date_WrittenFromAnUnspecifiedKind_IsTreatedAsUtc()
+    {
+        // An Unspecified timestamp is the bug that survives every test run on a
+        // machine set to UTC and then shifts every posting by five and a half
+        // hours in production. Pinned to the same instant as its UTC twin.
+        string unspecified = JsonSerializer.Serialize(
+            new DateTime(2023, 11, 2, 0, 0, 0, DateTimeKind.Unspecified),
+            Options);
+
+        string utc = JsonSerializer.Serialize(
+            new DateTime(2023, 11, 2, 0, 0, 0, DateTimeKind.Utc),
+            Options);
+
+        unspecified.ShouldBe(utc);
+    }
+
+    [Fact]
+    public void Date_Nullable_RoundTripsBothWays()
+    {
+        JsonSerializer.Serialize<DateTime?>(null, Options).ShouldBe("null");
+
+        DateTime? read = JsonSerializer.Deserialize<DateTime?>(
+            JsonSerializer.Serialize<DateTime?>(
+                new DateTime(2026, 7, 30, 9, 0, 0, DateTimeKind.Utc),
+                Options),
+            Options);
+
+        read.ShouldBe(new DateTime(2026, 7, 30, 9, 0, 0, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    public void Decimal_NonNullable_ReadsAQuotedAmount() =>
+        JsonSerializer.Deserialize<decimal>("\"84250.75\"", Options).ShouldBe(84250.75m);
+
+    [Fact]
+    public void Decimal_NonNullable_ReadsAnUnquotedAmount() =>
+        JsonSerializer.Deserialize<decimal>("84250.75", Options).ShouldBe(84250.75m);
+
+    [Fact]
+    public void Decimal_NonNullable_ThatIsNeither_Throws() =>
+        Should.Throw<JsonException>(() => JsonSerializer.Deserialize<decimal>("true", Options));
+
+    [Fact]
+    public void Decimal_IsWrittenQuoted_BecauseSapQuotesItsOwn()
+    {
+        // A currency amount that round-trips through a JSON number is a currency
+        // amount that has been through a binary float.
+        JsonSerializer.Serialize(84250.75m, Options).ShouldBe("\"84250.75\"");
+    }
+
+    [Fact]
+    public void Decimal_RoundTripsWithoutLosingScale()
+    {
+        const decimal original = 1234567.89m;
+
+        decimal read = JsonSerializer.Deserialize<decimal>(
+            JsonSerializer.Serialize(original, Options),
+            Options);
+
+        read.ShouldBe(original);
+    }
+
+    [Fact]
+    public void Decimal_KeepsTrailingZeroesThatCarryScale()
+    {
+        // 10.50 and 10.5 are the same number and a different statement about
+        // precision. SAP sends the scale it holds; posting a narrower one back
+        // invites the gateway to reject the document.
+        JsonSerializer.Serialize(10.50m, Options).ShouldBe("\"10.50\"");
+    }
+
+    [Fact]
+    public void Decimal_Nullable_ReadsAnUnquotedAmount() =>
+        JsonSerializer.Deserialize<decimal?>("84250.75", Options).ShouldBe(84250.75m);
+
+    [Fact]
+    public void Decimal_Nullable_ReadsNullAsNull() =>
+        JsonSerializer.Deserialize<decimal?>("null", Options).ShouldBeNull();
+
+    [Fact]
+    public void Decimal_Nullable_RoundTripsBothWays()
+    {
+        JsonSerializer.Serialize<decimal?>(null, Options).ShouldBe("null");
+
+        decimal? read = JsonSerializer.Deserialize<decimal?>(
+            JsonSerializer.Serialize<decimal?>(84250.75m, Options),
+            Options);
+
+        read.ShouldBe(84250.75m);
+    }
+
+    [Fact]
+    public void Decimal_Nullable_IsWrittenUnderTheInvariantCulture()
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+
+        try
+        {
+            // On a comma-decimal host, "84250,75" is what SAP would be sent —
+            // and the gateway reads it as a thousands separator, so the asset
+            // register gains two orders of magnitude with nothing thrown.
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+
+            JsonSerializer.Serialize<decimal?>(84250.75m, Options).ShouldBe("\"84250.75\"");
+            JsonSerializer.Serialize(84250.75m, Options).ShouldBe("\"84250.75\"");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    [Fact]
+    public void Options_AreReadOnlySoNoCallSiteCanChangeHowAnotherParses()
+    {
+        // A shared static. A converter added later from one call site would
+        // change how every other call site reads the same wire format.
+        Options.IsReadOnly.ShouldBeTrue();
+
+        Should.Throw<InvalidOperationException>(
+            () => Options.Converters.Add(new ODataDecimalConverter()));
+    }
+
     private static SapAssetRecord? Deserialize(string json) =>
         JsonSerializer.Deserialize<SapAssetRecord>(json, Options);
 }
