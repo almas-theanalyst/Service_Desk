@@ -988,6 +988,298 @@ namespace AMS.Api.Common.Persistence.Migrations
                     b.ToTable("ContractReminderLog", "Contracts");
                 });
 
+            modelBuilder.Entity("AMS.Api.Modules.Discovery.Domain.AgentApiKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("KeyName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("KeyPrefix")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<DateTime?>("LastUsedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RevokedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KeyPrefix")
+                        .HasDatabaseName("IX_AgentApiKey_Prefix");
+
+                    b.ToTable("AgentApiKey", "Discovery");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Discovery.Domain.AssetHealth", b =>
+                {
+                    b.Property<int>("AssetId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssetId"));
+
+                    b.Property<decimal?>("BatteryHealthPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("CpuPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Hostname")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("LastSeenOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LoggedInUser")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("MemoryPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("SystemDrivePercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("UptimeHours")
+                        .HasColumnType("int");
+
+                    b.HasKey("AssetId");
+
+                    b.HasIndex("LastSeenOnUtc")
+                        .HasDatabaseName("IX_AssetHealth_LastSeen");
+
+                    b.ToTable("AssetHealth", "Discovery");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Discovery.Domain.AssetHealthHistory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CapturedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("CpuPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("MemoryPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("SystemDrivePercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CapturedOnUtc")
+                        .HasDatabaseName("IX_AssetHealthHistory_Captured");
+
+                    b.HasIndex("AssetId", "CapturedOnUtc")
+                        .HasDatabaseName("IX_AssetHealthHistory_AssetTrend");
+
+                    b.ToTable("AssetHealthHistory", "Discovery");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Discovery.Domain.AssetInstalledSoftware", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FirstSeenOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRemoved")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastSeenOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Publisher")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SoftwareName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Version")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SoftwareName")
+                        .HasDatabaseName("IX_AssetInstalledSoftware_Name");
+
+                    b.HasIndex("AssetId", "SoftwareName", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetInstalledSoftware_Install")
+                        .HasFilter("[Version] IS NOT NULL");
+
+                    b.ToTable("AssetInstalledSoftware", "Discovery");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Discovery.Domain.DiscoveredDevice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FirstSeenOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Hostname")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("LastSeenOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("LinkedAssetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MacAddress")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Manufacturer")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OperatingSystem")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("RawPayloadJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_DiscoveredDevice_Status");
+
+                    b.HasIndex("Hostname", "SerialNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DiscoveredDevice_Machine")
+                        .HasFilter("[SerialNumber] IS NOT NULL");
+
+                    b.ToTable("DiscoveredDevice", "Discovery");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.Discovery.Domain.SoftwareCatalog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ContractId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsBlacklisted")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("LicensedSeats")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Publisher")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SoftwareName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SoftwareName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SoftwareCatalog_Name");
+
+                    b.ToTable("SoftwareCatalog", "Discovery");
+                });
+
             modelBuilder.Entity("AMS.Api.Modules.Identity.Domain.Capability", b =>
                 {
                     b.Property<string>("Name")
@@ -1749,6 +2041,66 @@ namespace AMS.Api.Common.Persistence.Migrations
                         .HasDatabaseName("UX_Vendor_Name");
 
                     b.ToTable("Vendor", "Organization");
+                });
+
+            modelBuilder.Entity("AMS.Api.Modules.SapSync.Domain.SapSyncLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("RecordsFailed")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RecordsProcessed")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("StartedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SyncType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartedOnUtc")
+                        .IsDescending()
+                        .HasDatabaseName("IX_SapSyncLog_Recent");
+
+                    b.HasIndex("Outcome", "StartedOnUtc")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_SapSyncLog_Failures");
+
+                    b.ToTable("SapSyncLog", "SapSync");
                 });
 
             modelBuilder.Entity("AMS.Api.Modules.ServiceDesk.Domain.NewServiceRequestDetail", b =>
