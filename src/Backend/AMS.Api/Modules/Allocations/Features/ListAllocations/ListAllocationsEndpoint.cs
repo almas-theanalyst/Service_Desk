@@ -44,6 +44,11 @@ internal static class ListAllocationsEndpoint
              .WithName("ListPendingAllocations")
              .WithSummary("Allocation requests awaiting a decision.");
 
+        group.MapGet("/overdue", ListOverdueAsync)
+             .RequireCapability(Capabilities.AllocationView)
+             .WithName("ListOverdueAllocations")
+             .WithSummary("Active allocations past their expected return date.");
+
         group.MapGet("/mine", ListMineAsync)
              .RequireCapability(Capabilities.AllocationView)
              .WithName("ListMyAllocations")
@@ -64,6 +69,39 @@ internal static class ListAllocationsEndpoint
             .AsNoTracking()
             .InCallerBranches(caller, allocation => allocation.LocationId)
             .OrderByDescending(allocation => allocation.AllocatedOnUtc)
+            .Take(500)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return TypedResults.Ok(await ProjectAsync(allocations, assets, employees, clock, cancellationToken)
+            .ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Allocations that should already have come back.
+    /// </summary>
+    /// <remarks>
+    /// Filtered in SQL on the stored date rather than on the computed
+    /// IsOverdue flag: the flag is a C# property and cannot be translated, so
+    /// filtering on it would silently pull the whole register into memory first.
+    /// </remarks>
+    private static async Task<Ok<IReadOnlyCollection<AllocationListItem>>> ListOverdueAsync(
+        AmsDbContext db,
+        IUserContext caller,
+        IAssetDescriptorReads assets,
+        IEmployeeLookup employees,
+        IClock clock,
+        CancellationToken cancellationToken)
+    {
+        DateOnly today = clock.Today;
+
+        List<AssetAllocation> allocations = await db.Set<AssetAllocation>()
+            .AsNoTracking()
+            .InCallerBranches(caller, allocation => allocation.LocationId)
+            .Where(allocation => allocation.ReturnedOnUtc == null
+                              && allocation.ExpectedReturnDate != null
+                              && allocation.ExpectedReturnDate < today)
+            .OrderBy(allocation => allocation.ExpectedReturnDate)
             .Take(500)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -1,5 +1,7 @@
 using AMS.Api.Common.Abstractions;
+using AMS.Api.Modules.Allocations.Features.Acknowledgements;
 using AMS.Api.Modules.Allocations.Features.ApproveAllocation;
+using AMS.Api.Modules.Allocations.Features.CustomerSites;
 using AMS.Api.Modules.Allocations.Features.ListAllocations;
 using AMS.Api.Modules.Allocations.Features.ReturnAsset;
 
@@ -32,6 +34,8 @@ internal sealed class AllocationsModule : IModule
                  .WithTags("Allocations")
                  .MapListAllocations()
                  .MapApproveAllocation()
-                 .MapReturnAsset();
+                 .MapReturnAsset()
+                 .MapAcknowledgements()
+                 .MapCustomerSites();
     }
 }
