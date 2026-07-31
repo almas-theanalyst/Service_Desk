@@ -1,4 +1,9 @@
-import { provideZonelessChangeDetection, Type } from '@angular/core';
+import {
+  provideZonelessChangeDetection,
+  TemplateRef,
+  Type,
+  ViewContainerRef,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
@@ -191,6 +196,55 @@ export function buttonWith(
   return all(fixture, 'dx-button, .dx-button, button').find((element) =>
     (element.textContent ?? '').toLowerCase().includes(label.toLowerCase()),
   );
+}
+
+/**
+ * The buttons one row offers, rendered on their own.
+ *
+ * The grid draws no rows here — it measures its container and jsdom reports
+ * every element as zero-sized — so the per-row action template never runs, and
+ * what a row offers is decided entirely inside it: approve and reject on a
+ * requested transfer, complete on an approved one, nothing on a finished one.
+ * That is row-level authorisation, and leaving it unexercised because the
+ * surrounding grid will not paint is the wrong trade.
+ *
+ * So the template is rendered directly with a cell context — the same
+ * `{ $implicit: cell }` shape `EntityGrid` passes it through `ngTemplateOutlet`,
+ * which is how DevExtreme reaches it in the browser. Nothing about the grid is
+ * simulated: this renders the host screen's own markup, with the host screen's
+ * own handlers bound.
+ */
+export function rowActions<TRow>(
+  fixture: ComponentFixture<unknown>,
+  row: TRow,
+): { readonly text: string; readonly buttons: readonly HTMLElement[]; readonly host: HTMLElement } {
+  const grid = fixture.debugElement.query((node) =>
+    (node.nativeElement as HTMLElement | null)?.tagName?.toLowerCase() === 'ams-entity-grid',
+  );
+
+  const template = (grid?.componentInstance as { actions?: () => TemplateRef<unknown> | null })
+    ?.actions?.();
+
+  if (!template) {
+    throw new Error('That screen binds no [actions] template to its grid.');
+  }
+
+  const container = TestBed.inject(ViewContainerRef, null) ?? fixture.componentRef.injector.get(ViewContainerRef);
+  const view = container.createEmbeddedView(template, { $implicit: { data: row } });
+
+  view.detectChanges();
+
+  const host = document.createElement('div');
+
+  for (const node of view.rootNodes as Node[]) {
+    host.appendChild(node);
+  }
+
+  return {
+    text: (host.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    buttons: [...host.querySelectorAll<HTMLElement>('dx-button, .dx-button, button')],
+    host,
+  };
 }
 
 /**

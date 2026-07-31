@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Capabilities } from '../../core/auth/capabilities';
 import { apiError } from '../../testing/api-stubs';
-import { render } from '../../testing/render';
+import { render, rowActions } from '../../testing/render';
 
 import { MovementListPage } from './movement-list-page';
 
@@ -139,5 +139,34 @@ describe('MovementListPage', () => {
 
     expect(fixture.componentInstance['rows']()).toHaveLength(0);
     expect(fixture.componentInstance['countLabel']()).toBe('0');
+  });
+
+  it('AShipmentInTransit_OffersReceive', async () => {
+    const fixture = await render(MovementListPage, {
+      api: api([IN_TRANSIT]),
+      capabilities: [Capabilities.movementReceive],
+    });
+
+    expect(rowActions(fixture, IN_TRANSIT).text).toContain('Receive');
+  });
+
+  it('AnAlreadyReceivedShipment_OffersNothing', async () => {
+    const fixture = await render(MovementListPage, {
+      api: api([RECEIVED]),
+      capabilities: [Capabilities.movementReceive],
+    });
+
+    // Receiving twice moves a location that already moved, with nothing on
+    // screen to say the second click did nothing.
+    expect(rowActions(fixture, RECEIVED).buttons).toHaveLength(0);
+  });
+
+  it('WithoutTheReceiveCapability_OffersNothingEvenInTransit', async () => {
+    const fixture = await render(MovementListPage, {
+      api: api([IN_TRANSIT]),
+      capabilities: [],
+    });
+
+    expect(rowActions(fixture, IN_TRANSIT).buttons).toHaveLength(0);
   });
 });

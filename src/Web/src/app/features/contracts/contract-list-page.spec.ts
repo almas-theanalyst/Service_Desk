@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Capabilities } from '../../core/auth/capabilities';
 import { apiError } from '../../testing/api-stubs';
-import { gridData, render, text } from '../../testing/render';
+import { gridData, render, rowActions, text } from '../../testing/render';
 
 import { ContractListPage } from './contract-list-page';
 
@@ -246,5 +246,26 @@ describe('ContractListPage', () => {
     });
 
     expect(text(fixture)).toContain('0');
+  });
+
+  it('WithContractManage_ARowOffersRenewEditAndDelete', async () => {
+    const fixture = await render(ContractListPage, { api: api(), capabilities: ALL });
+
+    const actions = rowActions(fixture, CONTRACTS[0]).text;
+
+    expect(actions).toContain('Renew');
+    expect(actions).toContain('Edit');
+    expect(actions).toContain('Delete');
+  });
+
+  it('WithoutContractManage_ARowOffersNoneOfThem', async () => {
+    const fixture = await render(ContractListPage, {
+      api: api(),
+      capabilities: [Capabilities.reportView],
+    });
+
+    // Read-only means read-only per row, not just on the toolbar: somebody who
+    // can see the register must not be offered Delete on it.
+    expect(rowActions(fixture, CONTRACTS[0]).buttons).toHaveLength(0);
   });
 });

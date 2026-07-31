@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Capabilities } from '../../core/auth/capabilities';
 import { apiError } from '../../testing/api-stubs';
-import { gridData, render, text } from '../../testing/render';
+import { gridData, render, rowActions, text } from '../../testing/render';
 
 import { AllocationsPage } from './allocations-page';
 
@@ -160,5 +160,30 @@ describe('AllocationsPage', () => {
     });
 
     expect(fixture.componentInstance['countLabel']()).toBe('0');
+  });
+
+  it('AnAllocationSomebodyAskedToHandBack_OffersReceiveReturn', async () => {
+    const fixture = await render(AllocationsPage, { api: api(), capabilities: APPROVER });
+
+    expect(rowActions(fixture, ALLOCATIONS[0]).text).toContain('Receive return');
+  });
+
+  it('AnActiveAllocation_OffersNothingToReceive', async () => {
+    const fixture = await render(AllocationsPage, { api: api(), capabilities: APPROVER });
+
+    // Nobody has asked for it back. Receiving it would take a laptop off
+    // somebody who is still using it, in the register if not in fact.
+    expect(rowActions(fixture, ALLOCATIONS[1]).buttons).toHaveLength(0);
+  });
+
+  it('WithoutTheApprovalCapability_OffersNothingEvenOnAReturnRequest', async () => {
+    const fixture = await render(AllocationsPage, {
+      api: api(),
+      capabilities: [Capabilities.allocationView],
+    });
+
+    // The same capability the server checks. A button that comes back 403 is a
+    // worse answer than no button.
+    expect(rowActions(fixture, ALLOCATIONS[0]).buttons).toHaveLength(0);
   });
 });

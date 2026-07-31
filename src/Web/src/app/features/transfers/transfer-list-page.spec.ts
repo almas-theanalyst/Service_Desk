@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Capabilities } from '../../core/auth/capabilities';
 import { apiError } from '../../testing/api-stubs';
-import { gridData, render } from '../../testing/render';
+import { gridData, render, rowActions } from '../../testing/render';
 
 import { TransferListPage } from './transfer-list-page';
 
@@ -123,5 +123,53 @@ describe('TransferListPage', () => {
     });
 
     expect(fixture.componentInstance['countLabel']()).toContain('3');
+  });
+
+  it('ARequestedTransfer_OffersApproveAndReject', async () => {
+    const fixture = await render(TransferListPage, {
+      api: api([REQUESTED]),
+      capabilities: APPROVER,
+    });
+
+    // What a row offers is the decision this screen actually makes, and it is
+    // made entirely inside the action template.
+    expect(rowActions(fixture, REQUESTED).text).toContain('Approve');
+    expect(rowActions(fixture, REQUESTED).text).toContain('Reject');
+  });
+
+  it('AnApprovedTransfer_OffersCompleteAndNotApproveAgain', async () => {
+    const fixture = await render(TransferListPage, {
+      api: api([APPROVED]),
+      capabilities: APPROVER,
+    });
+
+    const actions = rowActions(fixture, APPROVED);
+
+    // Approving twice is a second decision recorded against one request, and
+    // the audit trail then disagrees with itself about who approved it.
+    expect(actions.text).toContain('Complete');
+    expect(actions.text).not.toContain('Approve');
+  });
+
+  it('ACompletedTransfer_OffersNothing', async () => {
+    const fixture = await render(TransferListPage, {
+      api: api([COMPLETED]),
+      capabilities: APPROVER,
+    });
+
+    // The asset has already moved. Every button here would either do nothing or
+    // undo something nobody asked to undo.
+    expect(rowActions(fixture, COMPLETED).buttons).toHaveLength(0);
+  });
+
+  it('AnUnknownStatus_OffersNothing', async () => {
+    const fixture = await render(TransferListPage, {
+      api: api([{ ...REQUESTED, status: 'AwaitingFinance' }]),
+      capabilities: APPROVER,
+    });
+
+    // The server owns this list and may grow it. Guessing an action for a
+    // status this screen has never heard of is a button to nowhere.
+    expect(rowActions(fixture, { ...REQUESTED, status: 'AwaitingFinance' }).buttons).toHaveLength(0);
   });
 });

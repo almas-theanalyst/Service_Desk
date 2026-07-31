@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Capabilities } from '../../core/auth/capabilities';
 import { apiError } from '../../testing/api-stubs';
-import { gridData, render } from '../../testing/render';
+import { gridData, render, rowActions } from '../../testing/render';
 
 import { AppAccessPage } from './app-access-page';
 
@@ -155,5 +155,25 @@ describe('AppAccessPage', () => {
     // The applications list comes from the organisation module, not from a
     // second copy kept beside the grants.
     expect(component['applicationItems']()).toHaveLength(1);
+  });
+
+  it('AnActiveGrant_OffersRevoke', async () => {
+    const fixture = await render(AppAccessPage, {
+      api: api([ACTIVE_GRANT]),
+      capabilities: MANAGER,
+    });
+
+    expect(rowActions(fixture, ACTIVE_GRANT).text).toContain('Revoke');
+  });
+
+  it('AnAlreadyRevokedGrant_OffersNothing', async () => {
+    const fixture = await render(AppAccessPage, {
+      api: api([REVOKED_GRANT]),
+      capabilities: MANAGER,
+    });
+
+    // Revoking twice would overwrite the date the access actually ended, which
+    // is the one fact a leavers audit asks this screen for.
+    expect(rowActions(fixture, REVOKED_GRANT).buttons).toHaveLength(0);
   });
 });

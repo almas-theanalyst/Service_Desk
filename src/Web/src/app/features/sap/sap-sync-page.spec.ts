@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Capabilities } from '../../core/auth/capabilities';
 import { apiError } from '../../testing/api-stubs';
-import { gridData, render } from '../../testing/render';
+import { gridData, render, rowActions } from '../../testing/render';
 
 import { SapSyncPage } from './sap-sync-page';
 
@@ -140,5 +140,19 @@ describe('SapSyncPage', () => {
 
     // Null, not 0: "0 failed" is a line somebody has to read to learn nothing.
     expect(fixture.componentInstance['failedCount']()).toBeNull();
+  });
+
+  it('AFailedSync_OffersRetry', async () => {
+    const fixture = await render(SapSyncPage, { api: api([FAILED]), capabilities: MANAGER });
+
+    expect(rowActions(fixture, FAILED).text).toContain('Retry');
+  });
+
+  it('ASuccessfulSync_OffersNoRetry', async () => {
+    const fixture = await render(SapSyncPage, { api: api([SUCCESS]), capabilities: MANAGER });
+
+    // Re-sending a row SAP already accepted is how the same asset arrives
+    // twice; retry exists for the failures, not for reassurance.
+    expect(rowActions(fixture, SUCCESS).buttons).toHaveLength(0);
   });
 });
