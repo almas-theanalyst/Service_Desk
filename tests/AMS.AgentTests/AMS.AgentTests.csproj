@@ -8,6 +8,14 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Agent/AMS.DiscoveryAgent/AMS.DiscoveryAgent.csproj" />
+
+    <!--
+      Referenced only so the wire contract can be asserted against the records
+      the server actually binds. The agent itself does not reference the API and
+      must not: it is deployed to hundreds of machines and upgraded on its own
+      schedule.
+    -->
+    <ProjectReference Include="../../src/Backend/AMS.Api/AMS.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
