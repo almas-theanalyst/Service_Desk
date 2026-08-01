@@ -22,11 +22,24 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   `,
   host: { class: 'header' },
   styles: `
-    .header {
+    /*
+     * :host, not .header.
+     *
+     * The class is on the host element, and Angular scopes a component's own
+     * selectors with _ngcontent while the host carries _nghost, so the .header
+     * rule never matched the element it was written for. This whole block had been
+     * inert on all twenty screens: the header was rendering as display:inline
+     * with no gap and no bottom margin, which is why every page's title sat
+     * flush against the grid beneath it.
+     */
+    :host {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 0.875rem;
+      gap: var(--ams-space-3);
+
+      /* The title has to look like it introduces what follows rather than
+         sitting on top of it. */
+      margin-bottom: var(--ams-space-5);
       flex-wrap: wrap;
     }
 

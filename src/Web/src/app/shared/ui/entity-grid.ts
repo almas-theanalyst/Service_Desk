@@ -189,11 +189,24 @@ export interface AmsGridColumn {
 
     ::ng-deep .grid .dx-datagrid-headers {
       background: var(--ams-surface-alt);
-      font-size: 0.625rem;
-      font-weight: 700;
       letter-spacing: 0.07em;
       text-transform: uppercase;
       color: var(--ams-muted);
+    }
+
+    /*
+     * The heading text, not the row that holds it.
+     *
+     * Setting these on .dx-datagrid-headers did nothing: DevExtreme styles the
+     * inner text element directly and wins on specificity, so headings had been
+     * rendering at 14px and weight 500 while this file asked for 10px and 700.
+     * Only the letter-spacing and the upper-casing got through, because those
+     * inherit — which is why they read as large, thin and spaced rather than as
+     * the small heavy label everywhere else uses.
+     */
+    ::ng-deep .grid .dx-datagrid-headers .dx-datagrid-text-content {
+      font-size: 0.6875rem;
+      font-weight: 700;
     }
   `,
 })
