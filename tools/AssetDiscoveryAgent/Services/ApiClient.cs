@@ -78,7 +78,9 @@ public sealed class ApiClient
     /// <returns>True when the server accepted the post.</returns>
     public async Task<bool> SendInventoryAsync(AssetInventory inventory, CancellationToken ct)
     {
-        if (await PostAsync("api/agent/inventory", inventory, ct).ConfigureAwait(false))
+        // Flattened onto the shape the endpoint binds. Posting the nested
+        // snapshot bound nothing but the hostname and still answered 200.
+        if (await PostAsync("api/agent/inventory", inventory.ToRequest(), ct).ConfigureAwait(false))
         {
             await FlushOfflineQueueAsync(ct).ConfigureAwait(false);
             return true;
@@ -93,7 +95,7 @@ public sealed class ApiClient
     /// <param name="ct">Cancellation token.</param>
     /// <returns>True when the server accepted the post.</returns>
     public Task<bool> SendHeartbeatAsync(MonitoringSnapshot snapshot, CancellationToken ct) =>
-        PostAsync("api/agent/heartbeat", snapshot, ct);
+        PostAsync("api/agent/heartbeat", snapshot.ToRequest(), ct);
 
     private async Task<bool> PostAsync<T>(string route, T payload, CancellationToken ct)
     {
@@ -170,7 +172,7 @@ public sealed class ApiClient
                 continue;
             }
 
-            if (queued is null || await PostAsync("api/agent/inventory", queued, ct).ConfigureAwait(false))
+            if (queued is null || await PostAsync("api/agent/inventory", queued.ToRequest(), ct).ConfigureAwait(false))
             {
                 File.Delete(file);
             }

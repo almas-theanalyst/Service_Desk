@@ -12,7 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Backend/AMS.Api/AMS.Api.csproj" />
     <ProjectReference Include="../../src/Backend/AMS.Worker/AMS.Worker.csproj" />
-    <ProjectReference Include="../../src/Agent/AMS.DiscoveryAgent/AMS.DiscoveryAgent.csproj" />
+    <ProjectReference Include="../../tools/AssetDiscoveryAgent/AssetDiscoveryAgent.csproj" />
   </ItemGroup>
 
   <ItemGroup>

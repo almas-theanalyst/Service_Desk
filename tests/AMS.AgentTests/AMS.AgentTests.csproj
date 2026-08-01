@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Agent/AMS.DiscoveryAgent/AMS.DiscoveryAgent.csproj" />
+    <ProjectReference Include="../../tools/AssetDiscoveryAgent/AssetDiscoveryAgent.csproj" />
 
     <!--
       Referenced only so the wire contract can be asserted against the records

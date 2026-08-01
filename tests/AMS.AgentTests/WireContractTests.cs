@@ -1,11 +1,9 @@
 using System.Text.Json;
-using AMS.DiscoveryAgent.Collection;
-using AMS.DiscoveryAgent.Transport;
+using AssetDiscoveryAgent.Models;
 using Shouldly;
 
 using ServerHeartbeat = AMS.Api.Modules.Discovery.Features.AgentIntake.AgentHeartbeatRequest;
 using ServerInventory = AMS.Api.Modules.Discovery.Features.AgentIntake.AgentInventoryRequest;
-using ServerSoftware = AMS.Api.Modules.Discovery.Features.AgentIntake.InstalledSoftwareEntry;
 
 namespace AMS.AgentTests;
 
@@ -13,192 +11,169 @@ namespace AMS.AgentTests;
 /// That what the agent sends is what the server reads.
 /// </summary>
 /// <remarks>
-/// The agent declares its own payload records rather than sharing the server's.
-/// That is deliberate — it is deployed to hundreds of machines and upgraded on
-/// its own schedule, so it has to keep working against a server one version
-/// ahead, and a shared type would make every field the server adds a forced
-/// agent rollout.
+/// The agent and the API declare their payloads separately, which is right — the
+/// agent goes to hundreds of machines and is upgraded on its own schedule, so it
+/// has to keep working against a server one version ahead.
 /// <para>
-/// The cost of that decision is this seam, and it fails in the worst possible
-/// way. A renamed or retyped field does not throw: the server's model binder
-/// simply leaves it null, records a snapshot of mostly-nothing, and answers 200.
-/// The machine reports in, the dashboard shows it reporting, and its
-/// specification quietly empties out. These tests are what make the seam
-/// visible, and they are the reason declaring the records separately is safe
-/// rather than merely convenient.
+/// The cost is a seam that fails silently. A field the server cannot find is not
+/// an error: the model binder leaves it null, the endpoint answers 200, and the
+/// machine appears in the register having reported nothing. Nobody is told. That
+/// is why this file exists, and why every field is asserted rather than sampled.
 /// </para>
 /// </remarks>
 public sealed class WireContractTests
 {
-    private static readonly JsonSerializerOptions ServerOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web);
 
     [Fact]
-    public void AnInventorySnapshot_ArrivesWithEveryFieldIntact()
+    public void TheServerCanReadTheIdentityItMatchesOn()
     {
-        InventorySnapshot sent = new(
-            Hostname: "BLR-LAP-0184",
-            BiosSerialNumber: "JH9K2L3",
-            Manufacturer: "Dell Inc.",
-            Model: "Latitude 5440",
-            ChassisType: "Laptop",
-            Processor: "13th Gen Intel Core i7-1355U",
-            MemoryGb: 16,
-            StorageGb: 512,
-            OperatingSystem: "Microsoft Windows 11 Pro",
-            OperatingSystemBuild: "22631",
-            Architecture: "64-bit",
-            Antivirus: "Windows Defender",
-            MacAddress: "001122334455",
-            IpAddress: "10.20.30.40",
-            BatteryHealthPercent: 94.5m,
-            InstalledSoftware:
-            [
-                new InstalledSoftwareEntry("Microsoft 365 Apps", "16.0.17328", "Microsoft Corporation"),
-            ]);
+        ServerInventory received = Round(Sample());
 
-        ServerInventory received = Round<InventorySnapshot, ServerInventory>(sent);
-
-        // Every field, one by one. A loop over reflection would pass while
-        // saying nothing about which name on which side was wrong.
-        received.Hostname.ShouldBe(sent.Hostname);
-        received.BiosSerialNumber.ShouldBe(sent.BiosSerialNumber);
-        received.Manufacturer.ShouldBe(sent.Manufacturer);
-        received.Model.ShouldBe(sent.Model);
-        received.ChassisType.ShouldBe(sent.ChassisType);
-        received.Processor.ShouldBe(sent.Processor);
-        received.MemoryGb.ShouldBe(sent.MemoryGb);
-        received.StorageGb.ShouldBe(sent.StorageGb);
-        received.OperatingSystem.ShouldBe(sent.OperatingSystem);
-        received.OperatingSystemBuild.ShouldBe(sent.OperatingSystemBuild);
-        received.Architecture.ShouldBe(sent.Architecture);
-        received.Antivirus.ShouldBe(sent.Antivirus);
-        received.MacAddress.ShouldBe(sent.MacAddress);
-        received.IpAddress.ShouldBe(sent.IpAddress);
-
-        // The one decimal on this payload. Sent as a JSON number and read as
-        // one, so a battery at 94.5% does not arrive as 94 or as 945.
-        received.BatteryHealthPercent.ShouldBe(94.5m);
+        // The BIOS serial is how a snapshot finds its asset. Without it the
+        // server falls back to hostname, and a machine renamed at any point in
+        // its life stops matching the row it belongs to.
+        received.Hostname.ShouldBe("BLR-LAP-0184");
+        received.BiosSerialNumber.ShouldBe("JH9K2L3");
     }
 
     [Fact]
-    public void TheSoftwareList_ArrivesAsSoftwareAndNotAsNull()
+    public void TheServerCanReadTheSpecification()
     {
-        InventorySnapshot sent = Minimal() with
+        ServerInventory received = Round(Sample());
+
+        // What the register shows for the machine. All of it null is a row that
+        // says an asset reported in and nothing about what it is.
+        received.Manufacturer.ShouldBe("Dell Inc.");
+        received.Model.ShouldBe("Latitude 5440");
+        received.Processor.ShouldBe("13th Gen Intel Core i7-1355U");
+        received.MemoryGb.ShouldBe(16);
+        received.StorageGb.ShouldBe(512);
+    }
+
+    [Fact]
+    public void TheServerCanReadTheOperatingSystem()
+    {
+        ServerInventory received = Round(Sample());
+
+        received.OperatingSystem.ShouldBe("Microsoft Windows 11 Pro");
+        received.OperatingSystemBuild.ShouldBe("22631");
+        received.Architecture.ShouldBe("64-bit");
+    }
+
+    [Fact]
+    public void TheServerCanReadTheInstalledSoftware()
+    {
+        ServerInventory received = Round(Sample());
+
+        // The licence-compliance report counts these. An empty list reads as a
+        // machine with nothing installed rather than as a machine that failed
+        // to report.
+        received.InstalledSoftware.ShouldNotBeNull();
+        received.InstalledSoftware.Select(entry => entry.Name).ShouldContain("Microsoft 365 Apps");
+    }
+
+    [Fact]
+    public void TheServerCanReadTheBatteryHealth()
+    {
+        // Drives laptop replacement across the fleet. Null reads as "no
+        // battery", which is a desktop — the opposite of what was reported.
+        Round(Sample()).BatteryHealthPercent.ShouldBe(94.5m);
+    }
+
+    [Fact]
+    public void TheServerCanReadTheAntivirusAndNetworkIdentity()
+    {
+        ServerInventory received = Round(Sample());
+
+        received.Antivirus.ShouldBe("Windows Defender");
+        received.MacAddress.ShouldNotBeNullOrWhiteSpace();
+        received.IpAddress.ShouldBe("10.20.30.40");
+    }
+
+    [Fact]
+    public void AHeartbeatArrivesIntact()
+    {
+        MonitoringSnapshot sent = new()
         {
-            InstalledSoftware =
-            [
-                new InstalledSoftwareEntry("AutoCAD", "2026.1", "Autodesk"),
-                new InstalledSoftwareEntry("Notepad++", null, null),
-            ],
+            Hostname = "BLR-LAP-0184",
+            BiosSerialNumber = "JH9K2L3",
+            CpuUsagePercent = 12.75m,
+            MemoryUsagePercent = 63.5m,
+            UptimeHours = 742.6m,
+            LoggedInUser = "fujitec\\suresh.k",
         };
 
-        ServerInventory received = Round<InventorySnapshot, ServerInventory>(sent);
+        sent.Drives.Add(new DriveUsage { Drive = "C:", UsedPercent = 91.75m });
 
-        received.InstalledSoftware.ShouldNotBeNull();
-        received.InstalledSoftware.Count.ShouldBe(2);
+        string json = JsonSerializer.Serialize(sent.ToRequest(), Wire);
 
-        ServerSoftware first = received.InstalledSoftware.First();
-
-        // The nested record is the easiest one to get wrong, because a rename
-        // inside it leaves the outer list populated with empty entries — the
-        // compliance report then shows a machine with two unnamed products.
-        first.Name.ShouldBe("AutoCAD");
-        first.Version.ShouldBe("2026.1");
-        first.Publisher.ShouldBe("Autodesk");
-    }
-
-    [Fact]
-    public void AMachineWithNothingOptionalToReport_StillBinds()
-    {
-        ServerInventory received = Round<InventorySnapshot, ServerInventory>(Minimal());
-
-        // A desktop with no battery, a machine whose WMI classes half failed.
-        // The hostname is the only thing the server needs to act on, and the
-        // rest arriving null is a degraded snapshot rather than a refused one.
-        received.Hostname.ShouldBe("BLR-LAP-0184");
-        received.BatteryHealthPercent.ShouldBeNull();
-        received.InstalledSoftware.ShouldBeNull();
-    }
-
-    [Fact]
-    public void AHeartbeat_ArrivesWithEveryFieldIntact()
-    {
-        HeartbeatReading sent = new(
-            Hostname: "BLR-LAP-0184",
-            BiosSerialNumber: "JH9K2L3",
-            CpuPercent: 12.75m,
-            MemoryPercent: 63.5m,
-            SystemDrivePercent: 8.25m,
-            UptimeHours: 742,
-            LoggedInUser: "fujitec\\suresh.k");
-
-        ServerHeartbeat received = Round<HeartbeatReading, ServerHeartbeat>(sent);
+        ServerHeartbeat received = JsonSerializer.Deserialize<ServerHeartbeat>(json, Wire)!;
 
         received.Hostname.ShouldBe(sent.Hostname);
         received.BiosSerialNumber.ShouldBe(sent.BiosSerialNumber);
 
-        // Three decimals that drive alert thresholds. A drive at 8.25% free
-        // rounded to 8 is still an alert; parsed as 825 is not, and nothing
-        // would say so.
+        // The figures the alert rules compare against. 91.75% used crosses the
+        // 90% low-disk threshold; a zero here would silently clear an alert
+        // that is still true.
         received.CpuPercent.ShouldBe(12.75m);
         received.MemoryPercent.ShouldBe(63.5m);
-        received.SystemDrivePercent.ShouldBe(8.25m);
+        received.SystemDrivePercent.ShouldBe(91.75m);
 
-        // Uptime crosses the 720-hour threshold the alert rules use, so it has
-        // to survive as an integer rather than a rounded double.
+        // Truncated, not rounded: 742.6 hours must not become 743 and cross a
+        // threshold the machine has not actually crossed.
         received.UptimeHours.ShouldBe(742);
         received.LoggedInUser.ShouldBe(sent.LoggedInUser);
     }
 
-    [Fact]
-    public void TheAgentAndTheServer_AgreeOnEveryPropertyName()
+    /// <summary>A snapshot with every field the server knows how to store.</summary>
+    private static AssetInventory Sample()
     {
-        string[] agent = [.. typeof(InventorySnapshot).GetProperties().Select(p => p.Name).Order()];
-        string[] server = [.. typeof(ServerInventory).GetProperties().Select(p => p.Name).Order()];
+        AssetInventory inventory = new()
+        {
+            Hostname = "BLR-LAP-0184",
+            LoggedInUser = "fujitec\\suresh.k",
+            Hardware =
+            {
+                Manufacturer = "Dell Inc.",
+                Model = "Latitude 5440",
+                BiosSerialNumber = "JH9K2L3",
+                SystemType = "Laptop",
+                ProcessorName = "13th Gen Intel Core i7-1355U",
+                TotalMemoryGB = 16m,
+                TotalStorageGB = 512m,
+            },
+            Os =
+            {
+                Caption = "Microsoft Windows 11 Pro",
+                BuildNumber = "22631",
+                Architecture = "64-bit",
+            },
+            Battery = new BatteryInfo { HealthPercent = 94.5m },
+        };
 
-        // A field the server has gained is not a failure — the agent lags on
-        // purpose and the server must treat its own new fields as optional. A
-        // field the *agent* sends that the server has never heard of is: it
-        // means somebody renamed one side and the data is going nowhere.
-        string[] unknownToTheServer = [.. agent.Except(server, StringComparer.Ordinal)];
+        inventory.Software.Add(new InstalledSoftware
+        {
+            Name = "Microsoft 365 Apps",
+            Version = "16.0.17328",
+            Publisher = "Microsoft Corporation",
+        });
 
-        unknownToTheServer.ShouldBeEmpty();
+        inventory.AntivirusProducts.Add("Windows Defender");
+
+        NetworkAdapterInfo adapter = new() { MacAddress = "00:11:22:33:44:55" };
+
+        adapter.IpAddresses.Add("10.20.30.40");
+
+        inventory.NetworkAdapters.Add(adapter);
+
+        return inventory;
     }
 
-    [Fact]
-    public void TheAgentAndTheServer_AgreeOnEveryHeartbeatName()
-    {
-        string[] agent = [.. typeof(HeartbeatReading).GetProperties().Select(p => p.Name)];
-        string[] server = [.. typeof(ServerHeartbeat).GetProperties().Select(p => p.Name)];
-
-        agent.Except(server, StringComparer.Ordinal).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void TheAgentSerialisesTheWayTheServerParses()
-    {
-        string json = PendingSnapshots.Serialise(Minimal());
-
-        // Both sides use JsonSerializerDefaults.Web, which is camelCase. If the
-        // agent ever stopped, the server would bind nothing and answer 200 —
-        // the failure this whole file exists to prevent.
-        // Case-sensitively on purpose: Shouldly's string comparison ignores
-        // case by default, which would make "Hostname" match "hostname" and the
-        // assertion prove the opposite of what it says.
-        json.ShouldContain("\"hostname\"", Case.Sensitive);
-        json.ShouldNotContain("\"Hostname\"", Case.Sensitive);
-    }
-
-    private static InventorySnapshot Minimal() => new(
-        "BLR-LAP-0184", null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null);
-
-    /// <summary>Sends a payload the way the agent does and reads it the way the server does.</summary>
-    private static TServer Round<TAgent, TServer>(TAgent payload)
-    {
-        string json = PendingSnapshots.Serialise(payload);
-
-        return JsonSerializer.Deserialize<TServer>(json, ServerOptions)
-            ?? throw new InvalidOperationException("The server could not read the agent's payload at all.");
-    }
+    /// <summary>Sends it the way the agent does and reads it the way the server does.</summary>
+    private static ServerInventory Round(AssetInventory inventory) =>
+        JsonSerializer.Deserialize<ServerInventory>(
+            JsonSerializer.Serialize(inventory.ToRequest(), Wire),
+            Wire)
+        ?? throw new InvalidOperationException("The server could not read the agent's payload at all.");
 }

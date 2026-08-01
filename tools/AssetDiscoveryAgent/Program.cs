@@ -1,21 +1,37 @@
-using AssetDiscoveryAgent;
 using AssetDiscoveryAgent.Services;
 using AssetDiscoveryAgent.Time;
 
-HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
+namespace AssetDiscoveryAgent;
 
-// Runs as a console app when launched directly (useful for testing a rollout batch),
-// or as a Windows Service when installed via install.ps1.
-builder.Services.AddWindowsService(options => options.ServiceName = "AssetDiscoveryAgent");
+/// <summary>
+/// The agent's entry point.
+/// </summary>
+/// <remarks>
+/// A named class rather than top-level statements. Both this and AMS.Api would
+/// otherwise emit a <c>Program</c> into the global namespace, and the test
+/// project that proves the two halves of discovery meet has to reference both —
+/// at which point it cannot say which one it means.
+/// </remarks>
+internal static class AgentProgram
+{
+    private static async Task Main(string[] args)
+    {
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
-builder.Services.AddSingleton<IClock, SystemClock>();
-builder.Services.AddSingleton<HardwareCollector>();
-builder.Services.AddSingleton<SoftwareCollector>();
-builder.Services.AddSingleton<MonitoringCollector>();
-builder.Services.AddHttpClient<ApiClient>();
-builder.Services.AddHostedService<Worker>();
+        // Runs as a console app when launched directly (useful for testing a rollout batch),
+        // or as a Windows Service when installed via install.ps1.
+        builder.Services.AddWindowsService(options => options.ServiceName = "AssetDiscoveryAgent");
 
-builder.Logging.AddEventLog(settings => settings.SourceName = "AssetDiscoveryAgent");
+        builder.Services.AddSingleton<IClock, SystemClock>();
+        builder.Services.AddSingleton<HardwareCollector>();
+        builder.Services.AddSingleton<SoftwareCollector>();
+        builder.Services.AddSingleton<MonitoringCollector>();
+        builder.Services.AddHttpClient<ApiClient>();
+        builder.Services.AddHostedService<Worker>();
 
-using IHost host = builder.Build();
-await host.RunAsync().ConfigureAwait(false);
+        builder.Logging.AddEventLog(settings => settings.SourceName = "AssetDiscoveryAgent");
+
+        using IHost host = builder.Build();
+        await host.RunAsync().ConfigureAwait(false);
+    }
+}

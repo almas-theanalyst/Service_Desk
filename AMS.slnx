@@ -1,8 +1,5 @@
 <Solution>
   <Folder Name="/src/" />
-  <Folder Name="/src/Agent/">
-    <Project Path="src/Agent/AMS.DiscoveryAgent/AMS.DiscoveryAgent.csproj" />
-  </Folder>
   <Folder Name="/src/Backend/">
     <Project Path="src/Backend/AMS.Api/AMS.Api.csproj" />
     <Project Path="src/Backend/AMS.Worker/AMS.Worker.csproj" />
@@ -11,5 +8,8 @@
     <Project Path="tests/AMS.AgentTests/AMS.AgentTests.csproj" />
     <Project Path="tests/AMS.IntegrationTests/AMS.IntegrationTests.csproj" />
     <Project Path="tests/AMS.UnitTests/AMS.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/AssetDiscoveryAgent/AssetDiscoveryAgent.csproj" />
   </Folder>
 </Solution>
