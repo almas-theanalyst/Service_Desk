@@ -64,7 +64,10 @@ function isConflict(error: unknown): boolean {
     >
       <div *dxTemplate="let data of 'content'" class="form">
         <label class="field">
-          <span class="field__label">Asset number</span>
+          <span class="field__label">
+            Asset number
+            <span class="required">required</span>
+          </span>
           <dx-text-box
             [value]="assetNumber()"
             (valueChange)="assetNumber.set($event)"
@@ -74,7 +77,10 @@ function isConflict(error: unknown): boolean {
         </label>
 
         <label class="field">
-          <span class="field__label">Asset name</span>
+          <span class="field__label">
+            Asset name
+            <span class="required">required</span>
+          </span>
           <dx-text-box
             [value]="assetName()"
             (valueChange)="assetName.set($event)"

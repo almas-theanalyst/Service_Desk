@@ -281,4 +281,35 @@ describe('AssetFormDialog', () => {
     // The register once sent categoryName, which the server has no field for.
     expect(request.assetCategoryId).toBe(4);
   });
+
+  it('WhenOpen_MarksTheFieldsThatBlockSubmissionBeforeTheUserFindsOut', async () => {
+    const fixture = await render(AssetFormDialog, { api: api() });
+
+    await open(fixture);
+
+    const labels = [...document.querySelectorAll('.field__label')].map((element) =>
+      (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+
+    // submit() refuses without either of these. The dialog already marked its
+    // custom fields as required and left the two built-in ones unmarked, so
+    // somebody filled the form and learned which mattered only on refusal.
+    expect(labels).toContain('Asset number required');
+    expect(labels).toContain('Asset name required');
+  });
+
+  it('WhenOpen_DoesNotMarkTheOptionalFields', async () => {
+    const fixture = await render(AssetFormDialog, { api: api() });
+
+    await open(fixture);
+
+    const labels = [...document.querySelectorAll('.field__label')].map((element) =>
+      (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+
+    // Marking everything marks nothing. A serial number is genuinely optional —
+    // plenty of kit arrives before anybody records one.
+    expect(labels).toContain('Serial number');
+    expect(labels).toContain('Category');
+  });
 });
