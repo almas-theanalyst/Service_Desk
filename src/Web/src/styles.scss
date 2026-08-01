@@ -91,8 +91,30 @@
    * left alone they land within a few pixels of each other — which is exactly
    * the range that reads as broken rather than as deliberate. One number, and a
    * row of mixed controls sits on one line.
+   *
+   * This used to be aspiration rather than fact: it applied inside .ams-toolbar
+   * and nowhere else, so editors rendered at whatever the theme said (33px)
+   * while the token claimed 30px and buttons went their own way at 28px. The
+   * control layer further down now reads these, so changing them here changes
+   * what is on screen.
    */
-  --ams-control-height: 1.875rem;
+  --ams-control-height: 2.5625rem;
+
+  /*
+   * Type and padding inside a control, sized together.
+   *
+   * The theme is built at DevExtreme's compact size, which is a fixed set of
+   * numbers with nothing between it and default — there is no "compact and a
+   * quarter". These three take it the rest of the way, and they move as a group:
+   * a font bumped without its padding grows the text inside a box that stays
+   * put, which reads as a control that no longer fits its own contents.
+   */
+  --ams-control-font: 0.9375rem;
+  --ams-control-pad-y: 0.6875rem;
+  --ams-control-pad-x: 0.9375rem;
+
+  /* Buttons sit slightly under the field height, as they did before. */
+  --ams-button-height: 2.1875rem;
 
   /* Geometry. */
   --ams-radius-sm: 0.5rem;
@@ -260,14 +282,69 @@ a {
 }
 
 /*
- * One height for everything in the row.
+ * The control layer.
  *
- * DevExtreme sizes a text box, a select box and a button independently, and
- * left alone they land within a few pixels of each other — which is the range
- * that reads as broken rather than as deliberate.
+ * The theme is built at DevExtreme's compact size and these take it from there,
+ * because compact is a fixed set of numbers with nothing between it and default.
+ *
+ * Applied globally rather than inside .ams-toolbar, which is where the height
+ * token used to live and the reason it governed almost nothing: a field in a
+ * dialog, a search box in a grid and a picker on a form were each whatever the
+ * theme made them, and the one number meant to keep a row of mixed controls on
+ * one line only ever applied to one of the places they appear.
+ *
+ * The selectors are longer than they look like they need to be. DevExtreme sets
+ * these same properties from rules three and four classes deep, and a short
+ * selector here loses on specificity without any sign that it has — the padding
+ * lands, the height does not, and the control ends up a shape neither stylesheet
+ * asked for.
+ */
+.dx-texteditor .dx-texteditor-input,
+.dx-texteditor.dx-editor-outlined .dx-texteditor-input,
+.dx-texteditor.dx-editor-filled .dx-texteditor-input {
+  min-height: var(--ams-control-height);
+  padding-top: var(--ams-control-pad-y);
+  padding-bottom: var(--ams-control-pad-y);
+  padding-inline: var(--ams-control-pad-x);
+  font-size: var(--ams-control-font);
+}
+
+/* The placeholder has to track the value it stands in for, or the box changes
+   size the moment somebody types into it. */
+.dx-texteditor .dx-placeholder,
+.dx-texteditor .dx-placeholder::before {
+  padding-inline: var(--ams-control-pad-x);
+  font-size: var(--ams-control-font);
+}
+
+/*
+ * Both the button and the content inside it.
+ *
+ * Sizing only the content grows the label's box while the button stays put, so
+ * the text overflows a control that still measures its old height — visible as
+ * a caption sitting proud of its own border.
+ */
+.dx-button,
+.dx-button .dx-button-content {
+  min-height: var(--ams-button-height);
+}
+
+.dx-button .dx-button-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/*
+ * A row of mixed controls, level.
+ *
+ * Kept as its own rule rather than folded into the above: a toolbar wants its
+ * button to match the field beside it, which is taller than a button standing
+ * on its own.
  */
 .ams-toolbar .dx-texteditor,
-.ams-toolbar .dx-button {
+.ams-toolbar .dx-button,
+.ams-toolbar .dx-button .dx-button-content {
   min-height: var(--ams-control-height);
 }
 
