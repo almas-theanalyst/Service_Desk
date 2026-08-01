@@ -1,8 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!--
+      Windows, because the suite runs against LocalDB and because it references
+      the discovery agent to prove the two halves of that feature meet. Neither
+      was ever going to run anywhere else.
+    -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../src/Backend/AMS.Api/AMS.Api.csproj" />
     <ProjectReference Include="../../src/Backend/AMS.Worker/AMS.Worker.csproj" />
+    <ProjectReference Include="../../src/Agent/AMS.DiscoveryAgent/AMS.DiscoveryAgent.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -11,6 +21,7 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="WireMock.Net" />
   </ItemGroup>
