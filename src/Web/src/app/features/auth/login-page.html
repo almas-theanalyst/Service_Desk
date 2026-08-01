@@ -74,6 +74,29 @@
           (onClick)="submitCredentials()"
         />
 
+        @if (devMode) {
+          <!--
+            Development only. isDevMode() is false in any production build, so
+            this block is not on the sign-in screen anyone outside a dev machine
+            sees. Labelled rather than silent: a login page that fills itself in
+            with no explanation looks like a defect.
+          -->
+          <div class="dev">
+            <span class="dev__rule"></span>
+            <span class="dev__label ams-eyebrow">Development</span>
+            <span class="dev__rule"></span>
+          </div>
+
+          <dx-button
+            class="dev__button"
+            stylingMode="outlined"
+            width="100%"
+            [text]="'Sign in as ' + devUsername"
+            [disabled]="busy()"
+            (onClick)="signInAsDeveloper()"
+          />
+        }
+
       } @else {
         <h2 class="form__title ams-display">Two-factor</h2>
         <p class="form__hint">

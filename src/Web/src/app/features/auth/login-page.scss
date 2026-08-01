@@ -187,6 +187,34 @@
   padding: 0.5rem 0.6rem;
 }
 
+/*
+ * The development shortcut's separator.
+ *
+ * Set apart from the real sign-in rather than sitting under it as another
+ * option. Somebody reading this screen should be able to tell at a glance which
+ * button is the product and which is scaffolding.
+ */
+.dev {
+  display: flex;
+  align-items: center;
+  gap: var(--ams-space-2);
+  margin-top: var(--ams-space-3);
+}
+
+.dev__rule {
+  flex: 1;
+  height: 0.0625rem;
+  background: var(--ams-line);
+}
+
+.dev__label {
+  color: var(--ams-faint);
+}
+
+.dev__button {
+  margin-top: var(--ams-space-2);
+}
+
 @media (width <= 60rem) {
   .hero {
     display: none;

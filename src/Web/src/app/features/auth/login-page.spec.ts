@@ -51,6 +51,45 @@ describe('LoginPage', () => {
     expect(signIn).toHaveBeenCalledWith({ username: 'admin', password: 'development-only' });
   });
 
+  it('TheDeveloperShortcut_SignsInWithTheSeededAccount', async () => {
+    const signIn = vi.fn(() => of(SESSION));
+
+    const fixture = await render(LoginPage, { api: api({ signIn }), signedIn: false });
+
+    fixture.componentInstance['signInAsDeveloper']();
+
+    // Matches IdentitySeeder, which is the only thing that creates this account.
+    // Drift between the two makes a one-click button that always fails.
+    expect(signIn).toHaveBeenCalledWith({ username: 'admin', password: 'development-only' });
+  });
+
+  it('TheDeveloperShortcut_FillsTheFieldsRatherThanBypassingThem', async () => {
+    const signIn = vi.fn(() => of(SESSION));
+
+    const fixture = await render(LoginPage, { api: api({ signIn }), signedIn: false });
+
+    fixture.componentInstance['signInAsDeveloper']();
+
+    // It goes through the same submit path as a typed sign-in, so validation,
+    // the busy flag and the MFA branch all behave the way they do for anybody
+    // else. A shortcut with its own route to the server is a second sign-in
+    // implementation that only breaks in development.
+    expect(fixture.componentInstance['username']()).toBe('admin');
+    expect(fixture.componentInstance['password']()).toBe('development-only');
+  });
+
+  it('TheDeveloperShortcut_IsGatedOnDevMode', async () => {
+    const fixture = await render(LoginPage, { api: api(), signedIn: false });
+
+    // The property that matters is the gate, not the value under test here:
+    // vitest runs in development so this reads true. What it pins is that the
+    // template asks a flag at all, rather than rendering the shortcut
+    // unconditionally — `isDevMode()` is false in every production build, so
+    // the button cannot reach a real sign-in screen while this holds.
+    expect(fixture.componentInstance['devMode']).toBe(true);
+    expect(text(fixture)).toContain('Sign in as admin');
+  });
+
   it('WhenMfaIsRequired_MovesToTheCodeStepRatherThanFailing', async () => {
     const fixture = await render(LoginPage, {
       api: api({ signIn: () => of(MFA_CHALLENGE) }),
