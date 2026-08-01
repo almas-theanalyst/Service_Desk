@@ -208,6 +208,30 @@ export interface AmsGridColumn {
       font-size: 0.6875rem;
       font-weight: 700;
     }
+
+    /*
+     * The strip above the headings that holds the export button.
+     *
+     * DevExtreme gives its toolbar a fixed 56px height regardless of what is in
+     * it, so a single 36px icon button was reserving a 57px band of empty white
+     * across the full width of every grid — read as a rendering fault on the
+     * screens where export is the only tool.
+     *
+     * Sized to the button it holds instead. An explicit height rather than
+     * auto: the toolbar positions its sections absolutely, so a collapsed
+     * container leaves the button hanging outside the strip it belongs to.
+     */
+    ::ng-deep .grid .dx-datagrid-header-panel {
+      padding: var(--ams-space-1) var(--ams-space-3);
+      border-bottom: 0.0625rem solid var(--ams-line);
+    }
+
+    ::ng-deep .grid .dx-datagrid-header-panel .dx-toolbar,
+    ::ng-deep .grid .dx-datagrid-header-panel .dx-toolbar-items-container {
+      height: 2.25rem;
+      min-height: 0;
+      padding: 0;
+    }
   `,
 })
 export class EntityGrid<TRow> {
