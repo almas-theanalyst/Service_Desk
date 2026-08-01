@@ -3,6 +3,13 @@
   <ItemGroup>
     <InternalsVisibleTo Include="AMS.UnitTests" />
     <InternalsVisibleTo Include="AMS.IntegrationTests" />
+    <!--
+      The FAR importer writes through AmsDbContext and needs SystemClock, which is
+      internal. Reaching it here rather than making the clock public, or letting
+      the tool suppress RS0030 and read TimeProvider.System for itself: that
+      suppression is meant to exist on exactly one line in the solution.
+    -->
+    <InternalsVisibleTo Include="FarImporter" />
   </ItemGroup>
 
   <ItemGroup>

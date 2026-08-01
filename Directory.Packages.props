@@ -115,6 +115,7 @@
       on-premises product should not have to answer at deployment time.
     -->
     <PackageVersion Include="PDFsharp" Version="6.2.4" />
+    <PackageVersion Include="ClosedXML" Version="0.104.2" />
     <PackageVersion Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
 
