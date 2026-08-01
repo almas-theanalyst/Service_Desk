@@ -198,8 +198,8 @@ function isConflict(error: unknown): boolean {
     .custom {
       display: flex;
       flex-direction: column;
-      gap: 0.625rem;
-      padding: 0.75rem;
+      gap: 0.5rem;
+      padding: 0.6rem;
       border: 0.0625rem dashed var(--ams-line);
       border-radius: var(--ams-radius-sm);
       background: var(--ams-surface-alt);

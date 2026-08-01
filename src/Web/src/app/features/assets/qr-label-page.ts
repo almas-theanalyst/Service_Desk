@@ -90,17 +90,17 @@ import { QrCode } from '../../shared/ui/qr-code';
          design's 230px the labels ellipsed to "Sc…" and "Re…", which is a
          button that no longer says what it does. */
       grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
-      gap: 0.75rem;
+      gap: 0.6rem;
     }
 
     .card {
       display: flex;
-      gap: 0.8125rem;
+      gap: 0.65rem;
       align-items: center;
       background: var(--ams-surface);
       border: 0.0625rem solid var(--ams-line);
       border-radius: var(--ams-radius);
-      padding: 0.9375rem 1rem;
+      padding: 0.75rem 0.8rem;
     }
 
     .card__qr {
@@ -123,7 +123,7 @@ import { QrCode } from '../../shared/ui/qr-code';
     .card__name {
       font-size: 0.78125rem;
       font-weight: 600;
-      margin: 0.0625rem 0 0.125rem;
+      margin: 0.05rem 0 0.1rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -132,12 +132,12 @@ import { QrCode } from '../../shared/ui/qr-code';
     .card__location {
       font-size: 0.65625rem;
       color: var(--ams-muted);
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.4rem;
     }
 
     .card__actions {
       display: flex;
-      gap: 0.3125rem;
+      gap: 0.25rem;
       flex-wrap: wrap;
     }
 
@@ -152,7 +152,7 @@ import { QrCode } from '../../shared/ui/qr-code';
 
       .grid {
         grid-template-columns: repeat(3, 1fr);
-        gap: 0.5rem;
+        gap: 0.4rem;
       }
 
       .card {

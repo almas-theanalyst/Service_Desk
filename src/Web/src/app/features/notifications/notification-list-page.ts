@@ -104,14 +104,14 @@ import { PageHeader } from '../../shared/ui/page-header';
 
     .item--plain {
       display: flex;
-      gap: 0.75rem;
-      padding: 0.8125rem 1.125rem;
+      gap: 0.6rem;
+      padding: 0.65rem 0.9rem;
     }
 
     .row__body {
       display: flex;
-      gap: 0.75rem;
-      padding: 0.8125rem 1.125rem;
+      gap: 0.6rem;
+      padding: 0.65rem 0.9rem;
       align-items: flex-start;
     }
 
@@ -120,7 +120,7 @@ import { PageHeader } from '../../shared/ui/page-header';
       height: 0.5rem;
       border-radius: var(--ams-pill);
       background: var(--ams-faint);
-      margin-top: 0.3125rem;
+      margin-top: 0.25rem;
       flex: none;
     }
 

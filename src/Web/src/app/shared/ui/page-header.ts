@@ -54,7 +54,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       font-size: 0.8125rem;
       font-weight: 600;
       color: var(--ams-faint);
-      margin-left: 0.375rem;
+      margin-left: 0.3rem;
     }
   `,
 })

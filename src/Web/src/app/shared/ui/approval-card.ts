@@ -44,11 +44,11 @@ import { DxButtonModule } from 'devextreme-angular';
     .card {
       display: flex;
       align-items: center;
-      gap: 0.8125rem;
+      gap: 0.65rem;
       background: linear-gradient(120deg, var(--ams-brand-wash), var(--ams-surface) 55%);
       border: 0.0625rem solid var(--ams-brand-edge);
       border-radius: 0.875rem;
-      padding: 0.8125rem 1.0625rem;
+      padding: 0.65rem 0.85rem;
       flex-wrap: wrap;
       animation: ams-fade-up 0.3s both;
     }
@@ -57,7 +57,7 @@ import { DxButtonModule } from 'devextreme-angular';
       color: var(--ams-brand);
       background: var(--ams-surface);
       border: 0.0625rem solid var(--ams-brand-edge);
-      padding: 0.1875rem 0.5625rem;
+      padding: 0.15rem 0.45rem;
       border-radius: var(--ams-pill);
       flex: none;
     }
@@ -67,7 +67,7 @@ import { DxButtonModule } from 'devextreme-angular';
       min-width: 12.5rem;
       display: flex;
       flex-direction: column;
-      gap: 0.125rem;
+      gap: 0.1rem;
     }
 
     .primary {

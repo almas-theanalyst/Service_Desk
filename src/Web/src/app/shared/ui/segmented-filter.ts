@@ -34,7 +34,7 @@ import { DxButtonGroupModule } from 'devextreme-angular';
     .group {
       background: var(--ams-surface-sunken);
       border-radius: var(--ams-pill);
-      padding: 0.1875rem;
+      padding: 0.15rem;
     }
 
     ::ng-deep .group .dx-buttongroup-item.dx-button {

@@ -71,13 +71,18 @@
    * — three numbers nobody could tell apart on screen but which guaranteed no
    * two panels lined up. A scale is worth less for the values it offers than
    * for the ones it refuses.
+   *
+   * The whole scale is 0.8x its original. Scaled as a set rather than tightened
+   * step by step, because the ratios between the steps are what make the scale
+   * mean anything — a form gap several times a label gap is what says the label
+   * belongs to the input below it rather than the one above.
    */
-  --ams-space-1: 0.25rem;
-  --ams-space-2: 0.5rem;
-  --ams-space-3: 0.75rem;
-  --ams-space-4: 1.125rem;
-  --ams-space-5: 1.75rem;
-  --ams-space-6: 2.5rem;
+  --ams-space-1: 0.2rem;
+  --ams-space-2: 0.4rem;
+  --ams-space-3: 0.6rem;
+  --ams-space-4: 0.9rem;
+  --ams-space-5: 1.4rem;
+  --ams-space-6: 2rem;
 
   /*
    * The height every control in a row shares.

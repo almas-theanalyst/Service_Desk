@@ -195,7 +195,7 @@ function isConflict(error: unknown): boolean {
 
     .field--check {
       justify-content: flex-end;
-      padding-bottom: 0.4375rem;
+      padding-bottom: 0.35rem;
     }
 
 

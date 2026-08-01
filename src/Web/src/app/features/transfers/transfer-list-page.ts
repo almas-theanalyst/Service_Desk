@@ -88,7 +88,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
   styles: `
     .row-actions {
       display: flex;
-      gap: 0.375rem;
+      gap: 0.3rem;
       justify-content: flex-end;
       flex-wrap: wrap;
     }

@@ -46,9 +46,9 @@ import { EmptyState } from './empty-state';
 
     .event {
       display: flex;
-      gap: 0.6875rem;
+      gap: 0.55rem;
       position: relative;
-      padding-bottom: 0.875rem;
+      padding-bottom: 0.7rem;
     }
 
     .event:last-child .rail {
@@ -61,7 +61,7 @@ import { EmptyState } from './empty-state';
       border-radius: var(--ams-pill);
       background: var(--ams-surface);
       border: 0.15625rem solid var(--ams-brand);
-      margin-top: 0.1875rem;
+      margin-top: 0.15rem;
       flex: none;
       z-index: 1;
     }

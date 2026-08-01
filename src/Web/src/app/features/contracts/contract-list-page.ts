@@ -116,13 +116,13 @@ const COLUMNS: readonly AmsGridColumn[] = [
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 0.5rem;
+      gap: 0.4rem;
     }
 
     .expiry-badge {
       display: inline-flex;
       align-items: center;
-      padding: 0.1875rem 0.625rem;
+      padding: 0.15rem 0.5rem;
       border-radius: var(--ams-pill);
       font-size: 0.65625rem;
       font-weight: 600;

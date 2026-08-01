@@ -48,7 +48,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
     .body {
       display: flex;
       flex-direction: column;
-      gap: 1.125rem;
+      gap: 0.9rem;
     }
 
     .message {

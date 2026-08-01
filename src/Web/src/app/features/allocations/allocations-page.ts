@@ -90,8 +90,8 @@ const COLUMNS: readonly AmsGridColumn[] = [
     .approvals {
       display: flex;
       flex-direction: column;
-      gap: 0.5625rem;
-      margin-bottom: 1.125rem;
+      gap: 0.45rem;
+      margin-bottom: 0.9rem;
     }
   `,
 })

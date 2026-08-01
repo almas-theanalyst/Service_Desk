@@ -103,14 +103,14 @@ import { ToastService } from '../../core/ui/toast.service';
   `,
   styles: `
     .title {
-      margin: 0 0 0.875rem;
+      margin: 0 0 0.7rem;
       font-size: 1.375rem;
     }
 
     .cards {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(21.25rem, 1fr));
-      gap: 0.875rem;
+      gap: 0.7rem;
       max-width: 53.75rem;
     }
 
@@ -118,20 +118,20 @@ import { ToastService } from '../../core/ui/toast.service';
       background: var(--ams-surface);
       border: 0.0625rem solid var(--ams-line);
       border-radius: var(--ams-radius);
-      padding: 1.125rem 1.25rem;
+      padding: 0.9rem 1rem;
     }
 
     .card__head {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      margin-bottom: 0.625rem;
+      margin-bottom: 0.5rem;
     }
 
     .card__title {
       font-size: 0.875rem;
       display: block;
-      margin-bottom: 0.625rem;
+      margin-bottom: 0.5rem;
     }
 
     .card__head .card__title {
@@ -141,8 +141,8 @@ import { ToastService } from '../../core/ui/toast.service';
     .profile {
       display: flex;
       align-items: center;
-      gap: 0.6875rem;
-      padding: 0.4375rem 0;
+      gap: 0.55rem;
+      padding: 0.35rem 0;
     }
 
     .profile__body {
@@ -168,13 +168,13 @@ import { ToastService } from '../../core/ui/toast.service';
       font-weight: 700;
       color: var(--ams-brand);
       background: var(--ams-brand-wash);
-      padding: 0.125rem 0.5625rem;
+      padding: 0.1rem 0.45rem;
       border-radius: var(--ams-pill);
       flex: none;
     }
 
     .footnote {
-      margin: 0.625rem 0 0;
+      margin: 0.5rem 0 0;
       font-size: 0.6875rem;
       color: var(--ams-muted);
       line-height: 1.5;
@@ -182,8 +182,8 @@ import { ToastService } from '../../core/ui/toast.service';
 
     .add-row {
       display: flex;
-      gap: 0.4375rem;
-      margin-bottom: 0.625rem;
+      gap: 0.35rem;
+      margin-bottom: 0.5rem;
     }
 
     .add-row__input {
@@ -192,15 +192,15 @@ import { ToastService } from '../../core/ui/toast.service';
 
     .chips {
       display: flex;
-      gap: 0.4375rem;
+      gap: 0.35rem;
       flex-wrap: wrap;
     }
 
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: 0.4375rem;
-      padding: 0.375rem 0.4375rem 0.375rem 0.8125rem;
+      gap: 0.35rem;
+      padding: 0.3rem 0.35rem 0.3rem 0.65rem;
       font-size: 0.75rem;
       font-weight: 500;
       color: var(--ams-ink-soft);

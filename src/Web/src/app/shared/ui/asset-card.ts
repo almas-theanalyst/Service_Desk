@@ -33,7 +33,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       background: var(--ams-surface);
       border: 0.0625rem solid var(--ams-line);
       border-radius: var(--ams-radius);
-      padding: 1.125rem 1.25rem;
+      padding: 0.9rem 1rem;
       animation: ams-fade-up 0.35s both;
     }
 
@@ -41,8 +41,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap: 0.75rem;
-      margin-bottom: 0.1875rem;
+      gap: 0.6rem;
+      margin-bottom: 0.15rem;
     }
 
     .name {
@@ -58,12 +58,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .meta {
       font-size: 0.75rem;
       color: var(--ams-muted);
-      margin-bottom: 0.875rem;
+      margin-bottom: 0.7rem;
     }
 
     .card__actions {
       display: flex;
-      gap: 0.5rem;
+      gap: 0.4rem;
       flex-wrap: wrap;
     }
   `,

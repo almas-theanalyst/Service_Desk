@@ -216,7 +216,7 @@ export interface AmsGridColumn {
     .cell--actions {
       display: flex;
       justify-content: flex-end;
-      gap: 0.375rem;
+      gap: 0.3rem;
       flex-wrap: wrap;
     }
 

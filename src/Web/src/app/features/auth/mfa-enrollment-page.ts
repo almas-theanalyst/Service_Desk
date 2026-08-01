@@ -107,7 +107,7 @@ import { QrCode } from '../../shared/ui/qr-code';
     .layout {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(21.25rem, 1fr));
-      gap: 0.875rem;
+      gap: 0.7rem;
       max-width: 56rem;
     }
 
@@ -115,7 +115,7 @@ import { QrCode } from '../../shared/ui/qr-code';
       background: var(--ams-surface);
       border: 0.0625rem solid var(--ams-line);
       border-radius: var(--ams-radius);
-      padding: 1.125rem 1.25rem 1.375rem;
+      padding: 0.9rem 1rem 1.1rem;
       animation: ams-fade-up 0.35s both;
     }
 
@@ -124,12 +124,12 @@ import { QrCode } from '../../shared/ui/qr-code';
     }
 
     .card__title {
-      margin: 0 0 0.375rem;
+      margin: 0 0 0.3rem;
       font-size: 0.875rem;
     }
 
     .card__body {
-      margin: 0 0 1rem;
+      margin: 0 0 0.8rem;
       font-size: 0.78125rem;
       color: var(--ams-muted);
       line-height: 1.6;
@@ -138,14 +138,14 @@ import { QrCode } from '../../shared/ui/qr-code';
     .scan {
       display: flex;
       align-items: center;
-      gap: 1.125rem;
+      gap: 0.9rem;
       flex-wrap: wrap;
     }
 
     .secret {
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.2rem;
     }
 
     .secret__label {
@@ -160,7 +160,7 @@ import { QrCode } from '../../shared/ui/qr-code';
 
     .confirm {
       display: flex;
-      gap: 0.5rem;
+      gap: 0.4rem;
       align-items: center;
     }
 
@@ -176,14 +176,14 @@ import { QrCode } from '../../shared/ui/qr-code';
       padding: 0;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-      gap: 0.5rem;
+      gap: 0.4rem;
     }
 
     .codes li {
       background: var(--ams-surface-alt);
       border: 0.0625rem solid var(--ams-line);
       border-radius: var(--ams-radius-sm);
-      padding: 0.5rem 0.625rem;
+      padding: 0.4rem 0.5rem;
       font-size: 0.8125rem;
       font-weight: 600;
       text-align: center;

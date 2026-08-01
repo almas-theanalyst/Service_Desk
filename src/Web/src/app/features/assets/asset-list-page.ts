@@ -95,14 +95,14 @@ const COLUMNS: readonly AmsGridColumn[] = [
       display: flex;
       gap: 0;
       align-items: stretch;
-      margin: -1.5rem -1.75rem -4.375rem;
+      margin: -1.2rem -1.4rem -3.5rem;
       min-height: calc(100vh - 3.625rem);
     }
 
     .main {
       flex: 1;
       min-width: 0;
-      padding: 1.5rem 1.75rem 4.375rem;
+      padding: 1.2rem 1.4rem 3.5rem;
     }
   `,
 })

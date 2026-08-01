@@ -25,7 +25,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     .wrap {
       display: inline-flex;
       align-items: center;
-      gap: 0.375rem;
+      gap: 0.3rem;
     }
 
     .dot {

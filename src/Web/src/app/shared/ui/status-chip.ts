@@ -81,8 +81,8 @@ const TONES: Readonly<Record<string, Tone>> = {
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: 0.375rem;
-      padding: 0.1875rem 0.625rem;
+      gap: 0.3rem;
+      padding: 0.15rem 0.5rem;
       border-radius: var(--ams-pill);
       font-size: 0.65625rem;
       font-weight: 600;

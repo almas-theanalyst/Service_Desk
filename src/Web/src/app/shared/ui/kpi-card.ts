@@ -69,7 +69,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
     }
 
     .body {
-      padding: 1rem 1.0625rem;
+      padding: 0.8rem 0.85rem;
       text-align: left;
     }
 
@@ -77,7 +77,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.6rem;
     }
 
     .icon {
@@ -110,7 +110,7 @@ import { DxTemplateModule } from 'devextreme-angular/core';
       font-size: 0.71875rem;
       font-weight: 500;
       color: var(--ams-muted);
-      margin-top: 0.3125rem;
+      margin-top: 0.25rem;
     }
   `,
 })

@@ -75,7 +75,7 @@ function formatDate(value: string): string {
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(18.75rem, 1fr));
-      gap: 0.8125rem;
+      gap: 0.65rem;
     }
 
   `,

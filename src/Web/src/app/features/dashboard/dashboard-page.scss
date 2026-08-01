@@ -1,10 +1,10 @@
 .hero {
   background: linear-gradient(150deg, var(--ams-brand-strong) 0%, var(--ams-brand) 55%, var(--ams-brand-lift) 120%);
   border-radius: var(--ams-radius-lg);
-  padding: 1.625rem 1.75rem;
+  padding: 1.3rem 1.4rem;
   position: relative;
   overflow: hidden;
-  margin-bottom: 1rem;
+  margin-bottom: 0.8rem;
   animation: ams-fade-up 0.35s both;
 }
 
@@ -33,7 +33,7 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  gap: 1.25rem;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
@@ -45,7 +45,7 @@
 .hero__date {
   font-size: 0.75rem;
   color: rgb(255 255 255 / 72%);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.2rem;
 }
 
 .hero__greeting {
@@ -55,14 +55,14 @@
 }
 
 .hero__line {
-  margin: 0.3125rem 0 0;
+  margin: 0.25rem 0 0;
   font-size: 0.8125rem;
   color: rgb(255 255 255 / 80%);
 }
 
 .hero__actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.4rem;
   flex-wrap: wrap;
 }
 
@@ -81,21 +81,21 @@
 .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.6875rem, 1fr));
-  gap: 0.6875rem;
-  margin-bottom: 1rem;
+  gap: 0.55rem;
+  margin-bottom: 0.8rem;
 }
 
 .panels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(20.625rem, 1fr));
-  gap: 0.875rem;
+  gap: 0.7rem;
 }
 
 .panel {
   background: var(--ams-surface);
   border: 0.0625rem solid var(--ams-line);
   border-radius: var(--ams-radius);
-  padding: 1.125rem 1.25rem;
+  padding: 0.9rem 1rem;
   animation: ams-fade-up 0.35s 0.15s both;
 }
 
@@ -103,19 +103,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .panel__title {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.4rem;
   font-size: 0.875rem;
 }
 
 .ticket {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  padding: 0.5625rem 0;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
   border-top: 0.0625rem solid var(--ams-hairline);
 }
 
@@ -137,8 +137,8 @@
 
 .activity {
   display: flex;
-  gap: 0.6875rem;
-  padding: 0.5rem 0;
+  gap: 0.55rem;
+  padding: 0.4rem 0;
   border-top: 0.0625rem solid var(--ams-hairline);
 }
 
@@ -147,7 +147,7 @@
   height: 0.4375rem;
   border-radius: var(--ams-pill);
   background: var(--ams-brand);
-  margin-top: 0.3125rem;
+  margin-top: 0.25rem;
   flex: none;
 }
 

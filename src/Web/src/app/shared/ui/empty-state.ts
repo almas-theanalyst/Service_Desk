@@ -24,8 +24,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.375rem;
-      padding: 2.25rem 1.25rem;
+      gap: 0.3rem;
+      padding: 1.8rem 1rem;
       text-align: center;
     }
 

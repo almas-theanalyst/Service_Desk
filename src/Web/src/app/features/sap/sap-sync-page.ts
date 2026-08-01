@@ -72,7 +72,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
       font-weight: 600;
       color: var(--ams-danger);
       background: var(--ams-danger-soft);
-      padding: 0.1875rem 0.625rem;
+      padding: 0.15rem 0.5rem;
       border-radius: var(--ams-pill);
     }
   `,
