@@ -18,7 +18,10 @@ import { AssetFormDialog } from './asset-form-dialog';
 const COLUMNS: readonly AmsGridColumn[] = [
   { dataField: 'assetNumber', caption: 'Asset #', width: 105, kind: 'mono' },
   { dataField: 'assetName', caption: 'Name', minWidth: 190, kind: 'strong' },
-  { dataField: 'categoryName', caption: 'Category', width: 105 },
+  // 132 rather than 105: the header style uppercases and letter-spaces,
+  // so "CATEGORY" is wider than the values under it and was ellipsing to
+  // "CATEGO…" — a column heading nobody can read is a column nobody sorts.
+  { dataField: 'categoryName', caption: 'Category', width: 132 },
   { dataField: 'locationName', caption: 'Location', minWidth: 120 },
   { dataField: 'holderName', caption: 'Holder', minWidth: 130 },
   // Serial lives in the drawer, not here: the design's register is six columns

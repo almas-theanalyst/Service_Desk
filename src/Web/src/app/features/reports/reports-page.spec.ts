@@ -165,4 +165,31 @@ describe('ReportsPage', () => {
 
     expect(text(fixture)).toContain('Verification outstanding');
   });
+
+  it('EveryTab_CarriesTheTextDxTabsActuallyRenders', async () => {
+    const fixture = await render(ReportsPage, { api: {} });
+
+    const tabs = fixture.componentInstance['tabItems'];
+
+    // dx-tabs renders `item.text` and ignores `displayExpr`, which is how this
+    // page shipped with a row of tabs that had no words on them. Clicking one
+    // still changed the report; nothing said which report you were on, or what
+    // any of the others were.
+    expect(tabs.length).toBeGreaterThan(0);
+
+    for (const tab of tabs) {
+      expect(tab.text, tab.key).toBeTruthy();
+    }
+  });
+
+  it('EveryTab_IsNamedAfterTheReportItSelects', async () => {
+    const fixture = await render(ReportsPage, { api: {} });
+
+    const tabs = fixture.componentInstance['tabItems'];
+    const specs = fixture.componentInstance['specs'];
+
+    // Same order and same words, so the tab strip and the heading under it
+    // cannot disagree about what is on screen.
+    expect(tabs.map((tab) => tab.text)).toEqual(specs.map((spec) => spec.title));
+  });
 });

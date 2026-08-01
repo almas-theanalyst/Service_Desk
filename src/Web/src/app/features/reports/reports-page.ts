@@ -48,7 +48,7 @@ const REPORTS: readonly ReportSpec[] = [
       { dataField: 'assetName', caption: 'Name', minWidth: 180, kind: 'strong' },
       { dataField: 'locationName', caption: 'Branch', minWidth: 120 },
       { dataField: 'holderName', caption: 'Held by', minWidth: 140, kind: 'muted' },
-      { dataField: 'lastVerifiedOnUtc', caption: 'Last verified', width: 130, kind: 'date' },
+      { dataField: 'lastVerifiedOnUtc', caption: 'Last verified', width: 155, kind: 'date' },
     ],
   },
   {
@@ -215,8 +215,19 @@ export class ReportsPage {
 
   protected readonly specs = REPORTS;
 
-  /** Mutable copy: `dx-tabs` types its `items` input as `any[]`. */
-  protected readonly tabItems = [...REPORTS];
+  /**
+   * The tab strip's own items.
+   *
+   * Projected to `text` rather than bound with `displayExpr`, because `dx-tabs`
+   * renders `item.text` and ignores the expression — which showed up as a row of
+   * tabs with no words on them. The page still worked, in that clicking one
+   * changed the report, but nothing said which report you were on or what any
+   * of the others were.
+   */
+  protected readonly tabItems = REPORTS.map((report) => ({
+    key: report.key,
+    text: report.title,
+  }));
 
   protected readonly selectedIndex = signal(0);
 

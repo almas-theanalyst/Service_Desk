@@ -16,7 +16,7 @@
   [data]="rows()"
   [columns]="columns"
   height="calc(100vh - 26rem)"
-  noDataText="No tickets match this filter."
+  [noDataText]="emptyText()"
   (rowActivated)="select($event)"
 />
 

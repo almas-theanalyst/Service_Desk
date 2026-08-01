@@ -170,4 +170,30 @@ describe('TicketListPage', () => {
 
     expect(fixture.componentInstance['nextStatus']()).toBeNull();
   });
+
+  it('CountLabel_WithNoTickets_IsNullRatherThanZero', async () => {
+    const fixture = await render(TicketListPage, { api: api([]) });
+
+    // The badge sits beside an empty state that already says there is nothing.
+    // Two ways of saying it reads as a fault rather than as a quiet day.
+    expect(fixture.componentInstance['countLabel']()).toBeNull();
+  });
+
+  it('EmptyText_WithNoFilterApplied_DoesNotBlameAFilter', async () => {
+    const fixture = await render(TicketListPage, { api: api([]) });
+
+    // On a fresh deployment this is the first thing anybody sees. "No tickets
+    // match this filter" sends them looking for a filter they never set.
+    expect(fixture.componentInstance['emptyText']()).toBe('No tickets raised yet.');
+  });
+
+  it('EmptyText_WhenFilteredToOpen_SaysWhereTheOthersWent', async () => {
+    const fixture = await render(TicketListPage, { api: api([]) });
+
+    fixture.componentInstance['filter'].set('Open only');
+
+    // A closed-ticket backlog is invisible behind this filter, and somebody who
+    // knows they raised one needs to be told where it went.
+    expect(fixture.componentInstance['emptyText']()).toContain('All');
+  });
 });

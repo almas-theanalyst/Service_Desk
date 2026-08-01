@@ -114,8 +114,25 @@ export class TicketListPage {
 
   protected readonly countLabel = computed(() => {
     const count = this.list.value()?.length;
-    return count === undefined ? null : `${count}`;
+
+    // Null rather than "0": the badge sits beside an empty state that already
+    // says there is nothing, and two ways of saying it reads as a fault.
+    return count ? `${count}` : null;
   });
+
+  /**
+   * Which kind of nothing this is.
+   *
+   * "No tickets match this filter" in front of somebody who has not filtered
+   * anything reads as a fault in the screen. On a fresh deployment it is the
+   * first thing they see, and it tells them to go looking for a filter that is
+   * not there.
+   */
+  protected readonly emptyText = computed(() =>
+    this.filter() === 'All'
+      ? 'No tickets raised yet.'
+      : 'No open tickets. Switch to All to see the ones already closed.',
+  );
 
   protected readonly selected = computed(
     () => this.rows().find((ticket) => ticket.id === this.selectedId()) ?? null,
