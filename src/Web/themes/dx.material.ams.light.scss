@@ -16,7 +16,17 @@
   $base-accent: brand.$ams-red,
   $base-font-family: brand.$ams-font-family
 );
-@use 'devextreme/scss/widgets/material/sizes' with ($size: 'default');
+// Compact, not default. The stock density puts a 51px text box and 16px input
+// text on a screen whose own type tops out at 14px, so every editor read as
+// oversized against the page around it.
+//
+// DevExtreme's own size lever rather than overrides from styles.scss: it lands
+// 0.75x on the numbers that matter (input font 16px -> 12px, horizontal padding
+// 16px -> 12px) and does it once, coherently, across every widget. Reproducing
+// that from outside means a rule per widget per dimension, each of which has to
+// win a specificity fight against the theme, and any one that quietly loses
+// leaves a control at the old size next to controls at the new one.
+@use 'devextreme/scss/widgets/material/sizes' with ($size: 'compact');
 @use 'devextreme/scss/widgets/material/typography';
 @use 'devextreme/scss/widgets/material/icons';
 @use 'devextreme/scss/widgets/material/widget';

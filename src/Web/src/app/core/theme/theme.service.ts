@@ -9,10 +9,18 @@ export const THEME_STORAGE_KEY = 'ams.theme';
  * `material.orange.*` names: DevExtreme looks chart and other visualisation
  * styling up by theme *name*, and an unregistered name silently falls back to
  * the generic palette.
+ *
+ * The `.compact` suffix is part of the name, not decoration. DevExtreme
+ * confirms a theme has loaded by reading `.dx-theme-marker`'s font-family out
+ * of the compiled sheet and matching it against these strings, and building at
+ * `$size: 'compact'` writes the size into that marker. Leave the suffix off and
+ * the match fails, DevExtreme waits for a theme that will never arrive, and the
+ * app boots to a blank page — no error, because as far as it is concerned it is
+ * still loading.
  */
 export const DX_THEME: Readonly<Record<ThemeMode, string>> = {
-  light: 'material.orange.light',
-  dark: 'material.orange.dark',
+  light: 'material.orange.light.compact',
+  dark: 'material.orange.dark.compact',
 };
 
 /** Reads the stored choice, falling back to the operating system preference. */

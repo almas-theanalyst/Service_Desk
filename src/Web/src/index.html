@@ -19,10 +19,15 @@
     data-theme deliberately keeps the stock material.orange.* names: DevExtreme
     looks charts and other visualisation styling up by theme *name*, and an
     unregistered name silently falls back to the generic palette.
+
+    The .compact suffix must match what the build wrote into .dx-theme-marker —
+    that marker is how DevExtreme confirms the sheet has loaded. A mismatch is
+    not a styling bug: it waits for a theme that never arrives and the app boots
+    to a blank page with nothing in the console but a load timeout.
   -->
-  <link rel="dx-theme" data-theme="material.orange.light"
+  <link rel="dx-theme" data-theme="material.orange.light.compact"
         href="assets/themes/dx.material.ams.light.css" data-active="true">
-  <link rel="dx-theme" data-theme="material.orange.dark"
+  <link rel="dx-theme" data-theme="material.orange.dark.compact"
         href="assets/themes/dx.material.ams.dark.css" data-active="false">
 
   <!--

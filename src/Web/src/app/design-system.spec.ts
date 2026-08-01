@@ -104,6 +104,19 @@ describe('design system', () => {
     }
   });
 
+  it('TheDialogForm_OutranksDevExtremesTemplateWrapper', () => {
+    // A form rendered into a dialog is the root of a DevExtreme template, so it
+    // also carries `.dx-template-wrapper` — which the theme lays out as
+    // flow-root from `.dx-overlay-content .dx-popup-content > …`, three classes
+    // deep. `.form` alone loses, the form stops being a grid, and every `gap`
+    // inside it silently does nothing: gap on a non-grid box is ignored, not an
+    // error. Every dialog in the app ran its fields together.
+    //
+    // Losing this line does not break a build or fail a render. It just quietly
+    // takes the spacing back out of every form, which is why it is pinned here.
+    expect(GLOBAL).toContain('.dx-overlay-content .dx-popup-content > .form.form');
+  });
+
   it('NoFeatureRedefinesASharedPattern', () => {
     const owned = ['.form', '.field', '.field__label', '.field__hint', '.actions'];
 

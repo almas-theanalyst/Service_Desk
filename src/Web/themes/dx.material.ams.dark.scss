@@ -11,7 +11,10 @@
   $base-accent: brand.$ams-red-dark-surface,
   $base-font-family: brand.$ams-font-family
 );
-@use 'devextreme/scss/widgets/material/sizes' with ($size: 'default');
+// Compact, matching the light bundle. Both themes have to agree: the toggle
+// reloads the page, and a control that changes height when the palette changes
+// is a layout that moves under someone who only asked for a darker screen.
+@use 'devextreme/scss/widgets/material/sizes' with ($size: 'compact');
 @use 'devextreme/scss/widgets/material/typography';
 @use 'devextreme/scss/widgets/material/icons';
 @use 'devextreme/scss/widgets/material/widget';

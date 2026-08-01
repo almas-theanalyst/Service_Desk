@@ -87,7 +87,7 @@
    * the range that reads as broken rather than as deliberate. One number, and a
    * row of mixed controls sits on one line.
    */
-  --ams-control-height: 2.5rem;
+  --ams-control-height: 1.875rem;
 
   /* Geometry. */
   --ams-radius-sm: 0.5rem;
@@ -306,21 +306,35 @@ a {
  * input. At the old ratio the two were close enough to even that each label
  * read as belonging to the input above it — the wrong reading of a form, and
  * one that makes somebody fill the wrong box.
+ *
+ * A form rendered into a dialog is the root of a DevExtreme template, so it
+ * also carries `.dx-template-wrapper` — and the theme lays that out as
+ * flow-root, where `gap` means nothing at all. Every dialog in the app was
+ * running its fields together with no space between them, and nothing said a
+ * rule had been dropped: `gap` on a non-grid box is not an error, it is simply
+ * ignored.
+ *
+ * The override below names the vendor rule it beats rather than stacking
+ * classes until something sticks, so the next person can see what it is for.
  */
 .form {
   display: grid;
-  gap: var(--ams-space-4);
+  gap: var(--ams-space-5);
+}
+
+.dx-overlay-content .dx-popup-content > .form.form {
+  display: grid;
 }
 
 .row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--ams-space-3);
+  gap: var(--ams-space-4);
 }
 
 .field {
   display: grid;
-  gap: var(--ams-space-1);
+  gap: var(--ams-space-2);
   min-width: 0;
 }
 
