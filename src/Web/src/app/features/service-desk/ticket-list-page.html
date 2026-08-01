@@ -20,7 +20,7 @@
   (rowActivated)="select($event)"
 />
 
-<section class="detail">
+<section class="detail ams-card">
   @if (selected(); as ticket) {
     <header class="detail__head">
       <span class="detail__number ams-mono">{{ ticket.requestNumber }}</span>
@@ -45,7 +45,7 @@
       }
     </div>
 
-    <h4 class="detail__label">History</h4>
+    <h4 class="detail__label ams-eyebrow">History</h4>
 
     @if (history().length === 0) {
       <ams-empty-state title="Nothing recorded yet" message="History appears here as the ticket moves." />

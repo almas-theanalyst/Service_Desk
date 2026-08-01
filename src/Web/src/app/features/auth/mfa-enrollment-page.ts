@@ -52,7 +52,7 @@ import { QrCode } from '../../shared/ui/qr-code';
               <ams-qr-code [value]="detail.provisioningUri" [size]="168" />
 
               <div class="secret">
-                <span class="secret__label">Setup key</span>
+                <span class="secret__label ams-eyebrow">Setup key</span>
                 <span class="secret__value ams-mono">{{ detail.secret }}</span>
               </div>
             </div>
@@ -149,10 +149,6 @@ import { QrCode } from '../../shared/ui/qr-code';
     }
 
     .secret__label {
-      font-size: 0.625rem;
-      font-weight: 700;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
       color: var(--ams-muted);
     }
 

@@ -273,6 +273,24 @@ a {
   min-width: 0;
 }
 
+/*
+ * The micro-heading.
+ *
+ * Small, heavy, spaced and upper-case — the lettering that labels a section, a
+ * column or a badge. It was hand-rolled in seven places with the same four
+ * declarations each time, which is why the grid headers and the drawer's
+ * section titles had drifted a hair apart.
+ *
+ * Typography only. Colour and margin stay with the caller: a brand-coloured
+ * badge and a muted section label are the same lettering doing different jobs.
+ */
+.ams-eyebrow {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
 /* A panel. The one surface shape the app uses for content. */
 .ams-card {
   background: var(--ams-surface);

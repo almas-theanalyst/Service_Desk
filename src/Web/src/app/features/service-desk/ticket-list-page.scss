@@ -1,9 +1,7 @@
+/* Surface, border, radius and padding come from .ams-card. What is this
+   screen's own is where it sits and how it arrives. */
 .detail {
-  background: var(--ams-surface);
-  border: 0.0625rem solid var(--ams-line);
-  border-radius: var(--ams-radius);
-  padding: 1.125rem 1.25rem;
-  margin-top: 0.875rem;
+  margin-top: var(--ams-space-3);
   animation: ams-fade-up 0.3s both;
 }
 
@@ -25,7 +23,6 @@
   flex: 1;
   min-width: 12rem;
   font-size: 0.9375rem;
-  font-weight: 700;
   font-family: var(--ams-font-display);
 }
 
@@ -38,10 +35,6 @@
 
 .detail__label {
   margin: 0 0 0.5rem;
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--ams-muted);
 }
 

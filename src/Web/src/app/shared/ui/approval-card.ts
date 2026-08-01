@@ -14,7 +14,7 @@ import { DxButtonModule } from 'devextreme-angular';
   selector: 'ams-approval-card',
   imports: [DxButtonModule],
   template: `
-    <span class="badge">{{ badge() }}</span>
+    <span class="badge ams-eyebrow">{{ badge() }}</span>
 
     <span class="body">
       <span class="primary">{{ primary() }}</span>
@@ -54,10 +54,6 @@ import { DxButtonModule } from 'devextreme-angular';
     }
 
     .badge {
-      font-size: 0.625rem;
-      font-weight: 700;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
       color: var(--ams-brand);
       background: var(--ams-surface);
       border: 0.0625rem solid var(--ams-brand-edge);

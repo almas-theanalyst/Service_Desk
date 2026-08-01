@@ -25,7 +25,7 @@ import { EmptyState } from './empty-state';
     } @else {
       <ol class="timeline">
         @for (event of events(); track $index) {
-          <li class="row">
+          <li class="event">
             <span class="marker"></span>
             <span class="rail"></span>
             <span class="text">{{ event.description }}</span>
@@ -44,14 +44,14 @@ import { EmptyState } from './empty-state';
       flex-direction: column;
     }
 
-    .row {
+    .event {
       display: flex;
       gap: 0.6875rem;
       position: relative;
       padding-bottom: 0.875rem;
     }
 
-    .row:last-child .rail {
+    .event:last-child .rail {
       display: none;
     }
 

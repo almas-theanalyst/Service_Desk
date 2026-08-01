@@ -8,6 +8,7 @@ import type { AllocationListItem } from '../../core/api/models';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { ToastService } from '../../core/ui/toast.service';
 import { AssetCard } from '../../shared/ui/asset-card';
+import { StatusChip } from '../../shared/ui/status-chip';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
 
@@ -41,7 +42,7 @@ function formatDate(value: string): string {
  */
 @Component({
   selector: 'ams-my-assets-page',
-  imports: [AssetCard, DxButtonModule, EmptyState, PageHeader],
+  imports: [StatusChip, AssetCard, DxButtonModule, EmptyState, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ams-page-header title="My assets" [count]="countLabel()" />
@@ -62,7 +63,7 @@ function formatDate(value: string): string {
                 (onClick)="requestReturn(row)"
               />
             } @else if (row.status === 'ReturnRequested') {
-              <span class="pill">Return requested…</span>
+              <ams-status-chip status="ReturnRequested" text="Return requested…" />
             }
             <dx-button stylingMode="text" text="Report issue" (onClick)="reportIssue()" />
           </ams-asset-card>
@@ -77,14 +78,6 @@ function formatDate(value: string): string {
       gap: 0.8125rem;
     }
 
-    .pill {
-      padding: 0.4375rem 0.875rem;
-      font-size: 0.71875rem;
-      font-weight: 600;
-      color: var(--ams-muted);
-      background: var(--ams-hairline);
-      border-radius: var(--ams-pill);
-    }
   `,
 })
 export class MyAssetsPage {

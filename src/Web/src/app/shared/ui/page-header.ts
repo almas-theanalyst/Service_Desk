@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /**
  * The title line every screen starts with: heading, an optional count beside it,
@@ -14,7 +14,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <h1 class="title ams-display">
       {{ title() }}
-      @if (count(); as value) {
+      @if (badge(); as value) {
         <span class="count">{{ value }}</span>
       }
     </h1>
@@ -50,4 +50,18 @@ export class PageHeader {
 
   /** Pre-formatted by the caller — "12", "3 open", "5 verified". */
   readonly count = input<string | null>(null);
+
+  /**
+   * The count, unless it is none.
+   *
+   * A badge reading "0" sits beside an empty state that already says there is
+   * nothing, and saying it twice reads as a fault rather than as a quiet day.
+   * Decided here rather than by each screen: three of the twelve had worked it
+   * out for themselves and the other nine had not.
+   */
+  protected readonly badge = computed(() => {
+    const value = this.count()?.trim();
+
+    return value && !/^0(\s|$)/.test(value) ? value : null;
+  });
 }

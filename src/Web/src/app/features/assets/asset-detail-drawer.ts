@@ -102,7 +102,7 @@ import { EventTimeline } from '../../shared/ui/event-timeline';
       }
 
       <section class="timeline">
-        <h3 class="timeline__title">Event timeline</h3>
+        <h3 class="timeline__title ams-eyebrow">Event timeline</h3>
         <ams-event-timeline [events]="events()" />
       </section>
 

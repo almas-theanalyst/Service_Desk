@@ -141,7 +141,7 @@ function isConflict(error: unknown): boolean {
         @if (customFields(); as fields) {
           @if (fields.length > 0) {
             <div class="custom">
-              <span class="custom__title">{{ categoryLabel() }} details</span>
+              <span class="custom__title ams-eyebrow">{{ categoryLabel() }} details</span>
 
               @for (field of fields; track field.id) {
                 <label class="field">
@@ -206,10 +206,6 @@ function isConflict(error: unknown): boolean {
     }
 
     .custom__title {
-      font-size: 0.625rem;
-      font-weight: 700;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
       color: var(--ams-muted);
     }
 

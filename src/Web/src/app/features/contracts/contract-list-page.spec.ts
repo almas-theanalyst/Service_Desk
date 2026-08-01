@@ -239,13 +239,17 @@ describe('ContractListPage', () => {
     expect(() => component['confirmRenew']()).not.toThrow();
   });
 
-  it('WithNoContracts_ShowsAZeroCount', async () => {
+  it('WithNoContracts_ShowsNoCountBadge', async () => {
     const fixture = await render(ContractListPage, {
       api: { contracts: { list: [] } },
       capabilities: ALL,
     });
 
-    expect(text(fixture)).toContain('0');
+    // The page still reports its count; the header decides a zero is not worth
+    // a badge, once, for all twelve list screens. This screen used to show "0"
+    // beside an empty grid that already said the same thing.
+    expect(fixture.componentInstance['countLabel']()).toBe('0');
+    expect(text(fixture)).not.toContain('0');
   });
 
   it('WithContractManage_ARowOffersRenewEditAndDelete', async () => {

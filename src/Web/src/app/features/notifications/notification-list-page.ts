@@ -50,8 +50,8 @@ import { PageHeader } from '../../shared/ui/page-header';
           @for (item of rows(); track item.id) {
             @if (item.deepLink) {
               <dx-button
-                class="row"
-                [class.row--unread]="!item.isRead"
+                class="item"
+                [class.item--unread]="!item.isRead"
                 stylingMode="text"
                 width="100%"
                 [elementAttr]="{ 'aria-label': item.text }"
@@ -64,7 +64,7 @@ import { PageHeader } from '../../shared/ui/page-header';
                 </div>
               </dx-button>
             } @else {
-              <div class="row row--plain" [class.row--unread]="!item.isRead">
+              <div class="item row--plain" [class.item--unread]="!item.isRead">
                 <span class="row__dot" [class.row__dot--unread]="!item.isRead"></span>
                 <span class="row__text">{{ item.text }}</span>
                 <span class="row__when ams-mono">{{ item.createdOnUtc | date: 'd MMM' }}</span>
@@ -87,22 +87,22 @@ import { PageHeader } from '../../shared/ui/page-header';
       overflow: hidden;
     }
 
-    .row {
+    .item {
       display: block;
       border-top: 0.0625rem solid var(--ams-hairline);
       border-radius: 0;
       text-align: left;
     }
 
-    .row:first-child {
+    .item:first-child {
       border-top: none;
     }
 
-    .row--unread {
+    .item--unread {
       background: var(--ams-brand-wash);
     }
 
-    .row--plain {
+    .item--plain {
       display: flex;
       gap: 0.75rem;
       padding: 0.8125rem 1.125rem;

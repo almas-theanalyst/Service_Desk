@@ -36,7 +36,7 @@ const COLUMNS: readonly AmsGridColumn[] = [
   template: `
     <ams-page-header title="Application access" [count]="countLabel()" />
 
-    <div class="toolbar">
+    <div class="ams-toolbar">
       <dx-select-box
         class="toolbar__field"
         [items]="employeeItems()"
@@ -81,13 +81,8 @@ const COLUMNS: readonly AmsGridColumn[] = [
     </ng-template>
   `,
   styles: `
-    .toolbar {
-      display: flex;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
-      flex-wrap: wrap;
-    }
-
+    /* Fixed-width pickers rather than the growing field: two of them side by
+       side read better at a stable width than stretched across the row. */
     .toolbar__field {
       width: 15rem;
     }

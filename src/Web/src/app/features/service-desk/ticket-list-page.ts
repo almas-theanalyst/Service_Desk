@@ -115,9 +115,9 @@ export class TicketListPage {
   protected readonly countLabel = computed(() => {
     const count = this.list.value()?.length;
 
-    // Null rather than "0": the badge sits beside an empty state that already
-    // says there is nothing, and two ways of saying it reads as a fault.
-    return count ? `${count}` : null;
+    // Reported as it is. Whether a zero is worth showing is the header's
+    // decision, made once for all twelve list screens.
+    return count === undefined ? null : `${count}`;
   });
 
   /**

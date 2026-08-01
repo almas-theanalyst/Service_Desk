@@ -171,14 +171,6 @@ describe('TicketListPage', () => {
     expect(fixture.componentInstance['nextStatus']()).toBeNull();
   });
 
-  it('CountLabel_WithNoTickets_IsNullRatherThanZero', async () => {
-    const fixture = await render(TicketListPage, { api: api([]) });
-
-    // The badge sits beside an empty state that already says there is nothing.
-    // Two ways of saying it reads as a fault rather than as a quiet day.
-    expect(fixture.componentInstance['countLabel']()).toBeNull();
-  });
-
   it('EmptyText_WithNoFilterApplied_DoesNotBlameAFilter', async () => {
     const fixture = await render(TicketListPage, { api: api([]) });
 
