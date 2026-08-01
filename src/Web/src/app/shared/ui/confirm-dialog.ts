@@ -58,11 +58,6 @@ import { DxTemplateModule } from 'devextreme-angular/core';
       color: var(--ams-ink-soft);
     }
 
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-    }
   `,
 })
 export class ConfirmDialog {

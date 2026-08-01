@@ -23,7 +23,7 @@
 
 .matrix__corner {
   font-size: 0.75rem;
-  color: var(--ams-text-muted);
+  color: var(--ams-muted);
 }
 
 .matrix__role {
@@ -39,7 +39,7 @@
 
 .matrix__role-meta {
   font-size: 0.68rem;
-  color: var(--ams-text-muted);
+  color: var(--ams-muted);
 }
 
 .matrix__group {
@@ -47,7 +47,7 @@
   font-size: 0.72rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ams-text-muted);
+  color: var(--ams-muted);
 }
 
 .matrix__row:nth-of-type(even) {
@@ -62,7 +62,7 @@
 
 .matrix__hint {
   font-size: 0.7rem;
-  color: var(--ams-text-muted);
+  color: var(--ams-muted);
 }
 
 .matrix__cell {
@@ -70,23 +70,6 @@
   justify-content: center;
 }
 
-.form {
-  display: grid;
-  gap: 0.875rem;
-}
 
-.field {
-  display: grid;
-  gap: 0.3rem;
-}
 
-.field__label {
-  font-size: 0.8rem;
-  color: var(--ams-text-muted);
-}
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}

@@ -41,14 +41,14 @@
 
 .head__name {
   font-size: 1.125rem;
-  color: #fff;
+  color: var(--ams-on-brand);
   margin: 0.1875rem 0 0.4375rem;
 }
 
 .head__status {
   font-size: 0.65625rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--ams-on-brand);
   background: rgb(255 255 255 / 18%);
   padding: 0.1875rem 0.6875rem;
   border-radius: var(--ams-pill);
@@ -99,7 +99,7 @@
   color: var(--ams-muted);
 }
 
-.actions {
+.drawer__actions {
   padding: 0.875rem 1.375rem;
   border-bottom: 0.0625rem solid var(--ams-hairline);
   display: flex;

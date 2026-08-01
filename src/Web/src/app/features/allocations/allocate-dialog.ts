@@ -86,11 +86,6 @@ import { failureMessage, ToastService } from '../../core/ui/toast.service';
     </dx-popup>
   `,
   styles: `
-    .form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
 
     .lead {
       margin: 0;
@@ -99,31 +94,9 @@ import { failureMessage, ToastService } from '../../core/ui/toast.service';
       line-height: 1.55;
     }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.3125rem;
-    }
 
-    .field__label {
-      font-size: 0.6875rem;
-      font-weight: 600;
-      color: var(--ams-ink-dim);
-    }
 
-    .error {
-      margin: 0;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--ams-danger);
-    }
 
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-      margin-top: 0.25rem;
-    }
   `,
 })
 export class AllocateDialog {

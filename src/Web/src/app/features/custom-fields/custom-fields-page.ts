@@ -66,9 +66,9 @@ const COLUMNS: readonly AmsGridColumn[] = [
       <ams-segmented-filter [options]="categoryNames()" [value]="categoryLabel()" (valueChange)="selectCategory($event)" />
     </ams-page-header>
 
-    <div class="add-row">
+    <div class="ams-toolbar">
       <dx-text-box
-        class="add-row__name"
+        class="ams-toolbar__grow"
         [value]="fieldName()"
         (valueChange)="fieldName.set($event)"
         valueChangeEvent="input"
@@ -121,18 +121,8 @@ const COLUMNS: readonly AmsGridColumn[] = [
     />
   `,
   styles: `
-    .add-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    .add-row__name {
-      width: 16.25rem;
-    }
-
+    /* Only what is this page's own: the type picker needs a fixed width so the
+       name field beside it can take the rest of the row. */
     .add-row__type {
       width: 9.375rem;
     }

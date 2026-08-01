@@ -193,12 +193,6 @@ import { QrCode } from '../../shared/ui/qr-code';
       text-align: center;
     }
 
-    .error {
-      margin: 0.75rem 0 0;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--ams-danger);
-    }
   `,
 })
 export class MfaEnrollmentPage {

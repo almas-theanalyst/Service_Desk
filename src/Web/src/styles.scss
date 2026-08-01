@@ -24,6 +24,10 @@
   --ams-muted: #8b857d;
   --ams-faint: #b5b0a8;
   --ams-line: #ebe8e3;
+
+  /* Ink on a brand surface. The same in both themes on purpose: the brand
+     stays a saturated red in dark mode, so what sits on it stays white. */
+  --ams-on-brand: #ffffff;
   --ams-hairline: #f3f1ed;
   --ams-page: #f7f5f2;
   --ams-surface: #ffffff;
@@ -57,6 +61,33 @@
   --ams-font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
   --ams-font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   --ams-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+
+  /*
+   * Spacing.
+   *
+   * Six steps, and the reason there are only six: before this existed the app
+   * used fourteen distinct gap values, including 0.3rem, 0.3125rem and 0.375rem
+   * — three numbers nobody could tell apart on screen but which guaranteed no
+   * two panels lined up. A scale is worth less for the values it offers than
+   * for the ones it refuses.
+   */
+  --ams-space-1: 0.25rem;
+  --ams-space-2: 0.5rem;
+  --ams-space-3: 0.75rem;
+  --ams-space-4: 1.125rem;
+  --ams-space-5: 1.75rem;
+  --ams-space-6: 2.5rem;
+
+  /*
+   * The height every control in a row shares.
+   *
+   * DevExtreme sizes a text box, a select box and a button independently, and
+   * left alone they land within a few pixels of each other — which is exactly
+   * the range that reads as broken rather than as deliberate. One number, and a
+   * row of mixed controls sits on one line.
+   */
+  --ams-control-height: 2.5rem;
 
   /* Geometry. */
   --ams-radius-sm: 0.5rem;
@@ -188,6 +219,137 @@ a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/*
+ * The component layer.
+ *
+ * These patterns were each reimplemented per feature — a field label in
+ * seventeen files, a form grid in twelve, a card in seven — and the copies had
+ * drifted. Not dramatically: a 0.5rem gap here against 0.75rem there, one
+ * toolbar with `align-items: center` and one without. Small enough that no
+ * single screen looked wrong, and collectively the reason no two screens looked
+ * the same.
+ *
+ * Anything used on more than one screen belongs here. A feature keeps only what
+ * is genuinely its own.
+ */
+
+/*
+ * A toolbar above a grid: an input, maybe a picker, and the button that commits.
+ *
+ * Given its own surface because without one it is two white shapes on a cream
+ * page — the pill of tabs above it and the field inside it — which merge into a
+ * single blob with a notch cut out of it. It reads as a rendering fault.
+ */
+.ams-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ams-space-2);
+  margin-bottom: var(--ams-space-4);
+  padding: var(--ams-space-3);
+  background: var(--ams-surface);
+  border: 0.0625rem solid var(--ams-line);
+  border-radius: var(--ams-radius);
+}
+
+/*
+ * One height for everything in the row.
+ *
+ * DevExtreme sizes a text box, a select box and a button independently, and
+ * left alone they land within a few pixels of each other — which is the range
+ * that reads as broken rather than as deliberate.
+ */
+.ams-toolbar .dx-texteditor,
+.ams-toolbar .dx-button {
+  min-height: var(--ams-control-height);
+}
+
+/* The field that should absorb the leftover width, with a floor so it never
+   collapses to nothing when the row is tight. */
+.ams-toolbar__grow {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* A panel. The one surface shape the app uses for content. */
+.ams-card {
+  background: var(--ams-surface);
+  border: 0.0625rem solid var(--ams-line);
+  border-radius: var(--ams-radius);
+  padding: var(--ams-space-4);
+}
+
+/*
+ * A stack of fields inside a dialog.
+ *
+ * The gap is deliberately several times the one between a label and its own
+ * input. At the old ratio the two were close enough to even that each label
+ * read as belonging to the input above it — the wrong reading of a form, and
+ * one that makes somebody fill the wrong box.
+ */
+.form {
+  display: grid;
+  gap: var(--ams-space-4);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ams-space-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--ams-space-1);
+  min-width: 0;
+}
+
+.field__label {
+  display: flex;
+  align-items: center;
+  gap: var(--ams-space-1);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ams-ink-dim);
+}
+
+/*
+ * The marker on a field that will refuse a save.
+ *
+ * Shown before the attempt, not after it. A form that reveals what it needs
+ * only once it has rejected you teaches people to fill everything.
+ */
+.required {
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ams-brand);
+}
+
+.field__hint {
+  /* Reset because this is a <p> on at least one screen and a <span> on the
+     rest; a hint that indents on one page and not another reads as a fault. */
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--ams-muted);
+}
+
+/* An inline refusal. Never a toast: a message that fades is a message missed. */
+.error {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ams-danger);
+}
+
+/* The row a dialog ends with. Commit on the right, where the eye finishes. */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ams-space-2);
 }
 
 /* Numbers, codes and identifiers read in mono everywhere — an asset number that

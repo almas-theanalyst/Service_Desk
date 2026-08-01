@@ -2,26 +2,9 @@
   margin: 0 0 0.75rem;
 }
 
-.form {
-  display: grid;
-  gap: 0.875rem;
-}
 
-.field {
-  display: grid;
-  gap: 0.3rem;
-}
 
-.field__label {
-  font-size: 0.8rem;
-  color: var(--ams-text-muted);
-}
 
-.field__hint {
-  margin: 0;
-  font-size: 0.72rem;
-  color: var(--ams-text-muted);
-}
 
 .reveal {
   margin: 0;
@@ -35,7 +18,7 @@
 
 .reveal__label {
   font-size: 0.75rem;
-  color: var(--ams-text-muted);
+  color: var(--ams-muted);
 }
 
 .reveal__value {
@@ -43,8 +26,3 @@
   word-break: break-all;
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}

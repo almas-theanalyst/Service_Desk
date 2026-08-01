@@ -29,7 +29,7 @@
 
 .detail__username {
   margin: 0.15rem 0 0;
-  color: var(--ams-text-muted);
+  color: var(--ams-muted);
   font-size: 0.8rem;
 }
 
@@ -50,7 +50,7 @@
 
 .reveal__label {
   font-size: 0.75rem;
-  color: var(--ams-text-muted);
+  color: var(--ams-muted);
 }
 
 .reveal__value {
@@ -71,7 +71,7 @@
 .block__hint {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--ams-text-muted);
+  color: var(--ams-muted);
 }
 
 .override {
@@ -97,31 +97,10 @@
   gap: 0.375rem;
 }
 
-.form {
-  display: grid;
-  gap: 0.875rem;
-}
 
-.field {
-  display: grid;
-  gap: 0.3rem;
-}
 
-.field__label {
-  font-size: 0.8rem;
-  color: var(--ams-text-muted);
-}
 
-.field__hint {
-  font-size: 0.72rem;
-  color: var(--ams-text-muted);
-}
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
 
 @media (max-width: 60rem) {
   .layout {

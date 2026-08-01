@@ -190,40 +190,10 @@ function isConflict(error: unknown): boolean {
     </dx-popup>
   `,
   styles: `
-    .form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
 
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.625rem;
-    }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.3125rem;
-    }
 
-    .field__label {
-      font-size: 0.6875rem;
-      font-weight: 600;
-      color: var(--ams-ink-dim);
-      display: flex;
-      align-items: center;
-      gap: 0.375rem;
-    }
 
-    .required {
-      font-size: 0.5625rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--ams-brand);
-    }
 
     .custom {
       display: flex;
@@ -243,19 +213,7 @@ function isConflict(error: unknown): boolean {
       color: var(--ams-muted);
     }
 
-    .error {
-      margin: 0;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--ams-danger);
-    }
 
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-      margin-top: 0.25rem;
-    }
   `,
 })
 export class AssetFormDialog {

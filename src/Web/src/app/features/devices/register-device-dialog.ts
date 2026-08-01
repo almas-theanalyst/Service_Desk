@@ -98,33 +98,16 @@ import { ToastService } from '../../core/ui/toast.service';
     </dx-popup>
   `,
   styles: `
-    .form {
-      display: grid;
-      gap: 1rem;
-    }
 
     .reported {
       margin: 0;
-      color: var(--ams-text-muted);
+      color: var(--ams-muted);
       font-family: var(--ams-font-mono);
       font-size: 0.85rem;
     }
 
-    .field {
-      display: grid;
-      gap: 0.35rem;
-    }
 
-    .field__label {
-      color: var(--ams-text-muted);
-      font-size: 0.8rem;
-    }
 
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-    }
   `,
 })
 export class RegisterDeviceDialog {

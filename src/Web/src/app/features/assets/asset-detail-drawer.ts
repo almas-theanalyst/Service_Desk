@@ -76,7 +76,7 @@ import { EventTimeline } from '../../shared/ui/event-timeline';
       <!-- Hidden entirely when nothing is offered: an empty bordered strip reads
            as a row of controls that failed to load. -->
       @if (canAllocate() || returnableAllocationId() || canScrap() || canEdit()) {
-        <div class="actions">
+        <div class="drawer__actions">
           @if (canEdit()) {
             <dx-button stylingMode="outlined" text="Edit" (onClick)="editOpen.set(true)" />
           }

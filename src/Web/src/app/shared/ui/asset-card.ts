@@ -22,7 +22,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       <div class="meta">{{ text }}</div>
     }
 
-    <div class="actions">
+    <div class="card__actions">
       <ng-content />
     </div>
   `,
@@ -61,7 +61,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       margin-bottom: 0.875rem;
     }
 
-    .actions {
+    .card__actions {
       display: flex;
       gap: 0.5rem;
       flex-wrap: wrap;

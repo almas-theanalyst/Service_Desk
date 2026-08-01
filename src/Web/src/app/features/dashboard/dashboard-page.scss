@@ -51,7 +51,7 @@
 .hero__greeting {
   margin: 0;
   font-size: 1.5625rem;
-  color: #fff;
+  color: var(--ams-on-brand);
 }
 
 .hero__line {
@@ -69,12 +69,12 @@
 ::ng-deep .hero__ghost.dx-button {
   background: rgb(255 255 255 / 16%);
   border-color: rgb(255 255 255 / 35%);
-  color: #fff;
+  color: var(--ams-on-brand);
 }
 
 ::ng-deep .hero__solid.dx-button {
-  background: #fff;
-  border-color: #fff;
+  background: var(--ams-on-brand);
+  border-color: var(--ams-on-brand);
   color: var(--ams-brand);
 }
 

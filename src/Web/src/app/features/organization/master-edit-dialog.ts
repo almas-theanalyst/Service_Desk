@@ -197,43 +197,12 @@ export type MasterRow = LocationListItem | VendorListItem | EmployeeListItem | n
     </dx-popup>
   `,
   styles: `
-    .form {
-      display: grid;
-      gap: 0.875rem;
-    }
 
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.75rem;
-    }
 
-    .field {
-      display: grid;
-      gap: 0.3rem;
-    }
 
-    .field__label {
-      font-size: 0.8rem;
-      color: var(--ams-text-muted);
-    }
 
-    .field__hint {
-      font-size: 0.72rem;
-      color: var(--ams-text-muted);
-    }
 
-    .error {
-      margin: 0;
-      color: var(--ams-danger);
-      font-size: 0.8rem;
-    }
 
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-    }
   `,
 })
 export class MasterEditDialog {

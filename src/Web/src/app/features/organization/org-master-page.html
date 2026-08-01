@@ -3,9 +3,9 @@
 </ams-page-header>
 
 @if (showAddRow()) {
-  <div class="add-row">
+  <div class="ams-toolbar">
     <dx-text-box
-      class="add-row__input"
+      class="ams-toolbar__grow"
       [value]="newName()"
       (valueChange)="newName.set($event)"
       valueChangeEvent="input"

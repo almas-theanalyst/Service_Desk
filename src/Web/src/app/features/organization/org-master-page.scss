@@ -1,9 +1,3 @@
-.add-row {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-
-.add-row__input {
-  width: 16.25rem;
-}
+/* The add row, its card and its field spacing all come from the component
+   layer in styles.scss. This file keeps only what is genuinely this page's:
+   nothing, at present. */
