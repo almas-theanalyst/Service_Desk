@@ -59,6 +59,9 @@ const COLUMNS: readonly AmsGridColumn[] = [
       [columns]="columns"
       [actions]="canApprove() ? actions : null"
       [actionsWidth]="190"
+      statusField="status"
+      [allowExport]="true"
+      exportName="ams-transfers"
       height="calc(100vh - 12rem)"
       noDataText="No transfer requests yet."
     />

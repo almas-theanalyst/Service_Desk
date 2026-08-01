@@ -10,7 +10,6 @@ import { SessionService } from '../../core/auth/session.service';
 import { RefreshBus } from '../../core/ui/refresh-bus';
 import { AmsGridColumn, EntityGrid } from '../../shared/ui/entity-grid';
 import { PageHeader } from '../../shared/ui/page-header';
-import { SegmentedFilter } from '../../shared/ui/segmented-filter';
 
 import { AssetDetailDrawer } from './asset-detail-drawer';
 import { AssetFormDialog } from './asset-form-dialog';
@@ -50,15 +49,12 @@ const COLUMNS: readonly AmsGridColumn[] = [
     DxButtonModule,
     EntityGrid,
     PageHeader,
-    SegmentedFilter,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="layout">
       <div class="main">
         <ams-page-header title="Assets" [count]="countLabel()">
-          <ams-segmented-filter [options]="statuses" [(value)]="status" />
-
           @if (canCreate()) {
             <dx-button
               type="default"
@@ -73,6 +69,8 @@ const COLUMNS: readonly AmsGridColumn[] = [
         <ams-entity-grid
           [data]="rows()"
           [columns]="columns"
+          [statusOptions]="statuses"
+          (statusChanged)="status.set($event)"
           [allowExport]="true"
           exportName="ams-assets"
           height="calc(100vh - 12rem)"

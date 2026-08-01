@@ -104,6 +104,8 @@ const COLUMNS: readonly AmsGridColumn[] = [
         [data]="rows()"
         [columns]="columns"
         [actions]="actions"
+        [allowExport]="true"
+        exportName="ams-custom-fields"
         noDataText="No fields defined."
       />
     }

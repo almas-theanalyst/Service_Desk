@@ -61,6 +61,9 @@ const COLUMNS: readonly AmsGridColumn[] = [
       [data]="rows()"
       [columns]="columns"
       [actions]="actions"
+      statusField="status"
+      [allowExport]="true"
+      exportName="ams-movements"
       height="calc(100vh - 12rem)"
       noDataText="No shipments recorded yet."
     />

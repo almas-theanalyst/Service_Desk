@@ -48,6 +48,8 @@
   keyExpr="assetId"
   [actions]="condition"
   [actionsWidth]="400"
+  [allowExport]="true"
+  exportName="ams-verification"
   height="calc(100vh - 22rem)"
   noDataText="Nothing to verify in this cycle."
 />
@@ -77,6 +79,9 @@
       [data]="pastCycles()"
       [columns]="cycleColumns"
       keyExpr="id"
+      statusField="stateLabel"
+      [allowExport]="true"
+      exportName="ams-verification-cycles"
       noDataText="No cycles have run yet."
     />
   </section>

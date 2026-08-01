@@ -3,8 +3,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   TemplateRef,
+  computed,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { DxDataGridComponent, DxDataGridModule } from 'devextreme-angular';
@@ -12,7 +14,11 @@ import type { ExportingEvent } from 'devextreme/ui/data_grid';
 import { DxTemplateModule } from 'devextreme-angular/core';
 
 import { PriorityDot } from './priority-dot';
+import { SegmentedFilter } from './segmented-filter';
 import { StatusChip } from './status-chip';
+
+/** The chip that means "do not filter". Not a status any row can hold. */
+const ALL = 'All';
 
 /**
  * How a column should read, not what it contains.
@@ -60,13 +66,14 @@ export interface AmsGridColumn {
     DxTemplateModule,
     NgTemplateOutlet,
     PriorityDot,
+    SegmentedFilter,
     StatusChip,
   ],
   template: `
     <dx-data-grid
       #grid
       class="grid"
-      [dataSource]="data()"
+      [dataSource]="visibleRows()"
       [keyExpr]="keyExpr()"
       [showBorders]="false"
       [showColumnLines]="false"
@@ -83,12 +90,37 @@ export interface AmsGridColumn {
     >
       <dxo-data-grid-scrolling mode="virtual" />
       <dxo-data-grid-sorting mode="multiple" />
+      <dxo-data-grid-filter-row [visible]="filterRow()" />
+      <dxo-data-grid-header-filter [visible]="headerFilter()" />
+      <dxo-data-grid-column-chooser [enabled]="columnChooser()" mode="select" />
       @if (searchable()) {
-        <dxo-data-grid-search-panel [visible]="true" [width]="240" placeholder="Search…" />
+        <dxo-data-grid-search-panel [visible]="true" [width]="220" placeholder="Search…" />
       }
       @if (allowExport()) {
         <dxo-data-grid-export [enabled]="true" [formats]="['xlsx']" />
       }
+
+      <!--
+        The toolbar, declared rather than defaulted.
+
+        Naming it means the chips share the strip DevExtreme was already
+        reserving for the export button instead of adding a second band of
+        chrome above it. Listing an item is also the only way to keep it: an
+        explicit toolbar replaces the default set, so anything omitted here
+        disappears even though its feature is still switched on.
+      -->
+      <dxo-data-grid-toolbar>
+        @if (showChips()) {
+          <dxi-data-grid-item location="before" template="ams-chips" />
+        }
+        <dxi-data-grid-item name="searchPanel" location="after" />
+        <dxi-data-grid-item name="columnChooserButton" location="after" />
+        <dxi-data-grid-item name="exportButton" location="after" />
+      </dxo-data-grid-toolbar>
+
+      <div *dxTemplate="let _ of 'ams-chips'">
+        <ams-segmented-filter [options]="chips()" [value]="status()" (valueChange)="pick($event)" />
+      </div>
 
       @for (column of columns(); track column.dataField) {
         <dxi-data-grid-column
@@ -98,6 +130,7 @@ export interface AmsGridColumn {
           [minWidth]="column.width ? undefined : (column.minWidth ?? 110)"
           [alignment]="column.alignment ?? 'left'"
           [allowSorting]="column.allowSorting ?? true"
+          [editorOptions]="filterEditor"
           [cellTemplate]="'ams-' + (column.kind ?? 'text')"
         />
       }
@@ -217,18 +250,66 @@ export interface AmsGridColumn {
      * across the full width of every grid — read as a rendering fault on the
      * screens where export is the only tool.
      *
-     * Sized to the button it holds instead. An explicit height rather than
+     * Sized to the chip row it holds instead. An explicit height rather than
      * auto: the toolbar positions its sections absolutely, so a collapsed
-     * container leaves the button hanging outside the strip it belongs to.
+     * container leaves its contents hanging outside the strip they belong to.
      */
     ::ng-deep .grid .dx-datagrid-header-panel {
       padding: var(--ams-space-1) var(--ams-space-3);
       border-bottom: 0.0625rem solid var(--ams-line);
     }
 
+    /*
+     * The filter row, made to look like something you can type in.
+     *
+     * DevExtreme renders these editors borderless, so the row arrives as a line
+     * of magnifier glyphs floating on the background with no visible field
+     * around them. It reads as decoration rather than as input, and a filter
+     * nobody recognises as a filter is a filter nobody uses.
+     */
+    ::ng-deep .grid .dx-datagrid-filter-row {
+      background: var(--ams-surface);
+    }
+
+    /*
+     * Six classes deliberately. DevExtreme zeroes the border from
+     * .dx-datagrid-content .dx-datagrid-table .dx-row .dx-editor-cell
+     * .dx-texteditor — five classes — so five here only ties, and a tie goes to
+     * whichever sheet loads last, which is theirs. The failure is quiet and
+     * confusing: the background and the corner radius land because nothing else
+     * claims them, and only the border silently does not.
+     */
+    ::ng-deep
+      .grid
+      .dx-datagrid-content
+      .dx-datagrid-table
+      .dx-datagrid-filter-row
+      .dx-editor-cell
+      .dx-texteditor {
+      border: 0.0625rem solid var(--ams-line);
+      border-radius: var(--ams-radius-sm);
+      background: var(--ams-surface);
+    }
+
+    ::ng-deep
+      .grid
+      .dx-datagrid-content
+      .dx-datagrid-table
+      .dx-datagrid-filter-row
+      .dx-editor-cell
+      .dx-texteditor.dx-state-focused {
+      border-color: var(--ams-brand);
+    }
+
+    ::ng-deep .grid .dx-datagrid-filter-row .dx-editor-cell .dx-texteditor-input {
+      font-size: 0.75rem;
+      min-height: 1.875rem;
+      padding: 0 var(--ams-space-2);
+    }
+
     ::ng-deep .grid .dx-datagrid-header-panel .dx-toolbar,
     ::ng-deep .grid .dx-datagrid-header-panel .dx-toolbar-items-container {
-      height: 2.25rem;
+      height: 2.625rem;
       min-height: 0;
       padding: 0;
     }
@@ -243,9 +324,52 @@ export class EntityGrid<TRow> {
 
   readonly keyExpr = input('id');
 
-  readonly searchable = input(false);
+  readonly searchable = input(true);
+
+  readonly filterRow = input(true);
+
+  readonly headerFilter = input(true);
+
+  readonly columnChooser = input(true);
 
   readonly allowExport = input(false);
+
+  /**
+   * The field the chip row filters on — `status`, `stateLabel`, whichever this
+   * screen calls it. Unset means no chip row.
+   *
+   * A field name rather than a list of chips because the list is a fact about
+   * the data, not a decision the screen gets to make: hard-coding it means a
+   * status added in the back end silently has no chip, and the rows carrying it
+   * are then unreachable from the filter that claims to cover every value.
+   */
+  readonly statusField = input<string | null>(null);
+
+  /**
+   * Curated chip order, for the screens where the values have a sequence.
+   *
+   * Assets run In Stock → Allocated → Under Repair → Scrapped, which is a
+   * lifecycle; alphabetical would interleave them meaninglessly. Only affects
+   * order — a value present in the data but missing here still gets a chip,
+   * because the alternative is rows nothing can filter to.
+   */
+  readonly statusOrder = input<readonly string[]>([]);
+
+  /**
+   * Chips the screen supplies itself, for the registers that filter on the
+   * server.
+   *
+   * Assets narrows through the API because the browser only ever holds a page
+   * of a real register: filtering those rows client-side answers "Allocated"
+   * with the allocated rows *of the first five hundred*, which is a wrong
+   * answer wearing the shape of a right one.
+   *
+   * Deriving the chips there would also eat itself — once the server returns
+   * only allocated rows, "allocated" is the sole value present and every other
+   * chip disappears, stranding the user in the filter they picked. So an
+   * explicit list means: show these, filter nothing, tell me what was clicked.
+   */
+  readonly statusOptions = input<readonly string[] | null>(null);
 
   readonly exportName = input('ams-export');
 
@@ -259,6 +383,101 @@ export class EntityGrid<TRow> {
   readonly actionsWidth = input<number>(150);
 
   readonly rowActivated = output<TRow>();
+
+  /** The chip the user picked. `ALL` when the filter is off. */
+  readonly statusChanged = output<string>();
+
+  protected readonly status = signal(ALL);
+
+  /**
+   * The filter row's editors, outlined rather than filled.
+   *
+   * The theme's filled variant draws no border and tints nothing, so a filter
+   * row arrives as a line of magnifier glyphs on the page background with no
+   * field visible around them — input that does not look like input. Set here
+   * rather than in CSS because the theme's own rules win, and rather than
+   * globally because this is a statement about grids, not about every editor in
+   * the app.
+   *
+   * A field, not an inline literal: a fresh object each cycle makes DevExtreme
+   * tear the editors down and rebuild them, which drops whatever is half-typed.
+   */
+  protected readonly filterEditor = { stylingMode: 'outlined' } as const;
+
+  /**
+   * The chips, read off the rows rather than declared.
+   *
+   * Values the data does not contain get no chip: a filter offering a state
+   * that always yields an empty grid reads as a broken screen rather than as an
+   * accurate statement about the register.
+   */
+  protected readonly chips = computed<readonly string[]>(() => {
+    const supplied = this.statusOptions();
+
+    if (supplied) {
+      return supplied.includes(ALL) ? supplied : [ALL, ...supplied];
+    }
+
+    const field = this.statusField();
+
+    if (!field) {
+      return [];
+    }
+
+    const present = new Set<string>();
+
+    for (const row of this.data()) {
+      const value = (row as Record<string, unknown>)[field];
+
+      if (typeof value === 'string' && value.trim()) {
+        present.add(value);
+      }
+    }
+
+    const curated = this.statusOrder().filter((value) => present.has(value));
+    const rest = [...present].filter((value) => !curated.includes(value)).sort();
+
+    return [ALL, ...curated, ...rest];
+  });
+
+  /**
+   * Whether the chip row is worth showing.
+   *
+   * Derived chips need two real values behind them. Every account being active
+   * yields "All / Active", which is a filter with nothing to filter — it takes
+   * up the strip, invites a click, and does the same thing whichever chip is
+   * pressed. A screen that supplies its own list is exempt: it is describing
+   * states the register can be in, not the ones today's rows happen to show.
+   */
+  protected readonly showChips = computed(() =>
+    this.statusOptions() ? this.chips().length > 1 : this.chips().length > 2,
+  );
+
+  /**
+   * The chip filter, applied to the data rather than to the grid.
+   *
+   * `filterValue` is the grid's *combined* filter — writing to it would wipe
+   * whatever the user typed into the filter row. Narrowing the source instead
+   * leaves the row filter, the header filters and the search box composing on
+   * top of the chip, which is the behaviour the three of them together imply.
+   */
+  protected readonly visibleRows = computed<readonly TRow[]>(() => {
+    const field = this.statusField();
+    const chosen = this.status();
+
+    // Supplied chips mean the screen is already filtering; narrowing here as
+    // well would hide rows it deliberately returned.
+    if (this.statusOptions() || !field || chosen === ALL || !this.chips().includes(chosen)) {
+      return this.data();
+    }
+
+    return this.data().filter((row) => (row as Record<string, unknown>)[field] === chosen);
+  });
+
+  protected pick(value: string): void {
+    this.status.set(value);
+    this.statusChanged.emit(value);
+  }
 
   /**
    * The export, done properly.

@@ -94,10 +94,23 @@ describe('UserAdminPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    // Scoped to the detail panel, because the grid's chip row also offers a
+    // "Locked" chip and "Locked" contains "Lock" — a page-wide search finds the
+    // filter before it finds the action, and would pass or fail on chip
+    // wording rather than on what this account's button says.
+    const panel = fixture.nativeElement.querySelector('.detail') as HTMLElement;
+
+    const actions = [...panel.querySelectorAll('dx-button, .dx-button, button')].map(
+      (element) => element.textContent ?? '',
+    );
+
+    const locking = actions.filter((label) => /lock/i.test(label));
+
     // Offering "Lock" on an already-locked account is a button that either does
-    // nothing or does the opposite of what it says.
-    expect(buttonWith(fixture, 'Unlock')).toBeDefined();
-    expect(buttonWith(fixture, 'Lock')?.textContent).toContain('Unlock');
+    // nothing or does the opposite of what it says. Matched case-insensitively
+    // because "Unlock" does not contain "Lock".
+    expect(locking.length).toBeGreaterThan(0);
+    expect(locking.every((label) => /unlock/i.test(label))).toBe(true);
   });
 
   it('ResetPassword_OnSuccess_RevealsTheTemporaryPasswordOnce', async () => {

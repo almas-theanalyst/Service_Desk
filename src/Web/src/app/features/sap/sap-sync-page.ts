@@ -9,10 +9,10 @@ import { AmsGridColumn, EntityGrid } from '../../shared/ui/entity-grid';
 import { PageHeader } from '../../shared/ui/page-header';
 
 const COLUMNS: readonly AmsGridColumn[] = [
-  { dataField: 'occurredOnUtc', caption: 'When', width: 130, kind: 'date' },
+  { dataField: 'startedOnUtc', caption: 'When', width: 130, kind: 'date' },
   { dataField: 'direction', caption: 'Direction', width: 100 },
   { dataField: 'syncType', caption: 'Type', width: 160, kind: 'strong' },
-  { dataField: 'status', caption: 'Status', width: 110, kind: 'status' },
+  { dataField: 'outcome', caption: 'Status', width: 110, kind: 'status' },
   { dataField: 'message', caption: 'Message' },
 ];
 
@@ -53,6 +53,9 @@ const COLUMNS: readonly AmsGridColumn[] = [
       [data]="rows()"
       [columns]="columns"
       [actions]="actions"
+      statusField="outcome"
+      [allowExport]="true"
+      exportName="ams-sap-sync"
       noDataText="No sync activity yet."
       height="calc(100vh - 12rem)"
     />

@@ -35,6 +35,9 @@
       [data]="departmentRows()"
       [columns]="departmentColumns"
       [actions]="canEdit() ? deptActions : null"
+      statusField="statusName"
+      [allowExport]="true"
+      exportName="ams-departments"
       noDataText="No departments yet."
     />
 

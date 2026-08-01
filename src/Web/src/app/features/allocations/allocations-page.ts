@@ -69,6 +69,9 @@ const COLUMNS: readonly AmsGridColumn[] = [
       [data]="rows()"
       [columns]="columns"
       [actions]="actions"
+      statusField="displayStatus"
+      [allowExport]="true"
+      exportName="ams-allocations"
       height="calc(100vh - 16rem)"
       noDataText="No allocations recorded yet."
     />

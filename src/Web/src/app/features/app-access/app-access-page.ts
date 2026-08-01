@@ -70,7 +70,9 @@ const COLUMNS: readonly AmsGridColumn[] = [
       [data]="rows()"
       [columns]="columns"
       [actions]="actions"
-      [searchable]="true"
+      statusField="state"
+      [allowExport]="true"
+      exportName="ams-app-access"
       noDataText="No application access granted yet."
     />
 
@@ -130,6 +132,11 @@ export class AppAccessPage {
     (this.grantsResource.value() ?? []).map((grant) => ({
       ...grant,
       statusLabel: grant.revokedOnUtc ? `Revoked ${this.formatDate(grant.revokedOnUtc)}` : 'Active',
+      // What the chip row filters on. `statusLabel` carries the revocation date
+      // for the reader's benefit, which makes every revoked grant its own
+      // distinct value — a filter offering "Revoked 3 Mar 2026" as a category is
+      // one chip per row and no way to ask the question people actually ask.
+      state: grant.revokedOnUtc ? 'Revoked' : 'Active',
     })),
   );
 

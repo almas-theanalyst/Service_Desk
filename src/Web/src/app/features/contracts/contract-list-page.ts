@@ -69,6 +69,8 @@ const COLUMNS: readonly AmsGridColumn[] = [
       [columns]="columns"
       [actions]="actions"
       [actionsWidth]="230"
+      [allowExport]="true"
+      exportName="ams-contracts"
       height="calc(100vh - 12rem)"
       noDataText="No contracts on file."
     />

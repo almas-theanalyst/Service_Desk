@@ -13,7 +13,6 @@ import { ToastService } from '../../core/ui/toast.service';
 import { AmsGridColumn, EntityGrid } from '../../shared/ui/entity-grid';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { PageHeader } from '../../shared/ui/page-header';
-import { SegmentedFilter } from '../../shared/ui/segmented-filter';
 import { StatusChip } from '../../shared/ui/status-chip';
 
 import { TicketFormDialog } from './ticket-form-dialog';
@@ -72,7 +71,6 @@ interface TicketRow extends RequestListItem {
     EmptyState,
     EntityGrid,
     PageHeader,
-    SegmentedFilter,
     StatusChip,
     TicketFormDialog,
   ],

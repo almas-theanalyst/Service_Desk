@@ -1,6 +1,4 @@
 <ams-page-header title="Service desk" [count]="countLabel()">
-  <ams-segmented-filter [options]="filters" [(value)]="filter" />
-
   @if (canCreate()) {
     <dx-button
       type="default"
@@ -15,6 +13,10 @@
 <ams-entity-grid
   [data]="rows()"
   [columns]="columns"
+  [statusOptions]="filters"
+  (statusChanged)="filter.set($event)"
+  [allowExport]="true"
+  exportName="ams-tickets"
   height="calc(100vh - 26rem)"
   [noDataText]="emptyText()"
   (rowActivated)="select($event)"
