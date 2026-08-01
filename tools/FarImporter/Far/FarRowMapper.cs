@@ -66,7 +66,21 @@ internal static class FarRowMapper
     /// <summary>Where assets whose register category is blank or unrecognised land.</summary>
     internal const string UncategorisedCategory = "Uncategorised";
 
-    public static bool TryMap(FarRow row, out MappedAsset mapped, out FarRejection? rejection)
+    /// <summary>
+    /// Maps a row, collecting anything worth a second look into
+    /// <paramref name="warnings"/>.
+    /// </summary>
+    /// <remarks>
+    /// Warnings are separate from rejections because they describe a field that
+    /// could not be believed, not a row that could not be imported. Dropping the
+    /// asset over one bad date would make AMS hold fewer assets than the
+    /// spreadsheet it was loaded from.
+    /// </remarks>
+    public static bool TryMap(
+        FarRow row,
+        out MappedAsset mapped,
+        out FarRejection? rejection,
+        ICollection<FarRejection>? warnings = null)
     {
         ArgumentNullException.ThrowIfNull(row);
 
@@ -85,6 +99,12 @@ internal static class FarRowMapper
             return false;
         }
 
+        (DateOnly? calibrationStart, DateOnly? calibrationEnd) = Window(
+            row, row.CalibrationStartDate, row.CalibrationEndDate, "Calibration", warnings);
+
+        (DateOnly? warrantyStart, DateOnly? warrantyEnd) = Window(
+            row, row.WarrantyStartDate, row.WarrantyEndDate, "Warranty", warnings);
+
         mapped = new MappedAsset
         {
             AssetNumber = row.AssetNumber.Trim(),
@@ -102,14 +122,49 @@ internal static class FarRowMapper
             InvoiceNumber = row.InvoiceNumber?.Trim(),
             AcquisitionDate = row.FirstAcquisitionDate,
             PurchaseCost = ResolveCost(row),
-            WarrantyStartDate = row.WarrantyStartDate,
-            WarrantyEndDate = row.WarrantyEndDate,
-            CalibrationStartDate = row.CalibrationStartDate,
-            CalibrationEndDate = row.CalibrationEndDate,
+            WarrantyStartDate = warrantyStart,
+            WarrantyEndDate = warrantyEnd,
+            CalibrationStartDate = calibrationStart,
+            CalibrationEndDate = calibrationEnd,
             Remarks = ResolveRemarks(row),
         };
 
         return true;
+    }
+
+    /// <summary>
+    /// A start/end pair, dropped whole if it runs backwards.
+    /// </summary>
+    /// <remarks>
+    /// The schema refuses an end before a start (CK_Asset_CalibrationWindow), and
+    /// the register contains one: IEQ082025-153954 calibrated from 2025-06-23 to
+    /// 2025-06-22. Someone typed a day wrong.
+    /// <para>
+    /// Both dates go, rather than one being kept or the pair being swapped.
+    /// Keeping one leaves a half-window that reads as fact; swapping them invents
+    /// a calibration period nobody recorded. Dropping both says the only true
+    /// thing available — that this window is not known — and the warning is what
+    /// gets it corrected at source.
+    /// </para>
+    /// </remarks>
+    private static (DateOnly? Start, DateOnly? End) Window(
+        FarRow row,
+        DateOnly? start,
+        DateOnly? end,
+        string label,
+        ICollection<FarRejection>? warnings)
+    {
+        if (start is null || end is null || end >= start)
+        {
+            return (start, end);
+        }
+
+        warnings?.Add(new FarRejection(
+            row.RowNumber,
+            row.AssetNumber,
+            $"{label} ends ({end:yyyy-MM-dd}) before it starts ({start:yyyy-MM-dd}); both dates were dropped."));
+
+        return (null, null);
     }
 
     /// <summary>
@@ -205,6 +260,9 @@ internal static class FarRowMapper
         return row.OriginalValue is > 0 ? row.OriginalValue : null;
     }
 
+    /// <summary>What the Remarks column holds. Matches AssetConfiguration.</summary>
+    internal const int RemarksLimit = 1000;
+
     /// <summary>
     /// The note that travels with the asset.
     /// </summary>
@@ -213,6 +271,14 @@ internal static class FarRowMapper
     /// than dropped. AMS has one level of location and the register has two —
     /// branch and spot within it — and the finer one is what a person actually
     /// uses to go and find the thing during a physical verification.
+    /// <para>
+    /// Capped, because the register's longest narration runs to 1,396 characters
+    /// against a 1,000-character column. The location and the group are kept
+    /// whole and the narration is what gives way: the first two are short,
+    /// structured and the reason this field exists, while the third is free text
+    /// somebody typed. Losing the tail of a sentence is recoverable; losing the
+    /// location means not knowing where the asset is.
+    /// </para>
     /// </remarks>
     internal static string? ResolveRemarks(FarRow row)
     {
@@ -230,11 +296,29 @@ internal static class FarRowMapper
             parts.Add($"Group: {row.TechnicalGroup.Trim()}");
         }
 
-        if (!string.IsNullOrWhiteSpace(row.Narration))
+        if (parts.Count == 0 && string.IsNullOrWhiteSpace(row.Narration))
         {
-            parts.Add(row.Narration.Trim());
+            return null;
         }
 
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
+        string prefix = string.Join(" · ", parts);
+
+        if (string.IsNullOrWhiteSpace(row.Narration))
+        {
+            return Clip(prefix, RemarksLimit);
+        }
+
+        string separator = prefix.Length == 0 ? string.Empty : " · ";
+        int room = RemarksLimit - prefix.Length - separator.Length;
+
+        // No room left for the narration at all: keep the structured part rather
+        // than returning something that fits but says nothing.
+        return room <= 1
+            ? Clip(prefix, RemarksLimit)
+            : prefix + separator + Clip(row.Narration.Trim(), room);
     }
+
+    /// <summary>Shortens to fit, marking that something was dropped.</summary>
+    private static string Clip(string value, int limit) =>
+        value.Length <= limit ? value : string.Concat(value.AsSpan(0, limit - 1).TrimEnd(), "…");
 }

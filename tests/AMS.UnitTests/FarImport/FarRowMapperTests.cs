@@ -167,6 +167,56 @@ public sealed class FarRowMapperTests
     }
 
     [Fact]
+    public void LongNotes_AreCutToFitTheColumn()
+    {
+        // The register's longest narration is 1,396 characters against a
+        // 1,000-character column. Uncapped, the import fails partway through the
+        // first batch — and a dry run that skipped the write reported it clean.
+        FarRow row = Row() with
+        {
+            Location = "Cochin_Install",
+            TechnicalGroup = "Rapid inst tool kit",
+            Narration = new string('x', 2000),
+        };
+
+        string? remarks = FarRowMapper.ResolveRemarks(row);
+
+        remarks.ShouldNotBeNull();
+        remarks.Length.ShouldBeLessThanOrEqualTo(FarRowMapper.RemarksLimit);
+    }
+
+    [Fact]
+    public void WhenNotesAreCut_TheLocationSurvives()
+    {
+        // The narration gives way, not the location. Losing the tail of a
+        // sentence somebody typed is recoverable; losing where the asset is
+        // defeats the reason the field is populated at all.
+        FarRow row = Row() with
+        {
+            Location = "Cochin_Install",
+            TechnicalGroup = "Rapid inst tool kit",
+            Narration = new string('x', 2000),
+        };
+
+        string? remarks = FarRowMapper.ResolveRemarks(row);
+
+        remarks.ShouldNotBeNull();
+        remarks.ShouldStartWith("Location: Cochin_Install");
+        remarks.ShouldContain("Rapid inst tool kit");
+        remarks.ShouldEndWith("…");
+    }
+
+    [Fact]
+    public void ALongLocationAlone_IsStillCut()
+    {
+        // No narration to give way, so the structured part itself is clipped
+        // rather than handed to the database at full length.
+        FarRow row = Row() with { Location = new string('y', 1500) };
+
+        FarRowMapper.ResolveRemarks(row)!.Length.ShouldBeLessThanOrEqualTo(FarRowMapper.RemarksLimit);
+    }
+
+    [Fact]
     public void NoNotes_MeansNoRemarks()
     {
         // An empty string here would overwrite whatever a person had typed into

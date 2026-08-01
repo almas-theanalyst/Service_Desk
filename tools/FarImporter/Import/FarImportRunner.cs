@@ -42,7 +42,7 @@ internal sealed class FarImportRunner(AmsDbContext db, IClock clock)
 
         foreach (FarRow row in rows)
         {
-            if (FarRowMapper.TryMap(row, out MappedAsset asset, out FarRejection? rejection))
+            if (FarRowMapper.TryMap(row, out MappedAsset asset, out FarRejection? rejection, summary.Warnings))
             {
                 mapped.Add(asset);
             }
@@ -78,15 +78,17 @@ internal sealed class FarImportRunner(AmsDbContext db, IClock clock)
         await UpsertAssetsAsync(unique.Values, statuses, locations, categories, vendors, employees, summary, cancellationToken)
             .ConfigureAwait(false);
 
-        if (dryRun)
-        {
-            // Everything above ran against a real context so the counts are real;
-            // discarding here is what makes --dry-run worth trusting. Reporting
-            // numbers produced by a different code path would be reporting on a
-            // run that never happened.
-            return summary;
-        }
-
+        // Saved on a dry run too, and rolled back by the caller's transaction.
+        //
+        // Returning before this is what an earlier version did, and it made
+        // --dry-run worse than useless: it reported 7,413 assets ready to import
+        // and 0 rejections, then the real run failed on the first batch because
+        // one asset's remarks were 1,396 characters against a 1,000-character
+        // column. The dry run had counted rows it never attempted to write.
+        //
+        // A rehearsal that skips the step which fails is not a rehearsal. Every
+        // constraint the database has — lengths, keys, nullability — is only
+        // enforced here, so this line has to run for the answer to mean anything.
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return summary;
