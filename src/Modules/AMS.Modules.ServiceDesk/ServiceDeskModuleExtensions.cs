@@ -1,3 +1,12 @@
+using AMS.Modules.ServiceDesk.Approvals;
+using AMS.Modules.ServiceDesk.Features.CancelApproval;
+using AMS.Modules.ServiceDesk.Features.CreateApprovalWorkflow;
+using AMS.Modules.ServiceDesk.Features.DecideApproval;
+using AMS.Modules.ServiceDesk.Features.GetRequestApproval;
+using AMS.Modules.ServiceDesk.Features.PublishApprovalWorkflow;
+using AMS.Modules.ServiceDesk.Features.SearchApprovalWorkflows;
+using AMS.Modules.ServiceDesk.Features.SearchMyApprovals;
+using AMS.Modules.ServiceDesk.Features.SubmitForApproval;
 using AMS.Modules.ServiceDesk.Features.AddRequestAttachment;
 using AMS.Modules.ServiceDesk.Features.AddRequestNote;
 using AMS.Modules.ServiceDesk.Features.AssignServiceRequest;
@@ -40,8 +49,8 @@ namespace AMS.Modules.ServiceDesk;
 /// <remarks>
 /// Being built in three passes, because this module is 20 tables — more than
 /// Allocations, Movements and Transfers together. Pass one is the master data
-/// a ticket refers to; pass two is the tickets themselves; the approval
-/// workflow follows.
+/// a ticket refers to, pass two the tickets themselves, and pass three the
+/// approval workflow a new service request runs through.
 /// </remarks>
 public static class ServiceDeskModuleExtensions
 {
@@ -53,6 +62,10 @@ public static class ServiceDeskModuleExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddModuleDbContext<ServiceDeskDbContext>(ServiceDeskDbContext.SchemaName);
+
+        // Turns a stage's approver RULES into the people who must decide, using
+        // Identity's and Organization's PublicApi contracts (rule 3).
+        services.AddScoped<ApproverResolver>();
 
         AddHandlers(services);
 
@@ -125,6 +138,16 @@ public static class ServiceDeskModuleExtensions
         SendRequestEmailEndpoint.Map(group);
         AddRequestAttachmentEndpoint.Map(group);
 
+        // The approval workflow: its configuration, and the runs it produces.
+        SearchApprovalWorkflowsEndpoint.Map(group);
+        CreateApprovalWorkflowEndpoint.Map(group);
+        PublishApprovalWorkflowEndpoint.Map(group);
+        SubmitForApprovalEndpoint.Map(group);
+        SearchMyApprovalsEndpoint.Map(group);
+        GetRequestApprovalEndpoint.Map(group);
+        DecideApprovalEndpoint.Map(group);
+        CancelApprovalEndpoint.Map(group);
+
         return endpoints;
     }
 
@@ -154,5 +177,14 @@ public static class ServiceDeskModuleExtensions
         services.AddScoped<IRequestHandler<AddRequestNoteCommand, AddRequestNoteResponse>, AddRequestNoteHandler>();
         services.AddScoped<IRequestHandler<SendRequestEmailCommand, SendRequestEmailResponse>, SendRequestEmailHandler>();
         services.AddScoped<IRequestHandler<AddRequestAttachmentCommand, AddRequestAttachmentResponse>, AddRequestAttachmentHandler>();
+
+        services.AddScoped<IRequestHandler<SearchApprovalWorkflowsQuery, SearchApprovalWorkflowsResponse>, SearchApprovalWorkflowsHandler>();
+        services.AddScoped<IRequestHandler<CreateApprovalWorkflowCommand, CreateApprovalWorkflowResponse>, CreateApprovalWorkflowHandler>();
+        services.AddScoped<IRequestHandler<PublishApprovalWorkflowCommand, PublishApprovalWorkflowResponse>, PublishApprovalWorkflowHandler>();
+        services.AddScoped<IRequestHandler<SubmitForApprovalCommand, SubmitForApprovalResponse>, SubmitForApprovalHandler>();
+        services.AddScoped<IRequestHandler<SearchMyApprovalsQuery, SearchMyApprovalsResponse>, SearchMyApprovalsHandler>();
+        services.AddScoped<IRequestHandler<GetRequestApprovalQuery, GetRequestApprovalResponse>, GetRequestApprovalHandler>();
+        services.AddScoped<IRequestHandler<DecideApprovalCommand, DecideApprovalResponse>, DecideApprovalHandler>();
+        services.AddScoped<IRequestHandler<CancelApprovalCommand, CancelApprovalResponse>, CancelApprovalHandler>();
     }
 }

@@ -1,3 +1,5 @@
+using AMS.Modules.Organization.PublicApi;
+using AMS.Modules.Organization.PublicApi.Organization;
 using AMS.Modules.Organization.Features.CreateApplication;
 using AMS.Modules.Organization.Features.CreateDepartment;
 using AMS.Modules.Organization.Features.CreateEmployee;
@@ -53,6 +55,13 @@ public static class OrganizationModuleExtensions
         // REQUEST'S connection so one transaction can span modules (rule 4a).
         // A context that opened its own connection could not take part.
         services.AddModuleDbContext<OrganizationDbContext>(OrganizationDbContext.SchemaName);
+
+        // Rule 3: what other modules may ask this one, and the only way
+
+        // they may ask it.
+
+        services.AddScoped<IEmployeeDirectory, EmployeeDirectory>();
+
 
         AddHandlers(services);
 

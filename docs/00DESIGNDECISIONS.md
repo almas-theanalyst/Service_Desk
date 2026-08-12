@@ -16,6 +16,108 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — ServiceDesk pass 3, two new contracts, and a test that caught a rollback I was relying on
+
+Eight slices: the routes and their versions, submit, My Approvals, the run,
+decide, cancel. Forty-four tests. **ServiceDesk is complete** — 20 tables, 29
+slices, 130 tests.
+
+### Identity and Organization now publish contracts
+
+Approver resolution needs to know who holds a role, who holds a capability at a
+branch, and who somebody reports to. None of that is ServiceDesk's to read, so
+rule 3 applies and two new contract assemblies exist:
+
+| Assembly | Contract | Answers |
+|---|---|---|
+| `AMS.Modules.Identity.PublicApi` | `IUserDirectory` | who is this, who holds a role, who holds a capability (optionally at one branch) |
+| `AMS.Modules.Organization.PublicApi` | `IEmployeeDirectory` | who does this employee report to, and where do they work |
+
+Both are read-only, deliberately. Another module may need to write to somebody;
+none of them may create a user or grant a capability.
+
+`EffectiveAccess` carried a remark saying other modules never ask Identity
+about capabilities. That was right about **authorisation** — the caller's own
+capabilities are read from the token, resolved once at sign-in — and wrong as a
+general statement, because approval routing has to address *the people who can
+approve*. The remark is corrected and the new set-based query lives in that
+same class, so "a deny beats a role grant" still has exactly one
+implementation.
+
+`ApproverResolver` is testable without an Identity database standing behind it,
+which is the whole return on rule 3.
+
+### The rules are the question; the participants are the answer
+
+Approvers are resolved once, when their level's turn comes, and snapshotted
+into `RequestApprovalParticipant` with name and address. A promotion, a rename,
+a leaver: none of them may rewrite who was asked to approve something last
+month.
+
+Only the **first** level resolves at submission. Later levels resolve as they
+activate, because a fortnight into a long approval "the requester's manager"
+should be whoever that is then.
+
+The same person reached by two rules is one approver. Asking somebody twice and
+then waiting for both answers is a level that can never complete.
+
+### A test caught me relying on the transaction
+
+`SubmitForApproval` used to write the instance and its steps, then resolve, and
+return an error if nobody was found — correct, because the dispatcher owns one
+transaction per command and the error unwinds everything.
+
+The handler tests call handlers directly, with no dispatcher. The run stayed
+behind, and `A_route_that_resolves_to_nobody_does_not_start_a_run` failed on
+exactly that.
+
+The fix is not a transaction in the test. **Resolution now happens before a
+single row is written.** The old shape was correct only because of something
+outside the handler, and a run that started with nobody to ask would sit
+Pending for ever if that ever stopped being true.
+
+### Smaller decisions
+
+- **A whole route arrives at once** — stages and their rules together — for the
+  same reason a support team's membership does. An endpoint per stage would let
+  a half-built route be picked up by a submission.
+- **A route is created as a draft** and claims the single live-default slot at
+  publication, not before. An unpublished default would take that slot
+  (`UX_ApprovalWorkflowDefinition_OneActiveDefault`) from the route currently
+  doing the job.
+- **A version with approvals still running cannot be retired.** The runs
+  survive either way — their steps are snapshots — but the administrator should
+  find out first, not afterwards.
+- **A rejection sinks the level under both modes.** A level exists to let
+  somebody say no.
+- **An optional approver cannot hold up an `All` level**, or `IsRequired` would
+  be a decoration.
+- **Settling a level closes out everybody who never answered.** Left Pending
+  they sit in somebody's My Approvals asking for a decision that can no longer
+  change anything.
+- **`ClientDecisionId` makes a retry safe**, and the replay check runs before
+  every other rule — a client asking whether its own earlier call got through
+  should not be told "the level is finished".
+- **The seven-branch `CK_ApprovalStageApproverRule_Value` is checked in the
+  handler**, by name. The 500 it produces tells an administrator nothing about
+  which field they left empty.
+- **Nothing is deleted.** Cancelling marks the run Cancelled with who and why;
+  R2-12's NO ACTION foreign keys make that a fact rather than an intention.
+
+### Not built, and deliberately
+
+The reminder, escalation and notification worker. `ApprovalNotificationLog`,
+`IX_RequestApprovalStep_Due` and the stage timer columns all exist and are
+written correctly, so the worker has everything it needs — but it belongs with
+the Notifications module and its outbox, not here. Until it ships, an approval
+nobody acts on stays Pending and nothing chases it.
+
+**Verified:** 520 tests, 0 failures. Parity 1,180 objects across seven schemas.
+
+**Documents updated:** none — pass 3 changed no schema.
+
+---
+
 ## 2026-08-12 — ServiceDesk pass 2, the SLA clock, and reference data no migration ships
 
 Nine slices: raise, My Requests, the queue, detail, assign, change status, note,

@@ -27,8 +27,13 @@ public sealed record EffectiveAccessSet(
 /// screen to be a lie.
 /// </para>
 /// <para>
-/// Not a public API of the module. Other modules read capabilities from the
-/// token, never by asking Identity.
+/// No module asks this class whether the CALLER may do something — that is
+/// read from the token, resolved once at sign-in. What another module may ask,
+/// through <c>IUserDirectory</c>, is who ELSE holds a capability: approval
+/// routing has to address the people who can approve, and SLA escalation the
+/// people who can be escalated to. Answering that is
+/// <see cref="UsersWithAsync"/>, and it lives here so the deny rule below has
+/// exactly one implementation.
 /// </para>
 /// </remarks>
 public sealed class EffectiveAccess(IdentityDbContext db)
@@ -81,5 +86,57 @@ public sealed class EffectiveAccess(IdentityDbContext db)
                 .ToListAsync(ct);
 
         return new EffectiveAccessSet(hasAllBranches, branchIds, effective);
+    }
+
+    /// <summary>
+    /// Everybody who effectively holds a capability, optionally narrowed to
+    /// those who can act at one branch.
+    /// </summary>
+    /// <param name="capabilityName">Spelled as the seed spells it.</param>
+    /// <param name="branchId">
+    /// When given: users scoped to that branch, plus users with all-branch
+    /// access, who are able to act anywhere by definition.
+    /// </param>
+    /// <param name="ct">Cancellation.</param>
+    /// <remarks>
+    /// The same three rules as <see cref="ResolveAsync"/> — an inactive role
+    /// grants nothing, an override grants, a deny beats both — asked the other
+    /// way round. Set-based rather than a loop over users calling
+    /// <see cref="ResolveAsync"/>: an approval route resolved user by user
+    /// would be one query per employee in the company.
+    /// </remarks>
+    public async Task<IReadOnlyList<int>> UsersWithAsync(
+        string capabilityName,
+        int? branchId,
+        CancellationToken ct)
+    {
+        var fromRoles = db.UserRoles
+            .Where(ur => db.Roles.Any(r => r.Id == ur.RoleId && r.IsActive))
+            .Where(ur => db.RoleCapabilities.Any(
+                rc => rc.RoleId == ur.RoleId && rc.CapabilityName == capabilityName))
+            .Select(ur => ur.UserId);
+
+        var granted = db.UserCapabilityOverrides
+            .Where(o => o.CapabilityName == capabilityName && o.IsGranted)
+            .Select(o => o.UserId);
+
+        var candidates = fromRoles.Union(granted);
+
+        var query = db.Users
+            .AsNoTracking()
+            .Where(u => u.IsActive && candidates.Contains(u.Id))
+            .Where(u => !db.UserCapabilityOverrides.Any(
+                o => o.UserId == u.Id
+                    && o.CapabilityName == capabilityName
+                    && !o.IsGranted));
+
+        if (branchId is { } branch)
+        {
+            query = query.Where(u =>
+                u.HasAllBranches
+                || db.UserBranches.Any(b => b.UserId == u.Id && b.LocationId == branch));
+        }
+
+        return await query.Select(u => u.Id).OrderBy(id => id).ToListAsync(ct);
     }
 }

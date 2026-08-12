@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\AMS.SharedKernel\AMS.SharedKernel.csproj" />
+    <ProjectReference Include="..\AMS.Modules.Identity.PublicApi\AMS.Modules.Identity.PublicApi.csproj" />
     <ProjectReference Include="..\..\AMS.SharedKernel.Web\AMS.SharedKernel.Web.csproj" />
     <ProjectReference Include="..\..\AMS.SharedKernel.Persistence\AMS.SharedKernel.Persistence.csproj" />
   </ItemGroup>

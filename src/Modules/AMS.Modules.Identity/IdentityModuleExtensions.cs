@@ -1,3 +1,5 @@
+using AMS.Modules.Identity.PublicApi;
+using AMS.Modules.Identity.PublicApi.Identity;
 using AMS.Modules.Identity.Authentication;
 using AMS.Modules.Identity.Features.AssignUserRoles;
 using AMS.Modules.Identity.Features.ChangeMyPassword;
@@ -23,7 +25,6 @@ using AMS.Modules.Identity.Features.UpdateRole;
 using AMS.Modules.Identity.Features.UpdateUser;
 using AMS.Modules.Identity.Features.VerifyMfaCode;
 using AMS.Modules.Identity.Persistence;
-using AMS.Modules.Identity.PublicApi;
 using AMS.SharedKernel.Messaging;
 using AMS.SharedKernel.Persistence;
 using AMS.SharedKernel.Persistence.Transactions;
@@ -64,6 +65,13 @@ public static class IdentityModuleExtensions
         // that shows somebody's access and the token that grants it cannot
         // disagree.
         services.AddScoped<EffectiveAccess>();
+
+        // Rule 3: what other modules may ask this one, and the only way
+
+        // they may ask it.
+
+        services.AddScoped<IUserDirectory, UserDirectory>();
+
 
         AddHandlers(services);
 

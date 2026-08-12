@@ -11,6 +11,8 @@
     <Project Path="src/Modules/AMS.Modules.Allocations/AMS.Modules.Allocations.csproj" />
     <Project Path="src/Modules/AMS.Modules.Assets/AMS.Modules.Assets.csproj" />
     <Project Path="src/Modules/AMS.Modules.Assets.PublicApi/AMS.Modules.Assets.PublicApi.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Identity.PublicApi/AMS.Modules.Identity.PublicApi.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Organization.PublicApi/AMS.Modules.Organization.PublicApi.csproj" />
     <Project Path="src/Modules/AMS.Modules.Audit/AMS.Modules.Audit.csproj" />
     <Project Path="src/Modules/AMS.Modules.Contracts/AMS.Modules.Contracts.csproj" />
     <Project Path="src/Modules/AMS.Modules.DataImport/AMS.Modules.DataImport.csproj" />

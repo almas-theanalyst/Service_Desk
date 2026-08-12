@@ -44,6 +44,24 @@ public sealed class ServiceDeskFixture : IAsyncLifetime
 
     public TestCurrentUser CurrentUser { get; } = new();
 
+    /// <summary>
+    /// Identity and Organization, as far as approval routing is concerned.
+    /// </summary>
+    /// <remarks>
+    /// Seeded with the people the approval tests route to. Reset does not
+    /// clear them: they stand for records in two other modules' databases,
+    /// which this module's tests do not own and cannot empty.
+    /// </remarks>
+    public FakeUserDirectory Users { get; } = new FakeUserDirectory()
+        .With(1, "Test Admin", "admin@fujitec.co.in", employeeId: 1)
+        .With(20, "R Kumar", "kumar@fujitec.co.in", employeeId: 200)
+        .With(30, "S Iyer", "iyer@fujitec.co.in", employeeId: 300);
+
+    public FakeEmployeeDirectory Employees { get; } = new FakeEmployeeDirectory()
+        .Reports(100, 200)
+        .Reports(200, 300)
+        .At(100, 2);
+
     /// <summary>The same registrations the module makes.</summary>
     public SqlErrorTranslator SqlErrors { get; } = new SqlErrorTranslator()
         .Register("UX_RequestStatus_Name", "RequestStatus.NameTaken",
@@ -131,6 +149,14 @@ public sealed class ServiceDeskFixture : IAsyncLifetime
     /// an e-mail cannot vanish out from under the entry describing it).
     /// </summary>
     public async Task ResetAsync() => await ExecuteAsync("""
+        DELETE FROM [ServiceDesk].[ApprovalNotificationLog];
+        DELETE FROM [ServiceDesk].[RequestApprovalDecision];
+        DELETE FROM [ServiceDesk].[RequestApprovalParticipant];
+        DELETE FROM [ServiceDesk].[RequestApprovalStep];
+        DELETE FROM [ServiceDesk].[RequestApprovalInstance];
+        DELETE FROM [ServiceDesk].[ApprovalStageApproverRule];
+        DELETE FROM [ServiceDesk].[ApprovalWorkflowStage];
+        DELETE FROM [ServiceDesk].[ApprovalWorkflowDefinition];
         DELETE FROM [ServiceDesk].[RequestAttachment];
         DELETE FROM [ServiceDesk].[RequestHistory];
         DELETE FROM [ServiceDesk].[RequestEmail];
