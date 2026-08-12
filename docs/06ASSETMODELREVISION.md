@@ -1,6 +1,21 @@
 # AMS — 06 Asset Model Revision (proposal)
 
-**Status: proposal. Not implemented. Needs a decision before the Assets module goes further.**
+> # SUPERSEDED
+>
+> **Replaced by [`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md) on
+> 2026-08-12.** A second pass profiled the FAR spreadsheet directly and
+> **measured four of this document's claims to be wrong**. It is kept because
+> the corrections only make sense beside what they correct:
+>
+> | This document said | The data says |
+> |---|---|
+> | §3.2 the category tree already models *Category → TechnicalGroup* | **49 TechnicalGroups appear under more than one Category, 86 under more than one Class.** `Storage Rack` is Furniture *and* Plant *and* Office Equipment. The tree would misclassify hundreds of rows on import. |
+> | Three taxonomies are all real | **Category is a pure function of Class** (13 → 9, verified). Category needs no table — it is a column on `AssetClass`. |
+> | §3.8 insurance needs a per-asset table | **7,366 insured rows are covered by two policies.** That is `Contracts.Contract` + `ContractAsset`, which already exist with reminder machinery. A per-asset table would store one policy number 7,352 times. |
+> | §3.7 site deployment needs a new 1:1 table | `Allocations.CustomerSite` and `AssetSiteMapping` **already exist**, including the one-active-site filtered unique index. |
+> | §5 Q2 "1,163 chairs are not 1,163 serial numbers" | **They are 1,163 rows.** Itemisation is already the norm; only **463 of 7,413 rows** have Quantity > 1, and they are scaffolding, barricades, bins and pallets — pooled site material, never issued to a named person. |
+>
+> The three decisions taken against this document still stand. See doc 07 §5.
 
 The Assets module as designed holds office IT. The register the business
 actually keeps holds everything the company owns, and IT is a quarter of it.
@@ -273,37 +288,34 @@ The schema-parity check (`build/Compare-Schema.ps1`) is what makes this safe to
 attempt: the design script and the EF model are compared object by object, so a
 revision this size cannot drift silently.
 
-## 5. Decisions needed before implementing
+## 5. Decisions — TAKEN
 
-These change the shape of the answer and I should not guess at them.
+Recorded in full in [`00DESIGNDECISIONS.md`](00DESIGNDECISIONS.md).
 
-1. **Is AMS the system of record for depreciation, or does SAP remain?**
-   If SAP owns it, `AssetFinance` and `AssetDepreciationEntry` become a
-   read-only mirror synced by the SapSync module, and the calculation job is
-   not built at all. If AMS owns it, the depreciation run is a significant
-   piece of work in its own right.
+| | Decision | What it changes here |
+|---|---|---|
+| 1 | **SAP owns depreciation; AMS mirrors it read-only** | `AssetFinance` and `AssetDepreciationEntry` stay, but are written only by SapSync. No depreciation run, no posting lifecycle. Both tables gain `LastSyncedOnUtc`; every finance field is read-only in the API. |
+| 2 | **Hybrid quantity: serialised = one row, bulk = one line with a quantity** | `AssetCategory.IsSerialised` decides. Allocation, handover and physical verification apply **only** to serialised rows; bulk rows move by quantity. |
+| 3 | **`FieldAssets` folds in** | Module and schema removed. Site equipment becomes a category with `TracksSiteDeployment = 1` and an `AssetSiteDeployment` row. Sixteen modules become fifteen. |
 
-2. **Quantity: one row per thing, or one row per line?** 1,163 chairs could be
-   1,163 rows or one row with `Quantity = 1163`. The FAR appears to be the
-   latter. This decides whether allocation, movement and physical verification
-   need to handle partial quantities — which is a far larger change than the
-   tables above.
+### What decision 2 forces, and it is not small
 
-3. **Should non-serialised assets be allocatable at all?** A chair issued to a
-   person is plausible; a barricade is not. The `IsAllocatable` flag assumes
-   somebody will decide this per category.
+*An allocation may only reference a serialised asset* is now a rule of the
+system, and **no foreign key can enforce it**: `IsSerialised` lives on
+`AssetCategory` in `[Assets]`, and `AssetAllocation` lives in `[Allocations]`,
+where design rule 2 forbids a cross-schema FK.
 
-4. **Does `FieldAssets` really fold in?** It is a module in the reviewed design
-   and in the catalogue. Absorbing it is the right engineering answer and a
-   visible scope change.
+The likely answer is a denormalised `Asset.IsSerialised`, maintained from the
+category on write, so that Allocations has something in its own reach to check
+— but "check" here must mean a database constraint, not a handler `if`, or it
+is a read-then-write race exactly like the ones rule 6 exists to prevent. This
+is the piece of the revision most likely to be got wrong, and it should be
+settled before a single Allocations slice is written.
 
-5. **AUC (77 rows) and Intangible Assets (60 rows).** Assets under
-   construction become real assets on capitalisation — that is a lifecycle
-   transition, and `ParentAssetId` is only half of it. Intangibles have no
-   serial, no location and no physical verification.
+### Still open, but not blocking
 
----
-
-Until 1 and 2 are answered, the Asset Register slices should not be built: both
-change what `Asset` means, and building against the current shape would produce
-work that has to be undone.
+- **AUC (77 rows) → capitalisation.** A lifecycle transition, not just
+  `ParentAssetId`. Can be designed after the core lands.
+- **Intangibles (60 rows).** No serial, no location, no physical verification.
+  Falls out of decision 2 naturally — they are non-serialised — but the
+  verification module must skip them rather than report them missing.

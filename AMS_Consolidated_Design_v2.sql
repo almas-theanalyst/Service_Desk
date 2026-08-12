@@ -133,10 +133,10 @@
     taxonomy where the business runs three (Asset Category 9, Asset Class 13,
     TechnicalGroup 342).
 
-    Proposal: docs/06ASSETMODELREVISION.md. Open decision recorded in
-    docs/00DESIGNDECISIONS.md. Two business questions block it, and both change
-    what an Asset IS, so the Asset Register slices are not being built until
-    they are answered.
+    Design: docs/07ASSETREGISTERDESIGN.md (Revision 3). Decisions recorded in
+    docs/00DESIGNDECISIONS.md. Section 3 becomes 17 tables, Section 16 is
+    deleted and its module folds in, and AssetCategory is renamed AssetType.
+    The Asset Register slices are not being built until Revision 3 lands here.
 
     Nothing else in this script is affected. Sections 1, 2 and 4-15 stand.
 

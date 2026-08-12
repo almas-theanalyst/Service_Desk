@@ -16,12 +16,61 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
-## 2026-08-12 — AMENDMENT PENDING · the asset model is wider than IT
+## 2026-08-12 — AMENDMENT · the asset model is wider than IT
 
-**Status: OPEN.** Proposal in [`06ASSETMODELREVISION.md`](06ASSETMODELREVISION.md).
-Two business decisions block it (§5 of that document). **Do not build the Asset
-Register slices until it closes** — both decisions change what an `Asset` is,
-and work done against the current shape would have to be undone.
+**Status: the three blocking decisions are ANSWERED (below). The design in
+[`06ASSETMODELREVISION.md`](06ASSETMODELREVISION.md) is being revised to match
+before implementation.**
+
+### The decisions
+
+**1. SAP owns depreciation. AMS mirrors it, read-only.**
+`AssetFinance` and `AssetDepreciationEntry` are populated by the SapSync
+module and are never written by a user or by an AMS calculation. There is no
+depreciation run, no month-end job, no posting lifecycle and no reconciliation
+problem, because there is only one system doing the arithmetic. AMS shows net
+book value on the asset screen; it does not compute it.
+*Consequence:* the finance tables need a `LastSyncedOnUtc` and a sync
+watermark, and every finance field is read-only in the API. If this ever
+flips, the tables stay and a calculation job is added — the shape does not
+change, only who writes it.
+
+**2. Quantity is hybrid: serialised assets are one row, bulk lines carry a
+quantity.**
+`AssetCategory.IsSerialised` decides. A laptop or a vehicle is one row with a
+serial number, allocatable and individually verifiable. Chairs and barricades
+are one line with `Quantity = 1163`, tracked in bulk.
+*Consequence, and it is the important one:* **allocation, handover and physical
+verification apply only to serialised rows.** A bulk row is moved by quantity,
+not issued to a person. This must be enforced, not documented — see the
+follow-up below.
+
+**3. `FieldAssets` folds into the main register.**
+Site equipment becomes a category with `TracksSiteDeployment = 1` and an
+`AssetSiteDeployment` detail row, gaining allocation, movements, the timeline,
+verification, contracts and custom fields. The `field-asset.*` capabilities
+stay and now scope a view of one register instead of gating a second one.
+*Consequence:* the `FieldAssets` module and schema are removed. Sixteen modules
+become fifteen. `docs/01` §1, the design script Section 16, and the catalogue's
+module and feature lists all change.
+
+### The follow-up this created, and how Revision 3 answers it
+
+I flagged that "an allocation may only reference a serialised asset" could not
+be enforced, because the flag lived on the category in another schema.
+
+Revision 3 solves it more cleanly than the denormalised flag I expected:
+`IsBulk` and `Quantity` sit on `Asset` itself, and
+**`CK_Asset_UnitQuantityIsOne`** (`IsBulk = 1 OR Quantity = 1`) makes "every
+allocatable asset has Quantity = 1" a *proof*, in the database, with no
+cross-schema reach at all. Allocation, handover and unit verification never
+have to reason about quantity. `CK_Asset_BulkNotHeld` forces bulk custody
+through place-level `AssetHolding` rows, because a bulk line is in four places
+at once and has no single current location.
+
+The one genuinely new mechanism is the **split**: to issue 20 barricades to a
+person you carve a unit asset out of the bulk line (`SplitFromAssetId`), and
+allocate that. One mechanism instead of a dual-mode allocation table.
 
 **What forced it.** `docs/Fujitec India- FAR as on 18-07-2026.xlsx` is the live
 fixed asset register: 7,415 assets, 64 columns. IT is **1,834 of them — 24%**.

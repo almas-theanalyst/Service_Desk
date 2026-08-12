@@ -4,12 +4,14 @@ The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the sourc
 
 ---
 
-> **AMENDMENT PENDING — the asset model is wider than office IT.**
-> The live fixed asset register holds 7,415 assets of which IT is 24%; the
-> `Assets` schema, the `FieldAssets` module and this document's module map are
-> all affected. See [`06ASSETMODELREVISION.md`](06ASSETMODELREVISION.md) and the
-> open entry in [`00DESIGNDECISIONS.md`](00DESIGNDECISIONS.md). Two business
-> decisions block it. **Do not build Asset Register slices until it closes.**
+> **AMENDMENT IN PROGRESS — the asset model is wider than office IT.**
+> The live register holds 7,413 assets and IT is 24%. Design:
+> [`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md) (Revision 3), which
+> supersedes doc 06. Decisions taken: SAP owns depreciation and AMS mirrors it;
+> bulk quantity is a row-level mode with place-level holdings; `FieldAssets`
+> folds in, so **sixteen modules become fifteen**; and `AssetCategory` is
+> **renamed `AssetType`** because the FAR uses "Asset Category" to mean the
+> accounting roll-up. **Asset Register slices wait on Revision 3 landing.**
 
 ## 1. Database rules (inherited from the design, restated for code)
 

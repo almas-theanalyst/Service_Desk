@@ -6,12 +6,14 @@
 
 ---
 
-> **AMENDMENT PENDING — the asset model is wider than office IT.**
-> The live fixed asset register holds 7,415 assets of which IT is 24%; the
-> `Assets` schema, the `FieldAssets` module and this document's module map are
-> all affected. See [`06ASSETMODELREVISION.md`](06ASSETMODELREVISION.md) and the
-> open entry in [`00DESIGNDECISIONS.md`](00DESIGNDECISIONS.md). Two business
-> decisions block it. **Do not build Asset Register slices until it closes.**
+> **AMENDMENT IN PROGRESS — the asset model is wider than office IT.**
+> The live register holds 7,413 assets and IT is 24%. Design:
+> [`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md) (Revision 3), which
+> supersedes doc 06. Decisions taken: SAP owns depreciation and AMS mirrors it;
+> bulk quantity is a row-level mode with place-level holdings; `FieldAssets`
+> folds in, so **sixteen modules become fifteen**; and `AssetCategory` is
+> **renamed `AssetType`** because the FAR uses "Asset Category" to mean the
+> accounting roll-up. **Asset Register slices wait on Revision 3 landing.**
 
 ## 1. The shape of the system
 
@@ -160,7 +162,8 @@ Jobs read configuration from tables, never from code (schema Section 8/9 rationa
 | `docs/03DATABASEEFCORESTANDARDS.md` | MSSQL + EF Core mapping of Revision 2, migrations, concurrency |
 | `docs/04FRONTENDANGULARDEVEXTREME.md` | Angular + DevExtreme 26.x structure and rules |
 | `docs/05FLUTTERMOBILEAUDIT.md` | the offline-first Flutter audit app |
-| `docs/06ASSETMODELREVISION.md` | **proposal, open** — widening the asset model beyond IT |
+| `docs/06ASSETMODELREVISION.md` | superseded by 07; kept for the corrections |
+| `docs/07ASSETREGISTERDESIGN.md` | **Revision 3** — one register for every asset the company owns |
 | `docs/00DESIGNDECISIONS.md` | every deviation from the reviewed design, newest first |
 
 A rule stated in one document is not repeated in another; the more specific document wins on conflict, and this one wins on boundaries.
