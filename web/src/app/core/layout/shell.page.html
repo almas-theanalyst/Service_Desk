@@ -22,6 +22,7 @@
 
   <div class="shell__body">
     <ams-app-header
+      [userName]="displayName()"
       [unreadCount]="unreadCount()"
       (menuToggled)="toggleNav()"
       (notificationsToggled)="togglePanel()"

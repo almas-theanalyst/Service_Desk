@@ -6,10 +6,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { DxDrawerModule } from 'devextreme-angular/ui/drawer';
 import { DxPopupModule } from 'devextreme-angular/ui/popup';
 
+import { AuthStore } from '../auth/auth.store';
 import { ToastService } from '../notifications/toast.service';
 import { AppHeaderComponent, type UserMenuItem } from './app-header.component';
 import { BREAKPOINT, mediaQuery } from './media-query';
@@ -43,6 +44,11 @@ import { SideNavComponent } from './side-nav.component';
 })
 export class ShellPage {
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthStore);
+  private readonly router = inject(Router);
+
+  /** The signed-in user, for the header. */
+  protected readonly displayName = this.auth.displayName;
 
   /** Phones: the drawer floats over the content instead of squeezing it. */
   protected readonly isHandset = mediaQuery(BREAKPOINT.handset);
@@ -133,6 +139,12 @@ export class ShellPage {
   }
 
   protected onUserMenu(item: UserMenuItem): void {
+    if (item.id === 'signout') {
+      this.auth.signOut();
+      void this.router.navigate(['/login']);
+      return;
+    }
+
     this.toast.info(`“${item.text}” is not wired up yet.`);
   }
 
