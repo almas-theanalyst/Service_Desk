@@ -1,0 +1,176 @@
+using AMS.Modules.Assets.Domain;
+using AMS.Modules.Assets.Persistence;
+using AMS.Modules.Organization.Persistence;
+using AMS.SharedKernel.Abstractions;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace AMS.Modules.Assets.Tests;
+
+/// <summary>A clock the tests own.</summary>
+public sealed class TestClock : IClock
+{
+    public DateTime UtcNow { get; set; } = new(2026, 8, 12, 9, 0, 0, DateTimeKind.Utc);
+}
+
+/// <summary>
+/// A database carrying BOTH the Assets and Organization schemas.
+/// </summary>
+/// <remarks>
+/// Two schemas in one database is not a test convenience — it is the
+/// production arrangement. Sixteen modules, sixteen schemas, one database, one
+/// connection string (01 §1). Building the fixture any other way would make
+/// the cross-module transaction tests prove something the application does
+/// not do.
+/// </remarks>
+public sealed class AssetsFixture : IAsyncLifetime
+{
+    private const string Instance = @".\SQLEXPRESS2022";
+    private const string Database = "AMS_AssetsTests";
+
+    public string ConnectionString { get; } =
+        $"Server={Instance};Database={Database};Integrated Security=true;"
+        + "TrustServerCertificate=true;MultipleActiveResultSets=true";
+
+    public TestClock Clock { get; } = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        await DropDatabaseAsync();
+        await ExecuteOnMasterAsync($"CREATE DATABASE [{Database}];");
+
+        await using (var assets = NewAssetsContext())
+        {
+            await assets.Database.MigrateAsync();
+        }
+
+        await using var organization = NewOrganizationContext();
+        await organization.Database.MigrateAsync();
+    }
+
+    public async ValueTask DisposeAsync() => await DropDatabaseAsync();
+
+    public AssetsDbContext NewAssetsContext() =>
+        new(new DbContextOptionsBuilder<AssetsDbContext>()
+            .UseSqlServer(ConnectionString, sql => sql.MigrationsHistoryTable(
+                "__EFMigrationsHistory", AssetsDbContext.SchemaName))
+            .Options);
+
+    /// <summary>An Assets context bound to a connection somebody else owns (rule 4a).</summary>
+    public static AssetsDbContext NewAssetsContext(SqlConnection connection) =>
+        new(new DbContextOptionsBuilder<AssetsDbContext>().UseSqlServer(connection).Options);
+
+    public OrganizationDbContext NewOrganizationContext() =>
+        new(new DbContextOptionsBuilder<OrganizationDbContext>()
+            .UseSqlServer(ConnectionString, sql => sql.MigrationsHistoryTable(
+                "__EFMigrationsHistory", OrganizationDbContext.SchemaName))
+            .Options);
+
+    /// <summary>An Organization context on the same shared connection.</summary>
+    public static OrganizationDbContext NewOrganizationContext(SqlConnection connection) =>
+        new(new DbContextOptionsBuilder<OrganizationDbContext>().UseSqlServer(connection).Options);
+
+    /// <summary>An asset to hang timeline entries on, with the lookups it needs.</summary>
+    public async Task<int> AddAssetAsync(string assetNumber = "AST-0001")
+    {
+        await using var context = NewAssetsContext();
+
+        var category = new AssetCategory
+        {
+            CategoryName = $"Laptops {Guid.NewGuid():N}",
+            IsActive = true,
+            CreatedOnUtc = Clock.UtcNow,
+            CreatedBy = "test",
+        };
+        var status = new AssetStatus
+        {
+            StatusName = $"In Use {Guid.NewGuid():N}",
+            IsActive = true,
+            IsTerminal = false,
+            CreatedOnUtc = Clock.UtcNow,
+            CreatedBy = "test",
+        };
+
+        context.AssetCategories.Add(category);
+        context.AssetStatuses.Add(status);
+        await context.SaveChangesAsync();
+
+        var asset = new Asset
+        {
+            AssetNumber = assetNumber,
+            AssetName = "A laptop",
+            AssetCategoryId = category.Id,
+            AssetStatusId = status.Id,
+            IsDeleted = false,
+            ConcurrencyStamp = Guid.NewGuid(),
+            CreatedOnUtc = Clock.UtcNow,
+            CreatedBy = "test",
+        };
+
+        context.Assets.Add(asset);
+        await context.SaveChangesAsync();
+        return asset.Id;
+    }
+
+    public async Task ResetAsync()
+    {
+        await ExecuteAsync("DELETE FROM [Assets].[AssetEvent];");
+        await ExecuteAsync("ALTER TABLE [Assets].[Asset] SET (SYSTEM_VERSIONING = OFF);");
+        await ExecuteAsync("DELETE FROM [Assets].[Asset];");
+        await ExecuteAsync("DELETE FROM [Assets].[AssetHistory];");
+        await ExecuteAsync("""
+            ALTER TABLE [Assets].[Asset]
+                SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [Assets].[AssetHistory]));
+            """);
+        await ExecuteAsync("""
+            DELETE FROM [Assets].[AssetStatus];
+            DELETE FROM [Assets].[AssetCategory];
+            """);
+
+        await ExecuteAsync("ALTER TABLE [Organization].[Employee] SET (SYSTEM_VERSIONING = OFF);");
+        await ExecuteAsync("DELETE FROM [Organization].[Employee];");
+        await ExecuteAsync("DELETE FROM [Organization].[EmployeeHistory];");
+        await ExecuteAsync("""
+            ALTER TABLE [Organization].[Employee]
+                SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [Organization].[EmployeeHistory]));
+            """);
+    }
+
+    public async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task<T?> ScalarAsync<T>(string sql)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection);
+        var value = await command.ExecuteScalarAsync();
+        return value is null or DBNull ? default : (T)value;
+    }
+
+    private static async Task DropDatabaseAsync() =>
+        await ExecuteOnMasterAsync($"""
+            IF DB_ID('{Database}') IS NOT NULL
+            BEGIN
+                ALTER DATABASE [{Database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                DROP DATABASE [{Database}];
+            END
+            """);
+
+    private static async Task ExecuteOnMasterAsync(string sql)
+    {
+        await using var connection = new SqlConnection(
+            $"Server={Instance};Database=master;Integrated Security=true;TrustServerCertificate=true");
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+}
+
+[CollectionDefinition(nameof(AssetsCollectionDefinition))]
+public sealed class AssetsCollectionDefinition : ICollectionFixture<AssetsFixture>;

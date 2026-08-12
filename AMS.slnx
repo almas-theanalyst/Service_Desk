@@ -26,6 +26,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AMS.ArchitectureTests/AMS.ArchitectureTests.csproj" />
+    <Project Path="tests/AMS.Modules.Assets.Tests/AMS.Modules.Assets.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Identity.Tests/AMS.Modules.Identity.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Organization.Tests/AMS.Modules.Organization.Tests.csproj" />
     <Project Path="tests/AMS.PersistenceGates.Tests/AMS.PersistenceGates.Tests.csproj" />
