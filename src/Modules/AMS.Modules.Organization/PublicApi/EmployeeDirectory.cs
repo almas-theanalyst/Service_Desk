@@ -41,3 +41,17 @@ public sealed class LocationDirectory(OrganizationDbContext db) : ILocationDirec
     public async Task<bool> IsActiveAsync(int locationId, CancellationToken ct) =>
         await db.Locations.AsNoTracking().AnyAsync(l => l.Id == locationId && l.IsActive, ct);
 }
+
+/// <summary>Organization's answer to "who supplies this".</summary>
+public sealed class VendorDirectory(OrganizationDbContext db) : IVendorDirectory
+{
+    public async Task<VendorContact?> FindAsync(int vendorId, CancellationToken ct) =>
+        await db.Vendors
+            .AsNoTracking()
+            .Where(v => v.Id == vendorId)
+            .Select(v => new VendorContact(v.VendorName, v.ContactPerson, v.Email))
+            .SingleOrDefaultAsync(ct);
+
+    public async Task<bool> IsActiveAsync(int vendorId, CancellationToken ct) =>
+        await db.Vendors.AsNoTracking().AnyAsync(v => v.Id == vendorId && v.IsActive, ct);
+}

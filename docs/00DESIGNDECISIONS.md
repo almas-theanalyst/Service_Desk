@@ -16,6 +16,79 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Contracts, and R3-11
+
+Eight slices, a worker, forty-one tests. **Contracts is complete** — AMCs,
+warranties, leases, licences, service agreements and insurance, because R3
+widened this past IT and a lease on a building has an expiry date somebody must
+be reminded about exactly like an AMC on a laptop.
+
+### R3-11 · the seventh module with no capabilities
+
+`contract.view`, `contract.manage` and `contract-reminder.manage` are seeded.
+View is separate from manage because an AMC's expiry is something a branch
+administrator needs to SEE — it decides whether a repair is chargeable — while
+editing the contract belongs with whoever negotiates it.
+
+That is seven in a row (R3-4 through R3-11), and it is the last module whose
+screens exist. The pattern is settled and needs no further restating: **the
+seed is written when the screens are, not when the tables are.**
+
+### Reminder windows are rows, and an override replaces rather than adds
+
+They were 60/30/15/7 compiled into a job, and one AMC needing ninety days'
+notice meant a release. A null `ContractId` is the organisation default; a
+non-null one overrides it.
+
+The override **replaces**. Merging would mean a contract that wants only a
+ninety-day warning still gets the seven-day one, with no way to ask for less.
+`ReminderWindows` holds that rule on its own, because two things need it — the
+detail screen that shows what will happen, and the worker that makes it happen
+— and two copies would be two chances for the screen to be a lie.
+
+### The worker is idempotent because of the index, not because it remembers
+
+The design script says so in as many words, and it is now true. Nothing tracks
+what yesterday's pass did; it asks `ContractReminderLog`.
+
+Two consequences worth stating:
+
+- **A window opens and stays open.** The worker fires when `daysLeft <=
+  DaysBeforeExpiry`, not on equality, so a pass that did not run on the exact
+  day still sends today rather than losing the reminder for ever.
+- **R2-2 makes renewal work.** The log's unique key includes the expiry the
+  reminder was measured against, so a renewed contract — same row, new end date
+  — earns its whole ladder again rather than being permanently silent because
+  it was reminded about last year's date.
+
+### Smaller decisions
+
+- **The contract number is not editable.** It is how the contract is quoted on
+  an invoice, in an e-mail, on a purchase order — references outside this
+  system that we cannot see, let alone update.
+- **Renewal extends the same row.** Not a new contract: the number is the same,
+  the vendor is the same, and the assets do not want re-linking every year.
+  Remarks are appended, because last year's reason is still worth having.
+- **Retiring is a flag.** A contract that covered an asset last year is what
+  explains why a repair was free.
+- **The vendor is the default recipient**, because the person who can do
+  something about an expiring AMC usually works for them.
+- **A reminder that reaches nobody still writes a row.** It says the window
+  fired and found no one, which is a configuration problem somebody has to see
+  — and it stops the worker rediscovering the same silent window every day.
+- **`LicenceKeyProtector` has its own purpose string**, like the SMTP
+  password's. A licence key is what a vendor audit asks for and what somebody
+  could take with them; it is never projected into a screen and never logged.
+- **`IVendorDirectory`** is the third contract on Organization. One reader of
+  `Vendor`, not several — purchase orders and warranty claims will want the
+  same answer.
+
+**Verified:** 748 tests, 0 failures. Parity 1,446 objects across ten schemas.
+
+**Documents updated:** `AMS_Consolidated_Design_v2.sql` §capability seed (R3-11).
+
+---
+
 ## 2026-08-12 — The SLA escalation monitor, and a shared clock nobody reset
 
 Twenty-three tests. **Both workers now exist**; nothing in the schema is

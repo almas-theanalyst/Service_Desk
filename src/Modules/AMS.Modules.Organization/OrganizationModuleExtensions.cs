@@ -62,6 +62,7 @@ public static class OrganizationModuleExtensions
 
         services.AddScoped<IEmployeeDirectory, EmployeeDirectory>();
         services.AddScoped<ILocationDirectory, LocationDirectory>();
+        services.AddScoped<IVendorDirectory, VendorDirectory>();
 
 
         AddHandlers(services);

@@ -3245,6 +3245,17 @@ FROM (VALUES
             own work. */
         (N'email-setting.manage',   N'Notifications', N'Configure SMTP profiles and the sending address.'),   -- R3-10
         (N'outbox.manage',          N'Notifications', N'Read the e-mail queue and requeue a failed message.'), -- R3-10
+        /*  R3-11: Contracts had none either. Seventh module in a row, and the
+            last one whose screens exist - the pattern is settled and written
+            down in docs/00DESIGNDECISIONS.md.
+
+            contract.view is separate from contract.manage because an AMC's
+            expiry is something a branch administrator needs to SEE - it decides
+            whether a repair is chargeable - while editing the contract itself
+            belongs with whoever negotiates it. */
+        (N'contract.view',          N'Contracts',   N'Read contracts, their covered assets and their documents.'),  -- R3-11
+        (N'contract.manage',        N'Contracts',   N'Create, edit, renew and retire contracts.'),                   -- R3-11
+        (N'contract-reminder.manage', N'Contracts', N'Configure expiry reminder windows and recipients.'),           -- R3-11
         /*  R3-4: the register's own capabilities. Revision 2 seeded field-asset.*
             and nothing else for [Assets], so every Asset screen would have
             declared a capability no administrator could grant - the failure

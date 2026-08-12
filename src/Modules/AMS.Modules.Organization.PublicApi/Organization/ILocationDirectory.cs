@@ -21,3 +21,23 @@ public interface ILocationDirectory
     /// <summary>Whether a branch exists and is in use.</summary>
     Task<bool> IsActiveAsync(int locationId, CancellationToken ct);
 }
+
+/// <summary>Who to write to at a vendor.</summary>
+/// <param name="VendorName">Their name, for the message.</param>
+/// <param name="ContactPerson">The person, if one is recorded.</param>
+/// <param name="Email">Where to write. Null when nobody recorded an address.</param>
+public sealed record VendorContact(string VendorName, string? ContactPerson, string? Email);
+
+/// <summary>Organization's answer to "who supplies this".</summary>
+/// <remarks>
+/// One reader of <c>Vendor</c>, not several. Contract reminders want a vendor's
+/// address; so, later, will purchase orders and warranty claims.
+/// </remarks>
+public interface IVendorDirectory
+{
+    /// <summary>One vendor, or null if the id is unknown.</summary>
+    Task<VendorContact?> FindAsync(int vendorId, CancellationToken ct);
+
+    /// <summary>Whether a vendor exists and is still in use.</summary>
+    Task<bool> IsActiveAsync(int vendorId, CancellationToken ct);
+}
