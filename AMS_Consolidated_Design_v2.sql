@@ -2715,6 +2715,7 @@ FROM (VALUES
             capability that is not seeded can never be granted to anybody. */
         (N'user.manage',            N'Identity',    N'Create, edit, lock, unlock and reset users.'),   -- R2-23
         (N'user.view',              N'Identity',    N'Read users and their effective capabilities.'),  -- R2-23
+        (N'role.manage',            N'Identity',    N'Create, rename and retire roles, and set what each grants.'),  -- R2-23
         /*  R2-24: Organization, for the same reason as R2-23. Branch scoping
             decides WHICH employees a holder sees; the capability decides
             whether they see the directory at all.

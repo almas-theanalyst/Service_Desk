@@ -30,6 +30,16 @@ MODULES = ROOT / "src" / "Modules"
 REGENERABLE = set()
 
 
+def xml_escape(text):
+    """
+    Makes prose safe inside an XML doc comment.
+
+    "Roles & Capabilities" is a correct screen name and invalid XML, and CS1570
+    is an error under this build's settings.
+    """
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def field_list(fields, indent="    "):
     return ",\n".join(f"{indent}{t} {n}" for t, n in fields)
 
@@ -41,7 +51,7 @@ def command_source(spec):
 namespace {spec['ns']}.Features.{spec['name']};
 
 /// <summary>
-/// {spec['summary']}
+/// {xml_escape(spec['summary'])}
 /// </summary>
 public sealed record {spec['name']}{spec['suffix']}(
 {field_list(spec['command'])}) : {kind}<{spec['name']}Response>;
@@ -70,13 +80,13 @@ public sealed record {spec['name']}Request(
 
 def response_source(spec):
     params = "\n".join(
-        f"/// <param name=\"{n}\">{spec['responseDocs'].get(n, 'See the handler.')}</param>"
+        f"/// <param name=\"{n}\">{xml_escape(spec['responseDocs'].get(n, 'See the handler.'))}</param>"
         for _, n in spec["response"]
     )
     return f"""namespace {spec['ns']}.Features.{spec['name']};
 
 /// <summary>
-/// {spec['responseSummary']}
+/// {xml_escape(spec['responseSummary'])}
 /// </summary>
 {params}
 public sealed record {spec['name']}Response(

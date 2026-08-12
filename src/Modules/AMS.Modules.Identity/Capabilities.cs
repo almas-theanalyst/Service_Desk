@@ -18,5 +18,8 @@ public static class Capabilities
 
         /// <summary>Read a user's effective capability set.</summary>
         public const string UserView = "user.view";
+
+        /// <summary>Create, rename, retire roles and set what they grant.</summary>
+        public const string RoleManage = "role.manage";
     }
 }

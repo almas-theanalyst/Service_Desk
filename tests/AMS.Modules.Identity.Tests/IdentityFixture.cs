@@ -64,7 +64,8 @@ public sealed class IdentityFixture : IAsyncLifetime
     public SqlErrorTranslator SqlErrors { get; } = new SqlErrorTranslator()
         .Register("UX_User_Username", "User.UsernameTaken", "That username is already in use.")
         .Register("UX_User_Employee", "User.EmployeeAlreadyLinked", "That employee already has a login.")
-        .Register("UX_UserBranch_OnePrimary", "User.OnePrimaryBranch", "A user can have only one primary branch.");
+        .Register("UX_UserBranch_OnePrimary", "User.OnePrimaryBranch", "A user can have only one primary branch.")
+        .Register("UX_Role_Name", "Role.NameTaken", "A role with that name already exists.");
 
     public async ValueTask InitializeAsync()
     {
