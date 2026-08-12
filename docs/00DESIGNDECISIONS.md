@@ -16,6 +16,40 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — `ICurrentUser.EmployeeId`
+
+**Deviates from:** the original `ICurrentUser`, which carried only the user id.
+
+**Why.** "See my application access" needs to know which *employee* the caller
+is. That link is `Identity.User.EmployeeId`, and Organization may not read
+another module's table (`01` §2 rule 2). Every "my ..." screen in the
+catalogue has the same problem — my assets, my tickets, my approvals.
+
+**Decision.** Resolve it once at authentication and carry it as a claim.
+`int? EmployeeId` on `ICurrentUser`. **Null is normal**: a service account or
+an administrator who is not in the directory has a login and no employee
+record, and a screen showing somebody their own things must be able to say so
+rather than showing an empty list as though they had none. A test covers that
+case.
+
+**Documents updated:** this file. `01` §2 is unchanged — the rule held; the
+claim is how it holds.
+
+---
+
+## 2026-08-12 — R2-25 · Organization capabilities seeded
+
+`organization.manage`, `organization.view` and `application-access.manage`. One
+capability covers branches, regions, departments, vendors and the application
+master: the same job, done by the same person, and splitting it would produce
+five grants nobody ever sets differently.
+
+Seeded at the same time as the code that declares them, per R2-23's lesson —
+an endpoint declaring a capability the seed lacks can never be granted to
+anybody, so the screen is simply unreachable.
+
+---
+
 ## 2026-08-12 — EF's index-per-foreign-key convention is removed
 
 **Deviates from:** EF Core's defaults, not from the design.

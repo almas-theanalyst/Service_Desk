@@ -21,6 +21,8 @@ public sealed class TestCurrentUser : ICurrentUser
 
     public string Username { get; set; } = "test-admin";
 
+    public int? EmployeeId { get; set; }
+
     public bool HasAllBranches { get; set; } = true;
 
     public IReadOnlySet<int> BranchIds { get; set; } = new HashSet<int>();
