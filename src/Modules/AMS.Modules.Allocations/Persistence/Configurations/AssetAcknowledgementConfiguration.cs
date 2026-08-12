@@ -12,7 +12,10 @@ public sealed class AssetAcknowledgementConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<AssetAcknowledgement> builder)
     {
-        builder.ToTable("AssetAcknowledgement");
+        builder.ToTable("AssetAcknowledgement", table =>
+        {
+            table.HasCheckConstraint("CK_AssetAcknowledgement_Status", "([Status] IN (N'Pending', N'Signed', N'Approved'))");
+        });
 
         builder.HasKey(x => x.Id).HasName("PK_AssetAcknowledgement");
 

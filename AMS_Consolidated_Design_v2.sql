@@ -1314,7 +1314,13 @@ BEGIN
         [CreatedBy]         nvarchar(100) NULL,
         [ModifiedOnUtc]     datetime2     NULL,
         [ModifiedBy]        nvarchar(100) NULL,
-        CONSTRAINT [PK_AssetAllocationApproval] PRIMARY KEY ([Id])
+        CONSTRAINT [PK_AssetAllocationApproval] PRIMARY KEY ([Id]),
+        /*  R3-7: the vocabulary, in the only place that can enforce it.
+            R2-7 gave the Movements and Handover status columns a CHECK and
+            missed this one and the next. The application's smart-enum
+            constants claim to spell what the database allows, and until now
+            the database allowed anything at all. */
+        CONSTRAINT [CK_AssetAllocationApproval_Status] CHECK ([Status] IN (N'Pending', N'BranchApproved', N'Approved', N'Rejected', N'Cancelled'))
     );
 END
 GO
@@ -1334,6 +1340,7 @@ BEGIN
         [ModifiedOnUtc]        datetime2     NULL,
         [ModifiedBy]           nvarchar(100) NULL,
         CONSTRAINT [PK_AssetAcknowledgement] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_AssetAcknowledgement_Status] CHECK ([Status] IN (N'Pending', N'Signed', N'Approved')),   -- R3-7
         CONSTRAINT [FK_AssetAcknowledgement_AssetAllocation_AllocationId] FOREIGN KEY ([AllocationId]) REFERENCES [Allocations].[AssetAllocation] ([Id]) ON DELETE CASCADE
     );
 END
@@ -1629,6 +1636,11 @@ BEGIN
         [ModifiedBy]        nvarchar(100) NULL,
         [RowVersion]        rowversion    NOT NULL,   -- R2-14
         CONSTRAINT [PK_AssetTransferRequest] PRIMARY KEY ([Id]),
+        /*  R3-7. [TransferType] needs no list of its own: the TypePair CHECK
+            below already refuses anything outside the four, because none of
+            its branches can match another value. */
+        CONSTRAINT [CK_AssetTransferRequest_Status] CHECK ([Status] IN (N'Pending', N'Approved', N'Rejected', N'Completed', N'Cancelled')),
+        CONSTRAINT [CK_AssetTransferRequest_SapSyncStatus] CHECK ([SapSyncStatus] IN (N'NotRequired', N'Pending', N'Sent', N'Failed')),
         /*  The CHECK also guards the SAP inbound path, which does not come
             through the API and so cannot rely on endpoint validation. */
         CONSTRAINT [CK_AssetTransferRequest_TypePair] CHECK (([TransferType] = 'Employee'   AND [ToEmployeeId]   IS NOT NULL) OR
@@ -3169,6 +3181,17 @@ FROM (VALUES
             is done by the DESTINATION branch, not the one that sent it. The
             person who despatched cannot also confirm arrival, which is the only
             thing that makes a goods receipt worth reading. */
+        /*  R3-8: Transfers had NO capabilities seeded at all - the fourth
+            module in a row. A transfer is the approval and the accounting
+            consequence, so raise / decide / complete are three different jobs:
+            a branch administrator raises one, head office decides it, and
+            completing it applies a change to the register and queues it to SAP.
+            One capability covering all three would let the person who wants the
+            transfer grant it to themselves. */
+        (N'transfer.view',          N'Transfers',   N'Read transfer requests and their SAP status.'),          -- R3-8
+        (N'transfer.request',       N'Transfers',   N'Raise a transfer of an asset.'),                         -- R3-8
+        (N'transfer.approve',       N'Transfers',   N'Approve, reject or cancel a transfer request.'),         -- R3-8
+        (N'transfer.complete',      N'Transfers',   N'Apply an approved transfer and queue it to SAP.'),       -- R3-8
         (N'movement.view',          N'Movements',   N'Read shipments and the pending-receipt queue.'),           -- R3-6
         (N'movement.manage',        N'Movements',   N'Despatch assets to another branch or to head office.'),    -- R3-6
         (N'movement.receive',       N'Movements',   N'Confirm arrival at the destination branch.'),              -- R3-6

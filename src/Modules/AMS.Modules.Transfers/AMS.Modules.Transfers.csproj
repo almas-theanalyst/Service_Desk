@@ -4,7 +4,11 @@
        Directory.Build.props. Nothing module-specific belongs here. -->
 
   <ItemGroup>
+    <!-- Assets' contracts, not the Assets module. Completing a transfer
+         reads the asset, applies the change and writes its timeline. -->
+    <ProjectReference Include="..\AMS.Modules.Assets.PublicApi\AMS.Modules.Assets.PublicApi.csproj" />
     <ProjectReference Include="..\..\AMS.SharedKernel\AMS.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\AMS.SharedKernel.Persistence\AMS.SharedKernel.Persistence.csproj" />
     <ProjectReference Include="..\..\AMS.SharedKernel.Web\AMS.SharedKernel.Web.csproj" />
   </ItemGroup>
 

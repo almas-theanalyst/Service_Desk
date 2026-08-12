@@ -14,6 +14,8 @@ public sealed class AssetTransferRequestConfiguration : IEntityTypeConfiguration
     {
         builder.ToTable("AssetTransferRequest", table =>
         {
+            table.HasCheckConstraint("CK_AssetTransferRequest_Status", "([Status] IN (N'Pending', N'Approved', N'Rejected', N'Completed', N'Cancelled'))");
+            table.HasCheckConstraint("CK_AssetTransferRequest_SapSyncStatus", "([SapSyncStatus] IN (N'NotRequired', N'Pending', N'Sent', N'Failed'))");
             table.HasCheckConstraint("CK_AssetTransferRequest_TypePair", "(([TransferType] = 'Employee' AND [ToEmployeeId] IS NOT NULL) OR ([TransferType] = 'Department' AND [ToDepartmentId] IS NOT NULL) OR ([TransferType] = 'Branch' AND [ToLocationId] IS NOT NULL) OR ([TransferType] = 'CostCenter' AND [ToCostCenter] IS NOT NULL))");
         });
 

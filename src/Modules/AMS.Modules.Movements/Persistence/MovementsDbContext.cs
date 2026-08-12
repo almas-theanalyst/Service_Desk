@@ -40,10 +40,6 @@ public sealed class MovementsDbContext(DbContextOptions<MovementsDbContext> opti
     {
         modelBuilder.HasDefaultSchema(SchemaName);
 
-        // Consignment numbers. A sequence and not MAX+1: two branches
-        // despatching at the same moment would both read the same maximum,
-        // and UX_MovementBatch_Number would reject one for no reason a user
-        // could act on.
         modelBuilder.HasSequence<long>("MovementBatchNumberSequence", SchemaName)
             .StartsAt(1)
             .IncrementsBy(1);

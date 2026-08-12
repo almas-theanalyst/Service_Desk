@@ -62,6 +62,10 @@ public static class AssetsModuleExtensions
         // receipt, and may not touch [Assets] to do it.
         services.AddScoped<IAssetCustody, AssetCustody>();
 
+        // The read side. Narrow on purpose: custody facts only, so a
+        // snapshot never becomes the way other modules read the register.
+        services.AddScoped<IAssetSnapshot, AssetSnapshotReader>();
+
         AddHandlers(services);
 
         services.AddValidatorsFromAssemblyContaining<CreateAssetTypeValidator>(ServiceLifetime.Scoped);

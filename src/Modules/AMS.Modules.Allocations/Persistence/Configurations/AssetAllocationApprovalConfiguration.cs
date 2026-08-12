@@ -12,7 +12,10 @@ public sealed class AssetAllocationApprovalConfiguration : IEntityTypeConfigurat
 {
     public void Configure(EntityTypeBuilder<AssetAllocationApproval> builder)
     {
-        builder.ToTable("AssetAllocationApproval");
+        builder.ToTable("AssetAllocationApproval", table =>
+        {
+            table.HasCheckConstraint("CK_AssetAllocationApproval_Status", "([Status] IN (N'Pending', N'BranchApproved', N'Approved', N'Rejected', N'Cancelled'))");
+        });
 
         builder.HasKey(x => x.Id).HasName("PK_AssetAllocationApproval");
 

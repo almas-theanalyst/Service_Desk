@@ -76,8 +76,6 @@ public sealed class ServiceDeskDbContext(DbContextOptions<ServiceDeskDbContext> 
     {
         modelBuilder.HasDefaultSchema(SchemaName);
 
-        // Ticket numbers. Global and deliberately NOT reset each year - a
-        // number that repeats is a number support cannot search on.
         modelBuilder.HasSequence<long>("RequestNumberSequence", SchemaName)
             .StartsAt(1)
             .IncrementsBy(1);

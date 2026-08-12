@@ -120,7 +120,10 @@ namespace AMS.Modules.Allocations.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_AssetAcknowledgement_Allocation");
 
-                    b.ToTable("AssetAcknowledgement", "Allocations");
+                    b.ToTable("AssetAcknowledgement", "Allocations", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetAcknowledgement_Status", "([Status] IN (N'Pending', N'Signed', N'Approved'))");
+                        });
                 });
 
             modelBuilder.Entity("AMS.Modules.Allocations.Domain.AssetAllocation", b =>
@@ -258,7 +261,10 @@ namespace AMS.Modules.Allocations.Persistence.Migrations
                     b.HasIndex("Status", "LocationId")
                         .HasDatabaseName("IX_AssetAllocationApproval_Queue");
 
-                    b.ToTable("AssetAllocationApproval", "Allocations");
+                    b.ToTable("AssetAllocationApproval", "Allocations", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetAllocationApproval_Status", "([Status] IN (N'Pending', N'BranchApproved', N'Approved', N'Rejected', N'Cancelled'))");
+                        });
                 });
 
             modelBuilder.Entity("AMS.Modules.Allocations.Domain.AssetHandover", b =>
@@ -298,7 +304,6 @@ namespace AMS.Modules.Allocations.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("IsReceivedByHo")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_AssetHandover_IsReceivedByHo");
 

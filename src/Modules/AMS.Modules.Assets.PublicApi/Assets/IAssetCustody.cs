@@ -35,4 +35,30 @@ public interface IAssetCustody
     /// exception, because it is a thing a user can cause by typing.
     /// </returns>
     Task<bool> ReceiveAtLocationAsync(int assetId, int locationId, CancellationToken ct);
+
+    /// <summary>
+    /// Applies a completed transfer to the asset.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Every argument is optional and only the ones supplied are changed, so a
+    /// cost-centre transfer does not have to restate who holds the asset. A
+    /// null means "leave it alone", never "clear it" — clearing custody is
+    /// Allocations' business and has its own screen.
+    /// </para>
+    /// <para>
+    /// <b>Branch is here and despatch is not</b>, and the difference is real: a
+    /// transfer's branch change is an accounting fact recorded when somebody
+    /// completes the paperwork, and any physical shipment it causes is a
+    /// separate movement that moves the asset again on arrival.
+    /// </para>
+    /// </remarks>
+    /// <returns>False when no such asset exists, or it is deleted.</returns>
+    Task<bool> ApplyTransferAsync(
+        int assetId,
+        int? employeeId,
+        int? departmentId,
+        int? locationId,
+        string? costCenter,
+        CancellationToken ct);
 }

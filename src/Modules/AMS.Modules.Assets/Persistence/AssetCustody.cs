@@ -38,4 +38,48 @@ public sealed class AssetCustody(AssetsDbContext db, IClock clock, ICurrentUser 
         await db.SaveChangesAsync(ct);
         return true;
     }
+
+    public async Task<bool> ApplyTransferAsync(
+        int assetId,
+        int? employeeId,
+        int? departmentId,
+        int? locationId,
+        string? costCenter,
+        CancellationToken ct)
+    {
+        var asset = await db.Assets.SingleOrDefaultAsync(a => a.Id == assetId && !a.IsDeleted, ct);
+        if (asset is null)
+        {
+            return false;
+        }
+
+        // Only what was supplied. A null is "leave it alone" - a cost-centre
+        // transfer must not silently unassign whoever is holding the thing.
+        if (employeeId is not null)
+        {
+            asset.CurrentEmployeeId = employeeId;
+        }
+
+        if (departmentId is not null)
+        {
+            asset.DepartmentId = departmentId;
+        }
+
+        if (locationId is not null)
+        {
+            asset.CurrentLocationId = locationId;
+        }
+
+        if (costCenter is not null)
+        {
+            asset.CostCenter = costCenter;
+        }
+
+        asset.ConcurrencyStamp = Guid.NewGuid();
+        asset.ModifiedOnUtc = clock.UtcNow;
+        asset.ModifiedBy = currentUser.Username;
+
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
 }

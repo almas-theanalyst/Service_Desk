@@ -16,6 +16,73 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Transfers, and a correction to yesterday's entry
+
+**390 tests, 0 failures.** Parity **1,672 objects**.
+
+### First: I documented four CHECK constraints and did not write them
+
+The Allocations entry below says the status constants "spell what the database
+allows". **They did not — `CK_AssetAllocationApproval_Status` and
+`CK_AssetAcknowledgement_Status` did not exist.** The C# XML docs referenced
+constraints that were never added, and the entry describing them was wrong
+from the day it was written.
+
+Either the docs were wrong or the schema was. The schema was: R2-7 gave the
+Movements and Handover status columns a CHECK and missed these. **R3-7** adds
+all four — the two in Allocations and two more in Transfers
+(`_Status`, `_SapSyncStatus`). Parity went 1,668 → 1,672.
+
+`AssetTransferRequest.TransferType` needs none of its own: the existing
+`TypePair` CHECK already refuses anything outside the four, because none of its
+branches can match another value.
+
+### Two more contracts on `Assets.PublicApi`
+
+- **`IAssetSnapshot`** — the read side, and the contract doc 01 §2 rule 3 names as its own example. Deliberately narrow: custody columns only, no finance, no custom fields. A snapshot that returned everything would become the way other modules read the register and the boundary would exist on paper only.
+- **`IAssetCustody.ApplyTransferAsync`** — applies a completed transfer. Every argument optional, and a null means *leave it alone*, never *clear it*: a cost-centre transfer that also restated who holds the asset would silently undo an allocation made while it sat in the queue.
+
+### The generator deleted three sequences
+
+`HasSequence` was added to three DbContexts **by hand** yesterday. The
+DbContext is a **generated** file, so the next `generate_model.py` run silently
+removed all three and Movements stopped producing consignment numbers. The
+whole Movements test file failed at once, which is the only reason it was
+caught immediately.
+
+This is the same lesson `write_once` already encodes for `ModuleExtensions`:
+**a regenerated file cannot hold hand-written decisions.** So sequences are
+generated now — `parse_design.py` reads `CREATE SEQUENCE` and fails loudly if
+it matches fewer than the script declares, and `design-model.json` became
+`{tables, sequences}` instead of a bare list of tables. That shape was itself
+part of the problem: a list of tables cannot express a sequence, so the file
+said the design had none.
+
+**Three findings in two days now trace to the same root** — the parity check
+and the generators only know what they have been taught, and "it says MATCH"
+means "nothing it looks at differs".
+
+### Transfers itself
+
+Five slices behind one screen. A transfer is the **approval and the accounting
+consequence**; the physical shipment it may cause is a separate movement.
+
+- **Approving does not apply anything.** `transfer.approve` and
+  `transfer.complete` are separate capabilities, so the person who wants a
+  transfer cannot be the one who makes it true.
+- **The "from" side is captured from the asset**, never supplied by the caller.
+  A form that let somebody type where an asset came from is a form that lets
+  them record a move that never happened.
+- **Only the column the transfer is about changes.** Tested explicitly.
+- **SAP is told about branch and cost-centre moves only.** Employee and
+  department are AMS's own bookkeeping; queueing them would put thousands of
+  rows in front of a system that discards them.
+- **A completed transfer cannot be cancelled** — undoing it is a new transfer
+  the other way, which is the only version of the story that stays true.
+
+**R3-8**: Transfers had *no* capabilities seeded at all — the fourth module in
+a row. Added `transfer.view/request/approve/complete`.
+
 ## 2026-08-12 — Movements, a second contract, and three sequences nobody had
 
 **367 tests, 0 failures.** Parity now **1,668 objects** — three more than

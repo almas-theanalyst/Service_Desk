@@ -32,6 +32,34 @@ def strip_block_comments(sql: str) -> str:
     return re.sub(r"/\*.*?\*/", "", sql, flags=re.S)
 
 
+def parse_sequences(sql: str) -> list[dict]:
+    """Every CREATE SEQUENCE, as {schema, name, start, increment, cycle}.
+
+    Sequences were invisible here, so they were invisible to the EF model, and
+    Compare-Schema.ps1 did not compare them either: the script had three and the
+    model had none while the check reported an exact match on 1,665 objects.
+    Both halves are fixed now - this is the half that generates them.
+    """
+    pattern = re.compile(
+        r"CREATE SEQUENCE \[(\w+)\]\.\[(\w+)\]"
+        r"(?:\s+AS\s+\w+)?"
+        r"\s+START WITH\s+(-?\d+)"
+        r"\s+INCREMENT BY\s+(-?\d+)"
+        r"(\s+NO\s+CYCLE|\s+CYCLE)?",
+        re.I)
+
+    return [
+        {
+            "schema": m.group(1),
+            "name": m.group(2),
+            "start": int(m.group(3)),
+            "increment": int(m.group(4)),
+            "cycle": bool(m.group(5)) and "NO" not in m.group(5).upper(),
+        }
+        for m in pattern.finditer(sql)
+    ]
+
+
 def strip_line_comments(text: str) -> str:
     """
     Remove "-- ..." to end of line.
@@ -199,8 +227,19 @@ def main():
     print(f"check constraints: {sum(len(t['checks']) for t in tables)}")
     print(f"tables with no PK: {[t['name'] for t in tables if not t['primaryKey']]}")
 
+    sequences = parse_sequences(sql)
+    declared_sequences = len(re.findall(r"CREATE SEQUENCE", sql, re.I))
+    print(f"sequences       : {len(sequences)} of {declared_sequences} declared")
+    if len(sequences) != declared_sequences:
+        print("MISSING: a CREATE SEQUENCE the pattern did not match")
+        sys.exit(1)
+
+    # A dict, not a bare list. It was a list of tables while tables were the
+    # only thing here, and that shape is what made a sequence impossible to
+    # express - so the file said the design had none.
     out = Path(__file__).resolve().parent / "design-model.json"
-    out.write_text(json.dumps(tables, indent=2), encoding="utf-8")
+    out.write_text(
+        json.dumps({"tables": tables, "sequences": sequences}, indent=2), encoding="utf-8")
     print(f"written         : {out}")
 
 

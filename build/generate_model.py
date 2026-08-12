@@ -317,7 +317,23 @@ def configuration_source(table, ns):
     return "\n".join(lines)
 
 
-def context_source(schema, tables, ns):
+def sequence_lines(sequences):
+    """The HasSequence calls for one module's sequences.
+
+    Generated, not hand-written. Three were added to DbContexts by hand and the
+    next regeneration silently deleted all three - the DbContext is a generated
+    file, so anything it must contain has to come from the design script.
+    """
+    lines = []
+    for s in sequences:
+        lines.append("")
+        lines.append(f'        modelBuilder.HasSequence<long>("{s["name"]}", SchemaName)')
+        lines.append(f'            .StartsAt({s["start"]})')
+        lines.append(f'            .IncrementsBy({s["increment"]});')
+    return lines
+
+
+def context_source(schema, tables, ns, sequences):
     sets = []
     for t in sorted(tables, key=lambda x: x["name"]):
         sets.append(f"    public DbSet<{t['name']}> {plural(t['name'])} => Set<{t['name']}>();")
@@ -365,6 +381,7 @@ def context_source(schema, tables, ns):
         "    protected override void OnModelCreating(ModelBuilder modelBuilder)",
         "    {",
         "        modelBuilder.HasDefaultSchema(SchemaName);",
+        *sequence_lines(sequences),
         "",
         "        // This assembly only. A configuration from another module would put",
         "        // another schema's table under this context.",
@@ -470,8 +487,15 @@ def write_once(path: Path, text: str) -> bool:
 
 def main():
     model = json.loads(MODEL.read_text(encoding="utf-8"))
+    tables_in = model["tables"] if isinstance(model, dict) else model
+    sequences_in = model.get("sequences", []) if isinstance(model, dict) else []
+
+    sequences_by_schema = {}
+    for sequence in sequences_in:
+        sequences_by_schema.setdefault(sequence["schema"], []).append(sequence)
+
     by_schema = {}
-    for table in model:
+    for table in tables_in:
         by_schema.setdefault(table["schema"], []).append(table)
 
     total_entities = total_configs = 0
@@ -492,7 +516,8 @@ def main():
             total_entities += 1
             total_configs += 1
 
-        write(project / "Persistence" / f"{schema}DbContext.cs", context_source(schema, tables, ns))
+        write(project / "Persistence" / f"{schema}DbContext.cs",
+              context_source(schema, tables, ns, sequences_by_schema.get(schema, [])))
 
         kept = []
         if not write_once(project / "Persistence" / f"{schema}DbContextFactory.cs", factory_source(schema, ns)):
