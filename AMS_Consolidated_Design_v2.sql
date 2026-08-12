@@ -3201,6 +3201,27 @@ FROM (VALUES
         (N'sla.manage',             N'ServiceLevel', N'Create and edit SLA policies and escalation levels.'),
         (N'calendar.manage',        N'ServiceLevel', N'Configure per-location operational hours.'),
         (N'holiday.manage',         N'ServiceLevel', N'Maintain the holiday calendar.'),
+        /*  R3-9: the ticket lifecycle's own capabilities. Revision 2 seeded the
+            three side-actions - note, e-mail, attach - and the two master-data
+            ones, and nothing for raising, reading, assigning or working a
+            ticket, which is the module. Fifth time; R3-4 through R3-8 were the
+            same in Assets, Allocations, Movements and Transfers.
+
+            request.raise is separate from request.manage because EVERY employee
+            raises tickets and almost none of them work one. A single capability
+            would mean either giving the whole company the technician queue or
+            nobody a way to ask for help.
+
+            request.assign is separate again: a technician may pick up work,
+            but handing it to somebody else is a decision about their day. */
+        (N'request.raise',          N'ServiceDesk', N'Raise a ticket, a fault or a New Service request.'),   -- R3-9
+        (N'request.view',           N'ServiceDesk', N'Read the ticket queue and ticket detail.'),            -- R3-9
+        (N'request.manage',         N'ServiceDesk', N'Work a ticket: start, hold, resolve, close, reopen.'), -- R3-9
+        (N'request.assign',         N'ServiceDesk', N'Assign a ticket to a technician or a support team.'),  -- R3-9
+        (N'request-category.manage', N'ServiceDesk', N'Maintain request categories and sub-categories.'),    -- R3-9
+        (N'approval-workflow.manage', N'ServiceDesk', N'Define and publish approval workflows.'),            -- R3-9
+        (N'approval.decide',        N'ServiceDesk', N'Approve or reject an assigned approval step.'),        -- R3-9
+        (N'approval.cancel',        N'ServiceDesk', N'Cancel an approval run, with a recorded reason.'),     -- R3-9
         (N'request.note',           N'ServiceDesk', N'Add a note to a ticket.'),
         (N'request.email',          N'ServiceDesk', N'Send e-mail from a ticket.'),
         (N'request.attach',         N'ServiceDesk', N'Upload and download ticket attachments.'),

@@ -33,7 +33,13 @@
 [CmdletBinding()]
 param(
     [string]   $Instance = '.\SQLEXPRESS2022',
-    [string[]] $Schemas  = @('Identity'),
+    # Every module that has migrations. Keep this in step with src/Modules —
+    # the default used to be Identity alone, so a bare run compared one schema
+    # of six and still printed MATCH. A parity check nobody has to remember to
+    # parameterise is the only kind that catches anything.
+    [string[]] $Schemas  = @(
+        'Identity', 'Organization', 'Assets', 'Allocations',
+        'Movements', 'Transfers', 'ServiceDesk'),
     [string]   $FromScriptDb = 'AMS_FromScript',
     [string]   $FromMigrationsDb = 'AMS_FromMigrations'
 )

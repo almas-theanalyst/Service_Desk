@@ -16,6 +16,82 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — ServiceDesk pass 1, and a parity check that compared one schema
+
+ServiceDesk is 20 tables — more than Allocations, Movements and Transfers
+together — so it ships in three passes. This is pass one: the master data a
+ticket refers to. Categories and sub-categories, support teams with members and
+leads, service templates. Twelve slices, 27 tests.
+
+### R3-9 · the ServiceDesk capabilities
+
+Eight were missing from the seed: `request.raise`, `request.view`,
+`request.manage`, `request.assign`, `request-category.manage`,
+`approval-workflow.manage`, `approval.decide`, `approval.cancel`. They join the
+five already there. Mirrored in `Modules/ServiceDesk/Capabilities.cs`, which is
+the copy the endpoints actually name.
+
+This is the fifth consecutive module whose capabilities were absent until its
+slices were written. The pattern is now clear enough to state: **the seed is
+written when the screens are, not when the tables are**, because until a screen
+exists nobody knows what it needs permission to do.
+
+### A team's membership is set as a whole, not one person at a time
+
+`SetSupportTeamMembers` takes the entire set. Add/remove endpoints would make
+the screen do arithmetic — read the list, diff it, send the difference — and
+two people editing the same team would each apply their diff to a list that had
+already moved. Sending the intended end state has no such window. Existing rows
+keep their `AddedOnUtc`; duplicate user entries collapse with the lead flag
+winning.
+
+A team with members needs at least one lead, because escalation has to reach
+somebody by name.
+
+### Three rules the schema does not enforce, so the handlers do
+
+- **The default team cannot be retired.** It is where routing sends what it
+  cannot place; an inactive default means tickets with nowhere to go.
+- **A template's sub-category must belong to its category.** The two columns
+  are independent foreign keys, so nothing stops a template from pre-filling a
+  ticket classified two ways at once.
+- **A sub-category cannot be re-parented.** Moving it would silently reclassify
+  every ticket already filed under it.
+
+`RequestKind` is likewise not editable after creation: it decides which screen
+a template appears on and whether approval applies.
+
+### `CK_ServiceTemplate_Kind` allows three values, and I had guessed a fourth
+
+Four tests failed on the CHECK. The vocabulary is `SupportTicket`,
+`AssetIssue`, `NewService` — one pipeline carrying all three, which is why the
+kind is a column and not three tables. Priority is `Low|Medium|High|Critical`.
+Both are now constants in `Domain/ServiceDeskVocabulary.cs` and both are
+validated in the handler, so a bad value is a 400 naming the allowed set rather
+than a 500 from the database.
+
+### The parity check was comparing one schema of six
+
+`Compare-Schema.ps1` documents its `-Schemas` default as "every module that has
+migrations". It was `@('Identity')`. Every run I had made passed the full list
+explicitly, so a bare run — the one CI would make — would have checked 85
+objects, ignored six schemas, and printed **MATCH**.
+
+The default is now the real list, and adding a module means adding it there.
+
+This is the third time in two days that a green check turned out to be green
+about less than it appeared: the DEFAULT clauses the parser dropped, the
+sequences nothing compared, and now the schemas nothing looked at. Same shape
+every time — **"it says MATCH" means "nothing it looks at differs", not
+"nothing differs"**, and each gap was found by code trying to use the missing
+thing, never by the check.
+
+**Verified:** 417 tests, 0 failures. Parity 1,180 objects across seven schemas.
+
+**Documents updated:** `AMS_Consolidated_Design_v2.sql` §capability seed (R3-9).
+
+---
+
 ## 2026-08-12 — Transfers, and a correction to yesterday's entry
 
 **390 tests, 0 failures.** Parity **1,672 objects**.
