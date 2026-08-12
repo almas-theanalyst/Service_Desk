@@ -3,8 +3,12 @@ using AMS.Modules.Assets.Features.CreateAssetStatus;
 using AMS.Modules.Assets.Features.CreateAssetType;
 using AMS.Modules.Assets.Features.CreateChartOfAccount;
 using AMS.Modules.Assets.Features.DefineCustomField;
+using AMS.Modules.Assets.Features.DeleteAsset;
 using AMS.Modules.Assets.Features.GetAssetTypeCustomFields;
+using AMS.Modules.Assets.Features.RegisterAsset;
 using AMS.Modules.Assets.Features.SearchAssetClasses;
+using AMS.Modules.Assets.Features.SearchAssets;
+using AMS.Modules.Assets.Features.UpdateAsset;
 using AMS.Modules.Assets.Features.SearchAssetStatuses;
 using AMS.Modules.Assets.Features.SearchAssetTypes;
 using AMS.Modules.Assets.Features.SearchChartOfAccounts;
@@ -114,6 +118,14 @@ public static class AssetsModuleExtensions
 
         var group = endpoints.MapGroup("/api/v1/assets").RequireAuthorization();
 
+        // The register itself. Mapped first because its routes are the bare
+        // group root and /{id}, and a later /{id:int} would otherwise be
+        // shadowed by nothing — but reading them together is what matters.
+        SearchAssetsEndpoint.Map(group);
+        RegisterAssetEndpoint.Map(group);
+        UpdateAssetEndpoint.Map(group);
+        DeleteAssetEndpoint.Map(group);
+
         // Asset types, and the custom fields that hang off them.
         SearchAssetTypesEndpoint.Map(group);
         CreateAssetTypeEndpoint.Map(group);
@@ -140,6 +152,11 @@ public static class AssetsModuleExtensions
 
     private static void AddHandlers(IServiceCollection services)
     {
+        services.AddScoped<IRequestHandler<SearchAssetsQuery, SearchAssetsResponse>, SearchAssetsHandler>();
+        services.AddScoped<IRequestHandler<RegisterAssetCommand, RegisterAssetResponse>, RegisterAssetHandler>();
+        services.AddScoped<IRequestHandler<UpdateAssetCommand, UpdateAssetResponse>, UpdateAssetHandler>();
+        services.AddScoped<IRequestHandler<DeleteAssetCommand, DeleteAssetResponse>, DeleteAssetHandler>();
+
         services.AddScoped<IRequestHandler<SearchAssetTypesQuery, SearchAssetTypesResponse>, SearchAssetTypesHandler>();
         services.AddScoped<IRequestHandler<CreateAssetTypeCommand, CreateAssetTypeResponse>, CreateAssetTypeHandler>();
         services.AddScoped<IRequestHandler<UpdateAssetTypeCommand, UpdateAssetTypeResponse>, UpdateAssetTypeHandler>();
