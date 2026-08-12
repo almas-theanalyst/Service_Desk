@@ -39,7 +39,7 @@ param(
     # parameterise is the only kind that catches anything.
     [string[]] $Schemas  = @(
         'Identity', 'Organization', 'Assets', 'Allocations',
-        'Movements', 'Transfers', 'ServiceDesk'),
+        'Movements', 'Transfers', 'ServiceDesk', 'ServiceLevel'),
     [string]   $FromScriptDb = 'AMS_FromScript',
     [string]   $FromMigrationsDb = 'AMS_FromMigrations'
 )

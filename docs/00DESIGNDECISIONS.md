@@ -16,6 +16,105 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — ServiceLevel pass 1: the operational calendar, and a minute a day
+
+Six slices and a calculator. Seventy-one tests, of which **38 touch nothing at
+all** — no database, no clock. State a working week, ask what four working
+hours from Friday afternoon means, check the answer.
+
+That ratio is deliberate. This module is the arithmetic under every SLA due
+date in the system, and an SLA report nobody trusts is worse than no SLA
+report.
+
+### Local time throughout, converted once at the edge
+
+The snapshot's windows are wall-clock times at the branch; the instants
+crossing `OperationalCalendar`'s edge are UTC. A branch opens at 09:00 where it
+stands, and storing that as UTC breaks twice a year in any country with
+daylight saving and permanently in any second country.
+
+Two tests hold that: two branches in different zones open at different
+instants, and a due date computed across the October clock change keeps its
+local window while the instant moves.
+
+`ILocationDirectory` is a third contract on Organization — a branch's time zone
+and whether it exists. Nothing about its people; that is `IEmployeeDirectory`,
+and a consumer needing one rarely needs the other.
+
+### A round-the-clock day was 1,439 minutes
+
+`TimeOnly` cannot hold 24:00, so a full day is stated as `MinValue` to
+`MaxValue`. Read literally that is 23:59:59.9999999, and casting the span to
+minutes truncated it: **a 24-hour branch lost one minute every day**.
+
+I had written a comment claiming the opposite — that ending at `MaxValue` kept
+the day at a full 1,440. It did not, and the test that asked directly said so.
+`EndOf` now reads `MaxValue` as the following midnight.
+
+It is the smallest bug in this codebase so far and among the more instructive:
+invisible until an SLA report is a minute out and nobody can say why.
+
+### Rules the arithmetic keeps
+
+- **The window is half-open.** 18:00 is when the branch shuts, not its last
+  open minute; a minute counted at both ends is counted twice.
+- **A Saturday satisfies BOTH its weekday row and its occurrence row.** "We
+  work Saturdays" and "we work the first and third" are different statements
+  and a branch makes both — which is why the Saturday rules cannot collapse
+  into the weekday table.
+- **No Saturday rules at all means every Saturday follows the weekday row.** A
+  branch that has not answered the question has not said no, so the slice
+  stores nothing rather than five "not working" rows.
+- **A 29 February recurrence is observed on 28 February** in years without one.
+  The design script states it as an application rule; now it is one.
+- **A target landing exactly on the closing bell has been met**, not missed by
+  a night.
+- **A branch that never opens gives no answer rather than spinning.** Every day
+  marked non-working is a configuration mistake, but the walker cannot tell, so
+  it is bounded at two years.
+
+### The two intake rules are configuration, not code
+
+"Raised in the final thirty minutes" and "raised on a Friday goes to Monday"
+are columns a branch manager can turn off, and either can be ignored outright —
+a Critical policy usually does, because a production outage does not wait for
+Monday.
+
+### Smaller decisions
+
+- **A calendar arrives whole**: the standard window, all seven weekdays, the
+  five Saturday rules. A half-saved calendar is one the SLA service would read
+  and believe, and every due date computed in between would be wrong in a way
+  nobody could see afterwards. Six weekdays is refused for the same reason.
+- **A Standard day stores no times.** It means "whatever the standard window is
+  now"; copying them in would leave seven stale copies the first time somebody
+  edited that window. The read slice resolves them for display, so the screen
+  shows what the day actually keeps.
+- **An unconfigured branch gets Monday to Friday, 09:00 to 18:00** — and still
+  observes its holidays. The default is about hours, not about pretending
+  Republic Day is a working day.
+- **A regional holiday attached to no branch is refused.** Observed nowhere
+  looks exactly like working, and the stored `AppliesToAllLocations` flag exists
+  precisely so the two mistakes cannot be confused.
+- **The holiday year is derived from the date.** A client that could send both
+  could send two that disagree, and `CK_HolidayCalendar_YearMatchesDate` would
+  then 500.
+- **No view capability.** The only screens that read a calendar are the ones
+  that edit it; the arithmetic is called through a contract, not by a person.
+  All three seeded capabilities were already there before a line was written —
+  the first module for which that is true.
+
+### Parity now covers eight schemas
+
+`ServiceLevel` was added to `Compare-Schema.ps1`'s default list, which is the
+list the fix two entries ago made real. 1,329 objects, matching.
+
+**Verified:** 591 tests, 0 failures.
+
+**Documents updated:** none — pass 1 changed no schema.
+
+---
+
 ## 2026-08-12 — ServiceDesk pass 3, two new contracts, and a test that caught a rollback I was relying on
 
 Eight slices: the routes and their versions, submit, My Approvals, the run,

@@ -27,3 +27,17 @@ public sealed class EmployeeDirectory(OrganizationDbContext db) : IEmployeeDirec
             .Select(e => e.LocationId)
             .SingleOrDefaultAsync(ct);
 }
+
+/// <summary>Organization's answer to "where is this branch, and is it in use".</summary>
+public sealed class LocationDirectory(OrganizationDbContext db) : ILocationDirectory
+{
+    public async Task<string?> TimeZoneOfAsync(int locationId, CancellationToken ct) =>
+        await db.Locations
+            .AsNoTracking()
+            .Where(l => l.Id == locationId)
+            .Select(l => l.TimeZoneId)
+            .SingleOrDefaultAsync(ct);
+
+    public async Task<bool> IsActiveAsync(int locationId, CancellationToken ct) =>
+        await db.Locations.AsNoTracking().AnyAsync(l => l.Id == locationId && l.IsActive, ct);
+}
