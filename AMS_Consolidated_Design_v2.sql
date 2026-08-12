@@ -2723,6 +2723,14 @@ FROM (VALUES
             Identity is complete. A seeded capability nobody holds is inert. */
         (N'employee.manage',        N'Organization', N'Create and edit employees, and deactivate leavers.'),   -- R2-24
         (N'employee.view',          N'Organization', N'Read the employee directory.'),                          -- R2-24
+        /*  R2-25: the Organization master data one screen each maintains.
+            One capability covers branches, regions, departments, vendors and
+            the application master: they are the same job, done by the same
+            person, and splitting them would produce five grants nobody ever
+            sets differently. */
+        (N'organization.manage',    N'Organization', N'Maintain branches, regions, departments, vendors and applications.'),  -- R2-25
+        (N'organization.view',      N'Organization', N'Read the organisation master data.'),                                  -- R2-25
+        (N'application-access.manage', N'Organization', N'Grant and revoke an employee''s access to an application.'),        -- R2-25
         (N'handover.record',        N'Allocations', N'Accept an asset back from an employee into the branch store.'),
         (N'handover.dispatch',      N'Movements',   N'Despatch branch standby stock to head office.'),
         (N'handover.receive',       N'Movements',   N'Record GRN receipt of assets arriving at head office.'),
