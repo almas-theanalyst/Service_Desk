@@ -48,13 +48,20 @@ pnpm-debug.log*
 .eslintcache
 
 # ---------------------------------------------------------------------------
+# Python (build/ tooling)
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+
+# ---------------------------------------------------------------------------
 # Flutter / Dart (mobile/)
 # ---------------------------------------------------------------------------
 .dart_tool/
 .packages
 .pub-cache/
 .pub/
-build/
+mobile/build/
+mobile/**/build/
 .flutter-plugins
 .flutter-plugins-dependencies
 *.iml

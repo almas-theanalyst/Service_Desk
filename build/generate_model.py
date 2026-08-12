@@ -1,0 +1,381 @@
+"""
+Generates EF Core entities, configurations and DbContexts from design-model.json.
+
+Why generated: 87 tables mirrored by hand is 87 chances to mistype a max length
+or drop a filter, and the schema-parity check would then surface them one at a
+time over days. The generator makes the same decision 87 times, and
+build/Compare-Schema.ps1 proves each module against the reviewed script.
+
+Why NOT generated forever: these are persistence-faithful entities, not a
+domain model. Behaviour is added by hand as slices are built - a domain method
+belongs to the module that owns it, and nothing here should be regenerated over
+the top of it. Regeneration is for the initial import only; after that the
+files are ordinary source.
+
+Identity is skipped: it was written by hand as the reference implementation and
+is already proven at 85 objects.
+"""
+import json
+import keyword
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MODEL = Path(__file__).resolve().parent / "design-model.json"
+MODULES = ROOT / "src" / "Modules"
+
+SKIP_SCHEMAS = {"Identity"}
+
+CSHARP_KEYWORDS = set(keyword.kwlist) | {
+    "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked",
+    "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else",
+    "enum", "event", "explicit", "extern", "false", "finally", "fixed", "float", "for",
+    "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock",
+    "long", "namespace", "new", "null", "object", "operator", "out", "override", "params",
+    "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short",
+    "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true",
+    "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual",
+    "void", "volatile", "while",
+}
+
+
+def clr_type(sql_type: str, nullable: bool):
+    """Maps a SQL type to (clr type, max length, precision, scale)."""
+    t = sql_type.lower()
+    length = precision = scale = None
+
+    m = re.match(r"n?varchar\((max|\d+)\)", t)
+    if m:
+        length = None if m.group(1) == "max" else int(m.group(1))
+        return ("string?" if nullable else "string"), length, None, None
+
+    m = re.match(r"decimal\((\d+),(\d+)\)", t)
+    if m:
+        precision, scale = int(m.group(1)), int(m.group(2))
+        return ("decimal?" if nullable else "decimal"), None, precision, scale
+
+    if t == "rowversion":
+        return "byte[]", None, None, None
+    if t.startswith("varbinary"):
+        return ("byte[]?" if nullable else "byte[]"), None, None, None
+
+    simple = {
+        "int": "int", "bigint": "long", "tinyint": "byte", "smallint": "short",
+        "bit": "bool", "uniqueidentifier": "Guid", "date": "DateOnly",
+        "datetime2": "DateTime", "float": "double", "real": "float", "money": "decimal",
+    }
+    if t.startswith("time("):
+        base = "TimeOnly"
+    elif t.startswith("datetime2("):
+        base = "DateTime"
+    else:
+        base = simple.get(t)
+
+    if base is None:
+        raise ValueError(f"unmapped SQL type: {sql_type}")
+
+    return (base + "?" if nullable else base), None, None, None
+
+
+def safe(name: str) -> str:
+    return "@" + name if name in CSHARP_KEYWORDS else name
+
+
+def plural(name: str) -> str:
+    if name.endswith("y") and not name.endswith(("ay", "ey", "iy", "oy", "uy")):
+        return name[:-1] + "ies"
+    if name.endswith(("s", "x", "z", "ch", "sh")):
+        return name + "es"
+    return name + "s"
+
+
+def xml_escape(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def entity_source(table, ns):
+    lines = [f"namespace {ns}.Domain;", "", "/// <summary>",
+             f"/// Mirrors <c>[{table['schema']}].[{table['name']}]</c> in AMS_Consolidated_Design_v2.sql.",
+             "/// </summary>"]
+    if table["temporal"]:
+        h = table["historyTable"]
+        lines += ["/// <remarks>",
+                  f"/// System-versioned. Prior versions live in <c>[{h['schema']}].[{h['name']}]</c>,",
+                  "/// readable with <c>TemporalAsOf</c>. The concurrency token is",
+                  "/// <c>ConcurrencyStamp</c>, NOT the period columns (R2-22).",
+                  "/// </remarks>"]
+    lines += [f"public sealed class {table['name']}", "{"]
+
+    body = []
+    for col in table["columns"]:
+        clr, *_ = clr_type(col["sqlType"], col["nullable"])
+        prop = safe(col["name"])
+        if col["sqlType"].lower() == "rowversion":
+            body.append("    /// <summary>Concurrency token. Never nullable (03 §1 rule 7a).</summary>")
+            body.append(f"    public byte[] {prop} {{ get; set; }} = [];")
+        elif clr == "string":
+            body.append(f"    public required string {prop} {{ get; set; }}")
+        elif clr == "byte[]":
+            body.append(f"    public byte[] {prop} {{ get; set; }} = [];")
+        else:
+            body.append(f"    public {clr} {prop} {{ get; set; }}")
+        body.append("")
+    if body and body[-1] == "":
+        body.pop()
+
+    lines += body + ["}", ""]
+    return "\n".join(lines)
+
+
+def configuration_source(table, ns):
+    name = table["name"]
+    lines = [f"using {ns}.Domain;",
+             "using Microsoft.EntityFrameworkCore;",
+             "using Microsoft.EntityFrameworkCore.Metadata.Builders;",
+             "",
+             f"namespace {ns}.Persistence.Configurations;",
+             "",
+             "/// <summary>",
+             f"/// Mirrors <c>[{table['schema']}].[{name}]</c> in AMS_Consolidated_Design_v2.sql,",
+             "/// including every constraint and index NAME (docs/03 §3).",
+             "/// </summary>",
+             f"public sealed class {name}Configuration : IEntityTypeConfiguration<{name}>",
+             "{",
+             f"    public void Configure(EntityTypeBuilder<{name}> builder)",
+             "    {"]
+
+    checks = table["checks"]
+    if table["temporal"] or checks:
+        lines.append(f'        builder.ToTable("{name}", table =>')
+        lines.append("        {")
+        for chk in checks:
+            expr = chk["expression"].replace("\\", "\\\\").replace('"', '\\"')
+            expr = re.sub(r"\s+", " ", expr).strip()
+            lines.append(f'            table.HasCheckConstraint("{chk["name"]}", "{expr}");')
+        if table["temporal"]:
+            h = table["historyTable"]
+            lines.append("            table.IsTemporal(temporal =>")
+            lines.append("            {")
+            lines.append('                temporal.HasPeriodStart("SysStartTime");')
+            lines.append('                temporal.HasPeriodEnd("SysEndTime");')
+            lines.append(f'                temporal.UseHistoryTable("{h["name"]}", "{h["schema"]}");')
+            lines.append("            });")
+        lines.append("        });")
+    else:
+        lines.append(f'        builder.ToTable("{name}");')
+    lines.append("")
+
+    pk = table["primaryKey"]
+    if len(pk) == 1:
+        lines.append(f'        builder.HasKey(x => x.{safe(pk[0])}).HasName("{table["primaryKeyName"]}");')
+    else:
+        cols = ", ".join(f"x.{safe(c)}" for c in pk)
+        lines.append(f'        builder.HasKey(x => new {{ {cols} }}).HasName("{table["primaryKeyName"]}");')
+    lines.append("")
+
+    for col in table["columns"]:
+        clr, length, precision, scale = clr_type(col["sqlType"], col["nullable"])
+        prop = safe(col["name"])
+        parts = []
+        if col["sqlType"].lower() == "rowversion":
+            lines.append(f"        builder.Property(x => x.{prop}).IsRowVersion();")
+            continue
+        if col["name"] == "ConcurrencyStamp":
+            lines.append(f"        // R2-22: the token for a system-versioned table. SysStartTime is history only.")
+            lines.append(f"        builder.Property(x => x.{prop}).IsConcurrencyToken();")
+            continue
+        if length is not None:
+            parts.append(f"HasMaxLength({length})")
+        if precision is not None:
+            parts.append(f"HasPrecision({precision}, {scale})")
+        if clr == "byte[]":
+            parts.append('HasColumnType("varbinary(max)")')
+        if clr.startswith("string") and length is None and col["sqlType"].lower().endswith("(max)"):
+            parts.append('HasColumnType("nvarchar(max)")')
+        if not col["nullable"]:
+            parts.append("IsRequired()")
+        if col["default"]:
+            expr = col["default"]["expression"].replace("\\", "\\\\").replace('"', '\\"')
+            parts.append(f'HasDefaultValueSql("{expr}")')
+        if parts:
+            lines.append(f"        builder.Property(x => x.{prop})." + ".".join(parts) + ";")
+    lines.append("")
+
+    for fk in table["foreignKeys"]:
+        ref = fk["refTable"]
+        col = safe(fk["columns"][0])
+        lines.append(f"        builder.HasOne<{ref}>()")
+        lines.append("            .WithMany()")
+        lines.append(f"            .HasForeignKey(x => x.{col})")
+        lines.append(f"            .OnDelete(DeleteBehavior.{fk['deleteRule']})")
+        lines.append(f'            .HasConstraintName("{fk["name"]}");')
+        lines.append("")
+
+    for idx in table["indexes"]:
+        if len(idx["columns"]) == 1:
+            expr = f"x => x.{safe(idx['columns'][0])}"
+        else:
+            expr = "x => new { " + ", ".join(f"x.{safe(c)}" for c in idx["columns"]) + " }"
+        lines.append(f"        builder.HasIndex({expr})")
+        if idx["unique"]:
+            lines.append("            .IsUnique()")
+        if idx["filter"]:
+            filt = re.sub(r"\s+", " ", idx["filter"]).strip().replace("\\", "\\\\").replace('"', '\\"')
+            lines.append(f'            .HasFilter("{filt}")')
+        lines.append(f'            .HasDatabaseName("{idx["name"]}");')
+        lines.append("")
+
+    while lines and lines[-1] == "":
+        lines.pop()
+    lines += ["    }", "}", ""]
+    return "\n".join(lines)
+
+
+def context_source(schema, tables, ns):
+    sets = []
+    for t in sorted(tables, key=lambda x: x["name"]):
+        sets.append(f"    public DbSet<{t['name']}> {plural(t['name'])} => Set<{t['name']}>();")
+        sets.append("")
+    if sets:
+        sets.pop()
+
+    return "\n".join([
+        f"using {ns}.Domain;",
+        "using Microsoft.EntityFrameworkCore;",
+        "",
+        f"namespace {ns}.Persistence;",
+        "",
+        "/// <summary>",
+        f"/// The {schema} module's context. Owns schema <c>[{schema}]</c> and nothing",
+        "/// else (docs/01 §2 rule 1).",
+        "/// </summary>",
+        f"public sealed class {schema}DbContext(DbContextOptions<{schema}DbContext> options) : DbContext(options)",
+        "{",
+        "    /// <summary>The schema this module owns, and its migrations-history schema.</summary>",
+        f'    public const string SchemaName = "{schema}";',
+        "",
+        *sets,
+        "",
+        "    // The parameter must be named modelBuilder: CA1725 requires an override",
+        "    // to keep the base member's parameter names, and warnings are errors.",
+        "    protected override void OnModelCreating(ModelBuilder modelBuilder)",
+        "    {",
+        "        modelBuilder.HasDefaultSchema(SchemaName);",
+        "",
+        "        // This assembly only. A configuration from another module would put",
+        "        // another schema's table under this context.",
+        f"        modelBuilder.ApplyConfigurationsFromAssembly(typeof({schema}DbContext).Assembly);",
+        "    }",
+        "}",
+        "",
+    ])
+
+
+def factory_source(schema, ns):
+    return "\n".join([
+        "using Microsoft.EntityFrameworkCore;",
+        "using Microsoft.EntityFrameworkCore.Design;",
+        "",
+        f"namespace {ns}.Persistence;",
+        "",
+        "/// <summary>",
+        "/// Used by <c>dotnet ef</c> only. Never by the running application, which",
+        "/// builds this context on the connection shared by every module (01 rule 4a).",
+        "/// </summary>",
+        f"public sealed class {schema}DbContextFactory : IDesignTimeDbContextFactory<{schema}DbContext>",
+        "{",
+        "    private const string DefaultConnection =",
+        '        @"Server=.\\SQLEXPRESS2022;Database=AMS_Design;Integrated Security=true;TrustServerCertificate=true";',
+        "",
+        f"    public {schema}DbContext CreateDbContext(string[] args)",
+        "    {",
+        '        var connection = Environment.GetEnvironmentVariable("AMS_MIGRATIONS_CONNECTION") ?? DefaultConnection;',
+        "",
+        f"        var options = new DbContextOptionsBuilder<{schema}DbContext>()",
+        "            .UseSqlServer(connection, sql => sql.MigrationsHistoryTable(",
+        f'                "__EFMigrationsHistory", {schema}DbContext.SchemaName))',
+        "            .Options;",
+        "",
+        f"        return new {schema}DbContext(options);",
+        "    }",
+        "}",
+        "",
+    ])
+
+
+def module_extensions_source(schema, ns):
+    return "\n".join([
+        f"using {ns}.Persistence;",
+        "using Microsoft.EntityFrameworkCore;",
+        "using Microsoft.Extensions.Configuration;",
+        "using Microsoft.Extensions.DependencyInjection;",
+        "",
+        f"namespace {ns};",
+        "",
+        "/// <summary>",
+        "/// The module's single registration point. <c>Program.cs</c> is a list of",
+        "/// these calls and nothing else (docs/02 §9).",
+        "/// </summary>",
+        f"public static class {schema}ModuleExtensions",
+        "{",
+        f"    public static IServiceCollection Add{schema}Module(",
+        "        this IServiceCollection services,",
+        "        IConfiguration configuration)",
+        "    {",
+        "        ArgumentNullException.ThrowIfNull(services);",
+        "        ArgumentNullException.ThrowIfNull(configuration);",
+        "",
+        '        var connectionString = configuration.GetConnectionString("Ams")',
+        "            ?? throw new InvalidOperationException(\"Connection string 'Ams' is not configured.\");",
+        "",
+        f"        services.AddDbContext<{schema}DbContext>(options =>",
+        "            options.UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable(",
+        f'                "__EFMigrationsHistory", {schema}DbContext.SchemaName)));',
+        "",
+        "        return services;",
+        "    }",
+        "}",
+        "",
+    ])
+
+
+def write(path: Path, text: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def main():
+    model = json.loads(MODEL.read_text(encoding="utf-8"))
+    by_schema = {}
+    for table in model:
+        by_schema.setdefault(table["schema"], []).append(table)
+
+    total_entities = total_configs = 0
+    for schema, tables in sorted(by_schema.items()):
+        if schema in SKIP_SCHEMAS:
+            print(f"{schema:15} skipped (hand-written reference implementation)")
+            continue
+
+        project = MODULES / f"AMS.Modules.{schema}"
+        if not project.exists():
+            raise SystemExit(f"no project for schema {schema}")
+        ns = f"AMS.Modules.{schema}"
+
+        for table in tables:
+            write(project / "Domain" / f"{table['name']}.cs", entity_source(table, ns))
+            write(project / "Persistence" / "Configurations" / f"{table['name']}Configuration.cs",
+                  configuration_source(table, ns))
+            total_entities += 1
+            total_configs += 1
+
+        write(project / "Persistence" / f"{schema}DbContext.cs", context_source(schema, tables, ns))
+        write(project / "Persistence" / f"{schema}DbContextFactory.cs", factory_source(schema, ns))
+        write(project / f"{schema}ModuleExtensions.cs", module_extensions_source(schema, ns))
+
+        print(f"{schema:15} {len(tables):3} tables")
+
+    print(f"\nentities: {total_entities}   configurations: {total_configs}")
+
+
+if __name__ == "__main__":
+    main()
