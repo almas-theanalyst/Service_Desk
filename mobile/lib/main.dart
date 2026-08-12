@@ -12,6 +12,53 @@ void main() {
 
 /// Fujitec red, sampled from the brand mark in `assets/images/fujitec-logo.png`.
 const Color fujitecRed = Color(0xFFCA0012);
+const Color _surface = Color(0xFFFFFFFF);
+const Color _canvas = Color(0xFFF6F7F9);
+const Color _fieldFill = Color(0xFFF1F3F5);
+
+/// Material 3 derives every surface from the seed, which with a red seed tints
+/// the whole app pink and desaturates the accent into brown — the button came
+/// out a muddy maroon that is not the Fujitec mark. Primary and the surfaces
+/// are therefore stated outright; the seed still generates the rest.
+ThemeData _buildTheme() {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: fujitecRed,
+    primary: fujitecRed,
+    onPrimary: Colors.white,
+    surface: _surface,
+  );
+
+  return ThemeData(
+    colorScheme: scheme,
+    useMaterial3: true,
+    scaffoldBackgroundColor: _canvas,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: _fieldFill,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: fujitecRed, width: 1.5),
+      ),
+      floatingLabelStyle: const TextStyle(color: fujitecRed, fontWeight: FontWeight.w600),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(54),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
+  );
+}
 
 class AmsAuditApp extends StatelessWidget {
   const AmsAuditApp({super.key});
@@ -21,10 +68,7 @@ class AmsAuditApp extends StatelessWidget {
     return MaterialApp(
       title: 'AMS Audit',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: fujitecRed),
-        useMaterial3: true,
-      ),
+      theme: _buildTheme(),
       home: const _AuthGate(),
     );
   }
