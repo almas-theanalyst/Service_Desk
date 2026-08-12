@@ -1,7 +1,0 @@
-<Solution>
-  <Project Path="../../tests/AMS.IntegrationTests/AMS.IntegrationTests.csproj" />
-  <Project Path="../../tests/AMS.UnitTests/AMS.UnitTests.csproj" />
-  <Project Path="../../tools/AssetDiscoveryAgent/AssetDiscoveryAgent.csproj" />
-  <Project Path="AMS.Api/AMS.Api.csproj" />
-  <Project Path="AMS.Worker/AMS.Worker.csproj" />
-</Solution>
