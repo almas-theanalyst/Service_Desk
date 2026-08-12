@@ -66,20 +66,17 @@
   margin-bottom: auto;
 }
 
-/* The wordmark is red artwork; it cannot sit on a red panel. The white plate is
-   how the brand is carried onto colour — the same device PTS uses. */
-.signin__plate {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+/* The wordmark is red artwork and cannot sit on a red panel. Rather than park it
+   on a white card — which reads as a sticker stuck to the page — it is knocked
+   out to white, which is what a reversed logo is for.
 
-  img {
-    width: 128px;
-    display: block;
-  }
+   `brightness(0)` flattens every pixel to black, keeping the alpha; `invert(1)`
+   then takes it to white. Two filters instead of a second white asset to keep in
+   step with the red one. */
+.signin__mark {
+  display: block;
+  width: 148px;
+  filter: brightness(0) invert(1);
 }
 
 .signin__headline {
@@ -149,20 +146,17 @@
   max-width: 22rem;
 }
 
-/* Shown only when the brand half is not, so the page is never unbranded. */
-.signin__plate--compact {
+/* Shown only when the brand half is not, so the page is never unbranded. On
+   white it is the mark's own red — no knockout. */
+.signin__mark--compact {
   align-self: flex-start;
+  width: 124px;
   margin-bottom: 1.5rem;
-  padding: 0;
-  box-shadow: none;
-
-  img {
-    width: 116px;
-  }
+  filter: none;
 }
 
 @media (min-width: 900px) {
-  .signin__plate--compact {
+  .signin__mark--compact {
     display: none;
   }
 }

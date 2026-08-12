@@ -196,20 +196,18 @@ class _Hero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // The wordmark is red artwork and cannot sit on a red panel. The white
-          // plate is how the brand is carried onto colour.
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: const [
-                BoxShadow(color: Color(0x1F000000), blurRadius: 16, offset: Offset(0, 6)),
-              ],
-            ),
-            child: Image.asset('assets/images/fujitec-logo.png', width: 116),
+          // The wordmark is red artwork and cannot sit on a red panel. Rather
+          // than park it on a white card — which reads as a sticker stuck to the
+          // screen — it is knocked out to white, which is what a reversed logo
+          // is for. srcIn recolours the opaque pixels and leaves the alpha, so
+          // one asset serves both treatments.
+          Image.asset(
+            'assets/images/fujitec-logo.png',
+            width: 150,
+            color: Colors.white,
+            colorBlendMode: BlendMode.srcIn,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
           const Text(
             'Asset Audit',
             style: TextStyle(
