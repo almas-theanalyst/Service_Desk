@@ -34,6 +34,7 @@ export interface NavNode {
   pinned?: boolean;
   pinnable?: boolean;
   expanded?: boolean;
+  selected?: boolean;
   items?: NavNode[];
 }
 
@@ -105,14 +106,40 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/** The groups open on a first visit, before the user has expanded anything. */
+export const DEFAULT_EXPANDED: readonly string[] = NAV_ITEMS.filter((i) => i.expanded).map(
+  (i) => i.id,
+);
+
+/** The group a route lives in, so opening a screen opens its section. */
+export function groupIdForPath(path: string): string | undefined {
+  return NAV_ITEMS.find((group) => group.items?.some((child) => child.path === path))?.id;
+}
+
+export interface NavTreeState {
+  readonly pinned: ReadonlySet<string>;
+  readonly badges: NavBadges;
+  /** Which groups are open. Held by the caller so a rebuild does not shut them. */
+  readonly expanded: ReadonlySet<string>;
+  /** The route showing now — what "selected" means. */
+  readonly activePath: string;
+}
+
 /**
- * Decorates the static tree with the pin and badge state.
+ * Decorates the static tree with the pin, badge, expansion and selection state.
  *
  * A group carries the SUM of its children's badges. Without that, collapsing a
  * group hides the fact that anything is waiting in it — which is exactly when
  * the count matters most.
+ *
+ * Expansion and selection are passed IN rather than left to the tree widget.
+ * This function returns a brand new array every time a pin or a badge changes,
+ * and DevExtreme rebuilds the tree from it — so any state the widget was
+ * holding for itself is discarded on the next count update.
  */
-export function buildNavTree(pinned: ReadonlySet<string>, badges: NavBadges): NavNode[] {
+export function buildNavTree(state: NavTreeState): NavNode[] {
+  const { pinned, badges, expanded, activePath } = state;
+
   const decorate = (item: NavItem): NavNode => {
     const items = item.items?.map(decorate);
     const own = badges[item.id] ?? 0;
@@ -125,7 +152,8 @@ export function buildNavTree(pinned: ReadonlySet<string>, badges: NavBadges): Na
       text: item.text,
       icon: item.icon,
       path: item.path,
-      expanded: item.expanded,
+      expanded: expanded.has(item.id),
+      selected: item.path !== undefined && item.path === activePath,
       badge: badge > 0 ? badge : undefined,
       pinned: pinned.has(item.id),
       pinnable: item.path !== undefined,

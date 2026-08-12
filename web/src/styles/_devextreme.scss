@@ -148,6 +148,20 @@ $editor-search-pad-left: 2.75rem; // clears the glyph with a 12px gap
   align-items: center;
 }
 
+/* --- Drawer ---------------------------------------------------------------
+   DevExtreme wraps an Angular template in `.dx-template-wrapper`, a plain div
+   with no height of its own. The panel above it IS constrained — but a template
+   that asks for `height: 100%` resolves against that auto-height wrapper, so it
+   grows to fit its content and the drawer's own `overflow: hidden` clips the
+   overflow instead of scrolling it.
+
+   The symptom is a nav that runs off the bottom of the screen with its footer
+   gone and no scrollbar, while every element in it reports exactly the height
+   it asked for. */
+.dx-drawer-panel-content > .dx-template-wrapper {
+  height: 100%;
+}
+
 /* --- Icons ----------------------------------------------------------------
    `.dx-icon` ships `line-height: 24px`. Anything that resizes the box without
    resizing the line draws the glyph on a 24px line inside a smaller element,

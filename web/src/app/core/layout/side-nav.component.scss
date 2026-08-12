@@ -55,6 +55,11 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
 
 .side-nav__tree {
   flex: 1 1 auto;
+  /* A flex item defaults to `min-height: auto`, which refuses to shrink below
+     its content — so with several groups open the tree grew past the drawer and
+     ran off the bottom of the screen instead of scrolling, taking the footer
+     with it. `overflow-y: auto` cannot bite until this is 0. */
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding-bottom: 0.5rem;

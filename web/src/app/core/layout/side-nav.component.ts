@@ -2,17 +2,26 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { DxTreeViewComponent, DxTreeViewModule } from 'devextreme-angular/ui/tree-view';
 import type { ItemClickEvent } from 'devextreme/ui/tree_view';
+import { filter, map } from 'rxjs';
 
-import { buildNavTree, type NavBadges, type NavNode } from './nav-items';
+import {
+  buildNavTree,
+  DEFAULT_EXPANDED,
+  groupIdForPath,
+  type NavBadges,
+  type NavNode,
+} from './nav-items';
 
 const PINS_KEY = 'ams.nav.pins';
 
@@ -67,7 +76,61 @@ export class SideNavComponent {
   private readonly pins = signal<readonly string[]>(loadPins());
   private readonly tree = viewChild<DxTreeViewComponent>('tree');
 
-  protected readonly items = computed(() => buildNavTree(new Set(this.pins()), this.badges()));
+  /** The route showing now. Selection follows this, not the last row clicked —
+      which is what makes a deep link, a browser Back and a nav click all land
+      on the same highlighted row. */
+  private readonly activePath = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** Which groups are open, held HERE rather than in the tree widget: `items`
+      is rebuilt whenever a pin or a badge changes, and the widget drops its own
+      expansion state on every rebuild. */
+  private readonly expanded = signal<ReadonlySet<string>>(new Set(DEFAULT_EXPANDED));
+
+  protected readonly items = computed(() =>
+    buildNavTree({
+      pinned: new Set(this.pins()),
+      badges: this.badges(),
+      expanded: this.expanded(),
+      activePath: this.activePath(),
+    }),
+  );
+
+  constructor() {
+    /* Opening a screen opens its section — once, on arrival. Folding this into
+       the computed instead would make the active group impossible to collapse,
+       because every rebuild would re-open it under the user. */
+    effect(() => {
+      const owner = groupIdForPath(this.activePath());
+      if (owner === undefined) {
+        return;
+      }
+      this.expanded.update((open) => (open.has(owner) ? open : new Set(open).add(owner)));
+    });
+  }
+
+  protected onExpanded(e: { itemData?: NavNode }): void {
+    const id = e.itemData?.id;
+    if (id !== undefined) {
+      this.expanded.update((open) => new Set(open).add(id));
+    }
+  }
+
+  protected onCollapsed(e: { itemData?: NavNode }): void {
+    const id = e.itemData?.id;
+    if (id !== undefined) {
+      this.expanded.update((open) => {
+        const next = new Set(open);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
 
   protected onItemClick(e: ItemClickEvent): void {
     /*
@@ -86,31 +149,9 @@ export class SideNavComponent {
       return;
     }
 
-    /*
-     * Groups expand on click, explicitly.
-     *
-     * `expandEvent="click"` alone does not do it once the tree is also
-     * selectable: the click is taken as a selection, so a group row lit up as
-     * the selected module and stayed shut. Driving expand/collapse from the
-     * item click makes it independent of that interplay — and the group is
-     * unselected again, because a group is not a destination and should not
-     * hold the selected state a real screen needs.
-     */
-    if (item.items?.length) {
-      const tree = this.tree()?.instance;
-      if (!tree) {
-        return;
-      }
-
-      void (e.node?.expanded ? tree.collapseItem(item.id) : tree.expandItem(item.id));
-
-      /* Deferred: the tree applies its own selection AFTER this handler
-         returns, so unselecting inline is undone a moment later and the group
-         keeps the highlight that belongs to the open screen. */
-      setTimeout(() => tree.unselectItem(item.id));
-      return;
-    }
-
+    /* Groups are handled by the tree's own expandEvent, and recorded in
+       onExpanded/onCollapsed. Nothing to do here — a group is not a
+       destination. */
     if (!item.path) {
       return;
     }

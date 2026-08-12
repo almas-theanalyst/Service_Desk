@@ -14,8 +14,10 @@
     displayExpr="text"
     itemsExpr="items"
     selectionMode="single"
-    [selectByClick]="true"
+    selectedExpr="selected"
+    expandedExpr="expanded"
     expandEvent="click"
+    [useNativeScrolling]="true"
     [focusStateEnabled]="false"
     [searchEnabled]="!compact()"
     searchMode="contains"
@@ -23,6 +25,8 @@
     [searchEditorOptions]="{ placeholder: 'Filter menu…', mode: 'search', stylingMode: 'filled' }"
     noDataText="No menu item matches."
     (onItemClick)="onItemClick($event)"
+    (onItemExpanded)="onExpanded($event)"
+    (onItemCollapsed)="onCollapsed($event)"
   >
     <div *dxTemplate="let item of 'item'">
       <span class="nav-row">
