@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.shell {
+  height: 100%;
+}
+
+/* The panel supplies its own header and padding, so the popup's chrome is
+   removed rather than nested inside. Scoped to this popup's wrapper class —
+   not a blanket override of dx-popup everywhere. */
+::ng-deep .shell__panel-wrapper {
+  .dx-popup-content {
+    padding: 0;
+  }
+
+  .dx-overlay-content {
+    border-radius: 0;
+  }
+}
+
+.shell__body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  background: var(--ams-surface);
+}
+
+.shell__content {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 1.25rem;
+}

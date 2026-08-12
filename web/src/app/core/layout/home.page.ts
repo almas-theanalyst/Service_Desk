@@ -1,41 +1,46 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { DxButtonModule } from 'devextreme-angular/ui/button';
 
-/// Temporary landing page. It exists so the shell renders something before
-/// core/layout/ has a nav, and it is replaced the moment the first module
-/// route lands (docs/04 §1: the shell knows only routes and capabilities).
+import { ToastService } from '../notifications/toast.service';
+
+/**
+ * Temporary landing page. It exists so the shell renders something before any
+ * module has a screen, and it is deleted when the first one does.
+ *
+ * The toast buttons are here on purpose: the toaster is shared chrome, and the
+ * four kinds should be reviewable without waiting for a 409 to happen.
+ */
 @Component({
   selector: 'ams-home',
+  imports: [DxButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <main class="home">
-      <img src="fujitec-logo.png" alt="Fujitec" width="240" />
-      <h1>Asset Management System</h1>
-      <p>No modules are wired up yet.</p>
-    </main>
-  `,
-  styles: `
-    .home {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      min-height: 100vh;
-      font-family: system-ui, sans-serif;
-      color: #333;
-    }
-
-    h1 {
-      margin: 1.5rem 0 0;
-      font-size: 1.5rem;
-      font-weight: 600;
-      color: var(--ams-brand);
-    }
-
-    p {
-      margin: 0;
-      color: #6b6b6b;
-    }
-  `,
+  templateUrl: './home.page.html',
+  styleUrl: './home.page.scss',
 })
-export class HomePage {}
+export class HomePage {
+  private readonly toast = inject(ToastService);
+
+  protected readonly tiles = [
+    { label: 'Assets on register', value: '—', hint: 'assets module' },
+    { label: 'Allocated to staff', value: '—', hint: 'allocations module' },
+    { label: 'Open tickets', value: '—', hint: 'service desk module' },
+    { label: 'Awaiting verification', value: '—', hint: 'verification module' },
+  ];
+
+  protected showSuccess(): void {
+    this.toast.success('Handover recorded for AST-004821.');
+  }
+
+  protected showInfo(): void {
+    this.toast.info('Import rehearsal finished — 1,208 rows, 4 rejections.');
+  }
+
+  protected showWarning(): void {
+    this.toast.warning('This cycle closes in 2 days.');
+  }
+
+  protected showError(): void {
+    // Worded the way a real 409 arrives: the server's message, verbatim.
+    this.toast.error('AST-004821 is already allocated to Priya R. Return it before reallocating.');
+  }
+}

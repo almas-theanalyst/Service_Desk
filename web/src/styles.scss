@@ -1,15 +1,30 @@
 /* Global styles. Component styles belong in the component (docs/04 §1); the
-   only things that live here are the brand tokens and the DevExtreme theme
-   import, which is one theme for the whole app (§3). */
+   only things that live here are the fonts, the layout tokens and the reset.
+   The DevExtreme theme itself is loaded by the rel="dx-theme" links in
+   index.html, not imported here — that is how DevExtreme switches themes. */
 
 :root {
-  /* Sampled from public/fujitec-logo.png — the mark is the source of truth. */
+  /* Sampled from public/fujitec-logo.png — the mark is the source of truth,
+     and themes/_fujitec.scss carries the same value into the DX theme. */
   --ams-brand: #ca0012;
   --ams-brand-contrast: #ffffff;
+  --ams-brand-tint: rgba(202, 0, 18, 0.08);
+
+  --ams-surface: #f5f6f8;
+  --ams-surface-raised: #ffffff;
+  --ams-border: rgba(0, 0, 0, 0.09);
+  --ams-text-muted: rgba(0, 0, 0, 0.55);
+
+  --ams-header-height: 56px;
 }
 
 html,
 body {
   height: 100%;
   margin: 0;
+}
+
+body {
+  font-family: barlow, 'Segoe UI', system-ui, sans-serif;
+  background: var(--ams-surface);
 }

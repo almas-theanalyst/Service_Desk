@@ -1,0 +1,28 @@
+<div class="side-nav" [class.side-nav--compact]="compact()">
+  <a class="side-nav__brand" routerLink="/" title="Asset Management System">
+    <img class="side-nav__logo" src="fujitec-logo.png" alt="Fujitec" />
+    @if (!compact()) {
+      <span class="side-nav__product">Asset Management</span>
+    }
+  </a>
+
+  <dx-tree-view
+    class="side-nav__tree"
+    [items]="items"
+    keyExpr="id"
+    displayExpr="text"
+    itemsExpr="items"
+    selectionMode="single"
+    [selectByClick]="true"
+    expandEvent="click"
+    [focusStateEnabled]="false"
+    (onItemClick)="onItemClick($event)"
+  >
+  </dx-tree-view>
+
+  @if (!compact()) {
+    <div class="side-nav__foot">
+      <span class="side-nav__version">Revision 2</span>
+    </div>
+  }
+</div>
