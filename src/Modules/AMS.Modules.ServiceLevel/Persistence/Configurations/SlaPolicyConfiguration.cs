@@ -34,10 +34,10 @@ public sealed class SlaPolicyConfiguration : IEntityTypeConfiguration<SlaPolicy>
         builder.Property(x => x.Priority).HasMaxLength(20).IsRequired();
         builder.Property(x => x.ResponseTargetMinutes).IsRequired();
         builder.Property(x => x.ResolutionTargetMinutes).IsRequired();
-        builder.Property(x => x.RespectOperationalHours).IsRequired().HasDefaultValueSql("1", "DF_SlaPolicy_RespectOperationalHours");
-        builder.Property(x => x.RespectHolidays).IsRequired().HasDefaultValueSql("1", "DF_SlaPolicy_RespectHolidays");
-        builder.Property(x => x.RespectWeekends).IsRequired().HasDefaultValueSql("1", "DF_SlaPolicy_RespectWeekends");
-        builder.Property(x => x.NearDueWarningMinutes).IsRequired().HasDefaultValueSql("30", "DF_SlaPolicy_NearDueWarningMinutes");
+        builder.Property(x => x.RespectOperationalHours).IsRequired().HasDefaultValueSql("1", "DF_SlaPolicy_RespectOperationalHours").ValueGeneratedNever();
+        builder.Property(x => x.RespectHolidays).IsRequired().HasDefaultValueSql("1", "DF_SlaPolicy_RespectHolidays").ValueGeneratedNever();
+        builder.Property(x => x.RespectWeekends).IsRequired().HasDefaultValueSql("1", "DF_SlaPolicy_RespectWeekends").ValueGeneratedNever();
+        builder.Property(x => x.NearDueWarningMinutes).IsRequired().HasDefaultValueSql("30", "DF_SlaPolicy_NearDueWarningMinutes").ValueGeneratedNever();
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);

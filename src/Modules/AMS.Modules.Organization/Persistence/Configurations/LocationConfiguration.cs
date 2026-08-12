@@ -19,7 +19,7 @@ public sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.LocationCode).HasMaxLength(20).IsRequired();
         builder.Property(x => x.LocationName).HasMaxLength(100).IsRequired();
-        builder.Property(x => x.TimeZoneId).HasMaxLength(64).IsRequired().HasDefaultValueSql("N'India Standard Time'", "DF_Location_TimeZoneId");
+        builder.Property(x => x.TimeZoneId).HasMaxLength(64).IsRequired().HasDefaultValueSql("N'India Standard Time'", "DF_Location_TimeZoneId").ValueGeneratedNever();
         builder.Property(x => x.IsHeadOffice).IsRequired();
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();

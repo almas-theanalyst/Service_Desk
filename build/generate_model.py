@@ -90,6 +90,47 @@ def default_call(default: dict) -> str:
     return f'HasDefaultValueSql("{expr}", "{default["name"]}")'
 
 
+def clr_literal(default: dict, clr: str):
+    """The C# literal matching a SQL DEFAULT, or None if there is no sensible one.
+
+    Only for NON-NULLABLE columns. The point is to make the entity's own default
+    agree with the database's, because EF treats a column with a default as
+    store-generated and omits it from the INSERT whenever the property still
+    holds the CLR default.
+
+    That is not a subtlety, it is a silent data loss: [IsAllocatable] defaults
+    to 1, `false` is the CLR default for bool, so `new AssetType { IsAllocatable
+    = false }` sent no column at all and the row came back allocatable. Seven
+    booleans and two integers in this schema behaved that way. Pairing this with
+    ValueGeneratedNever() below makes EF always send what the caller asked for,
+    and leaves the database default where it belongs - for the design script and
+    for importers writing raw SQL.
+    """
+    expr = default["expression"].strip().strip("()").strip()
+    if clr == "bool":
+        if expr in {"0", "1"}:
+            return "true" if expr == "1" else "false"
+        return None
+    if clr in {"int", "long", "short", "byte"}:
+        return expr if expr.lstrip("-").isdigit() else None
+    if clr == "decimal":
+        return f"{expr}m" if expr.lstrip("-").replace(".", "", 1).isdigit() else None
+    if clr == "string" and expr.startswith(("N'", "'")) and expr.endswith("'"):
+        return '"' + expr[expr.index("'") + 1:-1].replace('"', '\\"') + '"'
+    # newid(), getutcdate() and anything else stay store-generated: there is no
+    # literal for them and the database is the right place to produce one.
+    return None
+
+
+# The literals C# already gives a field for free. Writing them out is what
+# CA1805 objects to, and it is right: `= false` on a bool says nothing.
+CLR_DEFAULTS = {"false", "0", "0m", '""'}
+
+
+def needs_initializer(literal) -> bool:
+    return literal is not None and literal not in CLR_DEFAULTS
+
+
 def safe(name: str) -> str:
     return "@" + name if name in CSHARP_KEYWORDS else name
 
@@ -123,9 +164,19 @@ def entity_source(table, ns):
     for col in table["columns"]:
         clr, *_ = clr_type(col["sqlType"], col["nullable"])
         prop = safe(col["name"])
+        literal = (clr_literal(col["default"], clr)
+                   if col.get("default") and not col["nullable"] else None)
         if col["sqlType"].lower() == "rowversion":
             body.append("    /// <summary>Concurrency token. Never nullable (03 §1 rule 7a).</summary>")
             body.append(f"    public byte[] {prop} {{ get; set; }} = [];")
+        elif needs_initializer(literal):
+            # The database default, restated in C#, so the two cannot disagree.
+            body.append(f"    /// <summary>Defaults to <c>{col['default']['expression']}</c>,"
+                        f" as <c>{col['default']['name']}</c> does.</summary>")
+            if clr == "string":
+                body.append(f"    public string {prop} {{ get; set; }} = {literal};")
+            else:
+                body.append(f"    public {clr} {prop} {{ get; set; }} = {literal};")
         elif clr == "string":
             body.append(f"    public required string {prop} {{ get; set; }}")
         elif clr == "byte[]":
@@ -225,6 +276,13 @@ def configuration_source(table, ns):
             parts.append("IsRequired()")
         if col["default"]:
             parts.append(default_call(col["default"]))
+            if clr_literal(col["default"], clr) is not None and not col["nullable"]:
+                # EF omits a store-generated column whenever the property holds
+                # the CLR default, so `IsAllocatable = false` on a column
+                # defaulting to 1 sent nothing and the row came back allocatable.
+                # The entity carries the same default now, so EF can send the
+                # value every time and the caller is believed.
+                parts.append("ValueGeneratedNever()")
         if parts:
             lines.append(f"        builder.Property(x => x.{prop})." + ".".join(parts) + ";")
     lines.append("")

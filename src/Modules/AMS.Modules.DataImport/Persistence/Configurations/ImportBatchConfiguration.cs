@@ -28,9 +28,9 @@ public sealed class ImportBatchConfiguration : IEntityTypeConfiguration<ImportBa
         builder.Property(x => x.FileHash).HasMaxLength(128);
         builder.Property(x => x.IsDryRun).IsRequired();
         builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
-        builder.Property(x => x.TotalRows).IsRequired().HasDefaultValueSql("0", "DF_ImportBatch_TotalRows");
-        builder.Property(x => x.SucceededRows).IsRequired().HasDefaultValueSql("0", "DF_ImportBatch_SucceededRows");
-        builder.Property(x => x.FailedRows).IsRequired().HasDefaultValueSql("0", "DF_ImportBatch_FailedRows");
+        builder.Property(x => x.TotalRows).IsRequired().HasDefaultValueSql("0", "DF_ImportBatch_TotalRows").ValueGeneratedNever();
+        builder.Property(x => x.SucceededRows).IsRequired().HasDefaultValueSql("0", "DF_ImportBatch_SucceededRows").ValueGeneratedNever();
+        builder.Property(x => x.FailedRows).IsRequired().HasDefaultValueSql("0", "DF_ImportBatch_FailedRows").ValueGeneratedNever();
         builder.Property(x => x.ImportedByUserId).IsRequired();
         builder.Property(x => x.StartedOnUtc).IsRequired();
         builder.Property(x => x.Remarks).HasMaxLength(500);

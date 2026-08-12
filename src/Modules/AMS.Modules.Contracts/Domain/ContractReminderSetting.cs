@@ -13,7 +13,8 @@ public sealed class ContractReminderSetting
 
     public string? Recipients { get; set; }
 
-    public required string Channel { get; set; }
+    /// <summary>Defaults to <c>N'Email'</c>, as <c>DF_ContractReminderSetting_Channel</c> does.</summary>
+    public string Channel { get; set; } = "Email";
 
     public bool IsActive { get; set; }
 

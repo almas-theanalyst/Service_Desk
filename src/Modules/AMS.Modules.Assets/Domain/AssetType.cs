@@ -11,9 +11,11 @@ public sealed class AssetType
 
     public int? ParentAssetTypeId { get; set; }
 
-    public bool IsAllocatable { get; set; }
+    /// <summary>Defaults to <c>1</c>, as <c>DF_AssetType_IsAllocatable</c> does.</summary>
+    public bool IsAllocatable { get; set; } = true;
 
-    public bool IsPhysical { get; set; }
+    /// <summary>Defaults to <c>1</c>, as <c>DF_AssetType_IsPhysical</c> does.</summary>
+    public bool IsPhysical { get; set; } = true;
 
     public bool IsBulkDefault { get; set; }
 

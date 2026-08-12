@@ -23,7 +23,7 @@ public sealed class ContractReminderSettingConfiguration : IEntityTypeConfigurat
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.DaysBeforeExpiry).IsRequired();
         builder.Property(x => x.Recipients).HasMaxLength(1000);
-        builder.Property(x => x.Channel).HasMaxLength(20).IsRequired().HasDefaultValueSql("N'Email'", "DF_ContractReminderSetting_Channel");
+        builder.Property(x => x.Channel).HasMaxLength(20).IsRequired().HasDefaultValueSql("N'Email'", "DF_ContractReminderSetting_Channel").ValueGeneratedNever();
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);

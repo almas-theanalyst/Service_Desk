@@ -18,13 +18,13 @@ public sealed class AssetTypeConfiguration : IEntityTypeConfiguration<AssetType>
 
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.TypeName).HasMaxLength(100).IsRequired();
-        builder.Property(x => x.IsAllocatable).IsRequired().HasDefaultValueSql("1", "DF_AssetType_IsAllocatable");
-        builder.Property(x => x.IsPhysical).IsRequired().HasDefaultValueSql("1", "DF_AssetType_IsPhysical");
-        builder.Property(x => x.IsBulkDefault).IsRequired().HasDefaultValueSql("0", "DF_AssetType_IsBulkDefault");
-        builder.Property(x => x.TracksHardware).IsRequired().HasDefaultValueSql("0", "DF_AssetType_TracksHardware");
-        builder.Property(x => x.TracksSoftware).IsRequired().HasDefaultValueSql("0", "DF_AssetType_TracksSoftware");
-        builder.Property(x => x.TracksVehicle).IsRequired().HasDefaultValueSql("0", "DF_AssetType_TracksVehicle");
-        builder.Property(x => x.TracksCalibration).IsRequired().HasDefaultValueSql("0", "DF_AssetType_TracksCalibration");
+        builder.Property(x => x.IsAllocatable).IsRequired().HasDefaultValueSql("1", "DF_AssetType_IsAllocatable").ValueGeneratedNever();
+        builder.Property(x => x.IsPhysical).IsRequired().HasDefaultValueSql("1", "DF_AssetType_IsPhysical").ValueGeneratedNever();
+        builder.Property(x => x.IsBulkDefault).IsRequired().HasDefaultValueSql("0", "DF_AssetType_IsBulkDefault").ValueGeneratedNever();
+        builder.Property(x => x.TracksHardware).IsRequired().HasDefaultValueSql("0", "DF_AssetType_TracksHardware").ValueGeneratedNever();
+        builder.Property(x => x.TracksSoftware).IsRequired().HasDefaultValueSql("0", "DF_AssetType_TracksSoftware").ValueGeneratedNever();
+        builder.Property(x => x.TracksVehicle).IsRequired().HasDefaultValueSql("0", "DF_AssetType_TracksVehicle").ValueGeneratedNever();
+        builder.Property(x => x.TracksCalibration).IsRequired().HasDefaultValueSql("0", "DF_AssetType_TracksCalibration").ValueGeneratedNever();
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);

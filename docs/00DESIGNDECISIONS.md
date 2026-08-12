@@ -16,6 +16,69 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — The Assets master-data screens, and a silent write bug they found
+
+Fifteen slices: asset types (with the seven behaviour flags), asset classes,
+chart of accounts, statuses, and custom fields. **69 Assets tests, 249 in the
+suite, all passing.** Parity still exact at 1,665 objects.
+
+### R3-4 — the register had no capabilities of its own
+
+Revision 2 seeded `field-asset.view` and `field-asset.manage` for `[Assets]`
+**and nothing else**. Every Asset screen would have declared a capability no
+administrator could grant, so the screen would simply have been unreachable —
+the failure Identity found the hard way and R2-24 exists to prevent.
+
+Added `asset.view`, `asset.manage`, `asset-taxonomy.manage` and
+`asset-finance.view`, seeded in the design script and mirrored in
+`Assets/Capabilities.cs` **in the same change**. Split three ways because the
+catalogue splits the *audience* three ways, not for symmetry: running the
+register is a branch job, inventing an asset class is not, and book values are
+read-only everywhere because SAP owns them — which is why `asset-finance.view`
+has no matching `.manage` and should never get one.
+
+### A defaulted column could not be set to its CLR default
+
+`The_seven_behaviour_flags_survive_a_round_trip` failed:
+`IsAllocatable = false` came back `true`.
+
+EF treats a column with `HasDefaultValueSql` as **store-generated**, so it omits
+that column from the INSERT whenever the property still holds the CLR default.
+`false` *is* the CLR default for `bool`, and the column defaults to `1`, so the
+value was dropped on the way to the database and the row came back allocatable.
+
+**Seven booleans and two integers** in this design behaved that way. The
+integers are the ones that would have hurt quietly:
+`LocationOperationalHour.DeferFinalMinutes` and `SlaPolicy.
+NearDueWarningMinutes` both default to 30, and `0` — *no deferral*, *no warning*
+— is a legitimate setting that silently became 30.
+
+Fixed in `generate_model.py`, generally rather than per column: any non-nullable
+column with a DEFAULT that maps to a C# literal now gets **the same default on
+the entity** and **`ValueGeneratedNever()`** on the property, so EF always sends
+what the caller asked for and the database default is left to do its real job —
+serving the design script and any importer writing raw SQL. Initializers are
+emitted only where the literal differs from C#'s own default, because CA1805 is
+right that `= false` says nothing.
+
+Proven by the fifteen migrations this generated: **all fifteen were empty.** The
+mapping changed; the schema did not.
+
+### Not fixed: `has-pending-model-changes` reports every module as pending
+
+`dotnet ef migrations has-pending-model-changes` says all fifteen modules have
+pending changes. Adding a migration does not clear it — the fifteen it produced
+were empty and the report was unchanged afterwards, so they were removed again.
+It reported the same before any of this work.
+
+It is not a real difference: `dotnet ef database update` applies every module to
+a fresh database without complaint, and `Compare-Schema.ps1` matches exactly at
+1,665 objects. **Trust the parity check, not this command.** Recorded here so
+the next person does not spend an afternoon adding empty migrations to silence
+it, as this session briefly did.
+
+---
+
 ## 2026-08-12 — Revision 3 LANDED in the design script, and four things it uncovered
 
 Section 3 rewritten, Section 16 deleted, seeds added. The script runs clean on

@@ -25,7 +25,7 @@ public sealed class AssetMovementConfiguration : IEntityTypeConfiguration<AssetM
 
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.AssetId).IsRequired();
-        builder.Property(x => x.Quantity).HasPrecision(18, 3).IsRequired().HasDefaultValueSql("1", "DF_AssetMovement_Quantity");
+        builder.Property(x => x.Quantity).HasPrecision(18, 3).IsRequired().HasDefaultValueSql("1", "DF_AssetMovement_Quantity").ValueGeneratedNever();
         builder.Property(x => x.MovementType).HasMaxLength(20).IsRequired();
         builder.Property(x => x.FromLocationId).IsRequired();
         builder.Property(x => x.ToLocationId).IsRequired();

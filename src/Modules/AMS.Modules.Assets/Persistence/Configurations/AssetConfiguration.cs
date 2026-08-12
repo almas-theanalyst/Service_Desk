@@ -44,8 +44,8 @@ public sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
         builder.Property(x => x.SapAssetClass).HasMaxLength(50);
         builder.Property(x => x.SapPlant).HasMaxLength(20);
         builder.Property(x => x.Remarks).HasMaxLength(1000);
-        builder.Property(x => x.IsBulk).IsRequired().HasDefaultValueSql("0", "DF_Asset_IsBulk");
-        builder.Property(x => x.Quantity).HasPrecision(18, 3).IsRequired().HasDefaultValueSql("1", "DF_Asset_Quantity");
+        builder.Property(x => x.IsBulk).IsRequired().HasDefaultValueSql("0", "DF_Asset_IsBulk").ValueGeneratedNever();
+        builder.Property(x => x.Quantity).HasPrecision(18, 3).IsRequired().HasDefaultValueSql("1", "DF_Asset_Quantity").ValueGeneratedNever();
         builder.Property(x => x.UnitOfMeasure).HasMaxLength(20);
         builder.Property(x => x.IsDeleted).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();

@@ -24,7 +24,7 @@ public sealed class PhysicalVerificationConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.PhysicalVerificationCycleId).IsRequired();
         builder.Property(x => x.AssetId).IsRequired();
-        builder.Property(x => x.IsBulkCount).IsRequired().HasDefaultValueSql("0", "DF_PhysicalVerification_IsBulkCount");
+        builder.Property(x => x.IsBulkCount).IsRequired().HasDefaultValueSql("0", "DF_PhysicalVerification_IsBulkCount").ValueGeneratedNever();
         builder.Property(x => x.CountedQuantity).HasPrecision(18, 3);
         builder.Property(x => x.ExpectedQuantitySnapshot).HasPrecision(18, 3);
         builder.Property(x => x.ScannedQrValue).HasMaxLength(200);

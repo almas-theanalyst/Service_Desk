@@ -22,13 +22,17 @@ public sealed class SlaPolicy
 
     public int ResolutionTargetMinutes { get; set; }
 
-    public bool RespectOperationalHours { get; set; }
+    /// <summary>Defaults to <c>1</c>, as <c>DF_SlaPolicy_RespectOperationalHours</c> does.</summary>
+    public bool RespectOperationalHours { get; set; } = true;
 
-    public bool RespectHolidays { get; set; }
+    /// <summary>Defaults to <c>1</c>, as <c>DF_SlaPolicy_RespectHolidays</c> does.</summary>
+    public bool RespectHolidays { get; set; } = true;
 
-    public bool RespectWeekends { get; set; }
+    /// <summary>Defaults to <c>1</c>, as <c>DF_SlaPolicy_RespectWeekends</c> does.</summary>
+    public bool RespectWeekends { get; set; } = true;
 
-    public int NearDueWarningMinutes { get; set; }
+    /// <summary>Defaults to <c>30</c>, as <c>DF_SlaPolicy_NearDueWarningMinutes</c> does.</summary>
+    public int NearDueWarningMinutes { get; set; } = 30;
 
     public bool IsActive { get; set; }
 

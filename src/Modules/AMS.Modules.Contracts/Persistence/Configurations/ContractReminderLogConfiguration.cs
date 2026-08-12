@@ -25,7 +25,7 @@ public sealed class ContractReminderLogConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.ExpiryDateSnapshot).IsRequired();
         builder.Property(x => x.SentOnDate).IsRequired();
         builder.Property(x => x.SentTo).HasMaxLength(400);
-        builder.Property(x => x.Outcome).HasMaxLength(20).IsRequired().HasDefaultValueSql("N'Queued'", "DF_ContractReminderLog_Outcome");
+        builder.Property(x => x.Outcome).HasMaxLength(20).IsRequired().HasDefaultValueSql("N'Queued'", "DF_ContractReminderLog_Outcome").ValueGeneratedNever();
 
         builder.HasOne<Contract>()
             .WithMany()

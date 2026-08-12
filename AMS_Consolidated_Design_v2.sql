@@ -3146,6 +3146,31 @@ FROM (VALUES
         (N'support-team.manage',    N'ServiceDesk', N'Maintain support teams and their members.'),
         (N'service-template.manage', N'ServiceDesk', N'Maintain reusable service request templates.'),
         (N'import.run',             N'DataImport',  N'Rehearse and commit spreadsheet imports.'),
+        /*  R3-4: the register's own capabilities. Revision 2 seeded field-asset.*
+            and nothing else for [Assets], so every Asset screen would have
+            declared a capability no administrator could grant - the failure
+            Identity found the hard way and R2-24 was written to stop.
+
+            Split three ways because the catalogue splits the AUDIENCE three
+            ways, not for symmetry:
+              asset.view / asset.manage   Super Admin AND Branch Admin. Running
+                                          the register is a branch job.
+              asset-taxonomy.manage       Super Admin only. Types, classes,
+                                          statuses, custom fields and COA codes
+                                          are one job done by one person - the
+                                          same argument as R2-25 - and a branch
+                                          administrator inventing an asset class
+                                          would corrupt the finance roll-up for
+                                          everybody.
+              asset-finance.view          Book values are payroll-adjacent. They
+                                          are read-only everywhere in AMS (SAP
+                                          owns the arithmetic), so there is no
+                                          matching .manage and there should
+                                          never be one. */
+        (N'asset.view',             N'Assets', N'Read the asset register.'),                                        -- R3-4
+        (N'asset.manage',           N'Assets', N'Register and edit assets, and record disposals.'),                 -- R3-4
+        (N'asset-taxonomy.manage',  N'Assets', N'Maintain asset types, classes, statuses, custom fields and chart-of-account codes.'),  -- R3-4
+        (N'asset-finance.view',     N'Assets', N'Read the book values and depreciation mirrored from SAP.'),        -- R3-4
         (N'field-asset.view',       N'Assets', N'View the register filtered to field assets.'),   -- R3
         (N'field-asset.manage',     N'Assets', N'Create, edit and import field assets in the register.'),   -- R3
         (N'change.schedule',        N'Audit',       N'Schedule a field change to take effect on a future date.'),

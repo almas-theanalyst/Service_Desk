@@ -58,7 +58,8 @@ public sealed class Asset
 
     public bool IsBulk { get; set; }
 
-    public decimal Quantity { get; set; }
+    /// <summary>Defaults to <c>1</c>, as <c>DF_Asset_Quantity</c> does.</summary>
+    public decimal Quantity { get; set; } = 1m;
 
     public string? UnitOfMeasure { get; set; }
 
