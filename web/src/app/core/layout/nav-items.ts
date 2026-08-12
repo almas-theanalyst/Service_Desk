@@ -18,6 +18,28 @@ export interface NavItem {
   readonly items?: NavItem[];
 }
 
+/**
+ * What the tree actually binds to. `id` is unique per row because a pinned leaf
+ * appears twice — once under Pinned, once in its group — and a tree with two
+ * rows sharing a key selects and expands the wrong one. `key` is the logical
+ * item, which is what a pin and a badge are keyed by.
+ */
+export interface NavNode {
+  id: string;
+  key: string;
+  text: string;
+  icon?: string;
+  path?: string;
+  badge?: number;
+  pinned?: boolean;
+  pinnable?: boolean;
+  expanded?: boolean;
+  items?: NavNode[];
+}
+
+/** Counts shown as badges, keyed by `NavItem.id`. */
+export type NavBadges = Readonly<Record<string, number>>;
+
 export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', text: 'Dashboard', icon: 'home', path: '/' },
   {
@@ -56,7 +78,8 @@ export const NAV_ITEMS: NavItem[] = [
     text: 'Compliance',
     icon: 'checklist',
     items: [
-      { id: 'verification', text: 'Verification', icon: 'todo', path: '/verification' },
+      { id: 'approvals', text: 'My Approvals', icon: 'todo', path: '/approvals' },
+      { id: 'verification', text: 'Verification', icon: 'checklist', path: '/verification' },
       { id: 'audit', text: 'Audit Trail', icon: 'eyeopen', path: '/audit' },
     ],
   },
@@ -81,3 +104,67 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
 ];
+
+/**
+ * Decorates the static tree with the pin and badge state.
+ *
+ * A group carries the SUM of its children's badges. Without that, collapsing a
+ * group hides the fact that anything is waiting in it — which is exactly when
+ * the count matters most.
+ */
+export function buildNavTree(pinned: ReadonlySet<string>, badges: NavBadges): NavNode[] {
+  const decorate = (item: NavItem): NavNode => {
+    const items = item.items?.map(decorate);
+    const own = badges[item.id] ?? 0;
+    const fromChildren = items?.reduce((sum, child) => sum + (child.badge ?? 0), 0) ?? 0;
+    const badge = own + fromChildren;
+
+    return {
+      id: item.id,
+      key: item.id,
+      text: item.text,
+      icon: item.icon,
+      path: item.path,
+      expanded: item.expanded,
+      badge: badge > 0 ? badge : undefined,
+      pinned: pinned.has(item.id),
+      pinnable: item.path !== undefined,
+      items,
+    };
+  };
+
+  const tree = NAV_ITEMS.map(decorate);
+
+  const leaves: NavNode[] = [];
+  const collect = (nodes: NavNode[]): void => {
+    for (const node of nodes) {
+      if (node.items) {
+        collect(node.items);
+      } else if (node.pinnable) {
+        leaves.push(node);
+      }
+    }
+  };
+  collect(tree);
+
+  const pins = leaves
+    .filter((leaf) => leaf.pinned)
+    // `id` is prefixed so the pinned copy and the original can coexist.
+    .map((leaf) => ({ ...leaf, id: `pinned:${leaf.key}` }));
+
+  if (pins.length === 0) {
+    return tree;
+  }
+
+  return [
+    {
+      id: 'pinned-group',
+      key: 'pinned-group',
+      text: 'Pinned',
+      icon: 'pin',
+      expanded: true,
+      items: pins,
+    },
+    ...tree,
+  ];
+}

@@ -8,7 +8,7 @@
 
   <dx-tree-view
     class="side-nav__tree"
-    [items]="items"
+    [items]="items()"
     keyExpr="id"
     displayExpr="text"
     itemsExpr="items"
@@ -16,8 +16,46 @@
     [selectByClick]="true"
     expandEvent="click"
     [focusStateEnabled]="false"
+    [searchEnabled]="!compact()"
+    searchMode="contains"
+    searchExpr="text"
+    [searchEditorOptions]="{ placeholder: 'Filter menu…', mode: 'search', stylingMode: 'filled' }"
+    noDataText="No menu item matches."
     (onItemClick)="onItemClick($event)"
   >
+    <div *dxTemplate="let item of 'item'">
+      <span class="nav-row">
+        @if (item.icon) {
+          <i class="dx-icon dx-icon-{{ item.icon }} nav-row__icon"></i>
+        }
+        <span class="nav-row__text">{{ item.text }}</span>
+
+        @if (item.badge) {
+          <!-- In the rail this collapses to a dot: the number will not fit, but
+               "something is waiting here" still has to survive the collapse. -->
+          <span class="nav-row__badge" [attr.aria-label]="item.badge + ' waiting'">
+            {{ item.badge }}
+          </span>
+        }
+
+        @if (item.pinnable) {
+          <button
+            type="button"
+            class="nav-row__pin"
+            [class.nav-row__pin--on]="item.pinned"
+            [attr.aria-label]="(item.pinned ? 'Unpin ' : 'Pin ') + item.text"
+            [title]="item.pinned ? 'Unpin' : 'Pin to top'"
+            (click)="togglePin(item, $event)"
+          >
+            <i
+              class="dx-icon"
+              [class.dx-icon-pin]="!item.pinned"
+              [class.dx-icon-unpin]="item.pinned"
+            ></i>
+          </button>
+        }
+      </span>
+    </div>
   </dx-tree-view>
 
   @if (!compact()) {

@@ -5,6 +5,7 @@ import { DxPopupModule } from 'devextreme-angular/ui/popup';
 
 import { ToastService } from '../notifications/toast.service';
 import { AppHeaderComponent, type UserMenuItem } from './app-header.component';
+import type { NavBadges } from './nav-items';
 import { NotificationPanelComponent, type AppNotification } from './notification-panel.component';
 import { SideNavComponent } from './side-nav.component';
 
@@ -37,6 +38,19 @@ export class ShellPage {
 
   protected readonly navOpened = signal(true);
   protected readonly panelOpened = signal(false);
+
+  /**
+   * Nav badge counts, keyed by nav id. Placeholder values — each one belongs to
+   * its module's endpoint (pending approvals, open tickets, assets still to
+   * verify) and moves there as the modules land. Groups roll their children up,
+   * so only leaves are listed.
+   */
+  protected readonly navBadges = signal<NavBadges>({
+    approvals: 7,
+    'service-desk': 12,
+    verification: 412,
+    'data-import': 4,
+  });
 
   /**
    * Placeholder rows. They come from the notifications module's endpoint once

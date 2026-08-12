@@ -57,7 +57,7 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0.5rem 0;
+  padding-bottom: 0.5rem;
 }
 
 .side-nav__foot {
@@ -86,9 +86,97 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
 }
 
 /* ---------------------------------------------------------------------------
+   The row, rendered by our own item template.
+   --------------------------------------------------------------------------- */
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: $icon-gap;
+  width: 100%;
+  min-width: 0;
+}
+
+/* DevExtreme's .dx-icon ships `line-height: 24px`. Resizing the box without
+   resizing the line draws the glyph on a 24px line inside a smaller element,
+   which pushes it down and clips it — so line-height is set with every size
+   here, not just font-size. */
+.nav-row__icon {
+  flex: 0 0 auto;
+  width: $icon-size;
+  height: $icon-size;
+  font-size: $icon-size;
+  line-height: $icon-size;
+  margin: 0;
+  color: var(--ams-text-muted);
+}
+
+.nav-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-row__badge {
+  flex: 0 0 auto;
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 0.625rem;
+  background: var(--ams-brand);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+/* The pin is revealed on hover so a menu at rest is a list of destinations, not
+   a column of buttons. A row that is already pinned keeps it visible — that is
+   the only way to unpin without hunting. */
+.nav-row__pin {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ams-text-muted);
+  cursor: pointer;
+  opacity: 0;
+
+  &:hover {
+    background: rgb(0 0 0 / 6%);
+    color: var(--ams-brand);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--ams-brand);
+    outline-offset: -2px;
+  }
+
+  .dx-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+    margin: 0;
+  }
+}
+
+.nav-row__pin--on {
+  opacity: 1;
+  color: var(--ams-brand);
+}
+
+/* ---------------------------------------------------------------------------
    The tree's own DOM.
    DevExtreme renders each row as
-       .dx-treeview-item > [toggle] + .dx-treeview-item-content + [stub]
+       .dx-treeview-item > [toggle] + .dx-treeview-item-content
    with the expander first and the level's indent applied as padding on the
    NODE. Both are undone here:
 
@@ -113,29 +201,16 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
     border-radius: 0;
   }
 
+  .dx-treeview-item:hover .nav-row__pin {
+    opacity: 1;
+  }
+
   .dx-treeview-item-content {
     order: 1;
     flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    gap: $icon-gap;
+    display: block;
     min-width: 0;
     padding: 0;
-  }
-
-  .dx-treeview-item-content > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .dx-treeview-item-content .dx-icon {
-    flex: 0 0 auto;
-    width: $icon-size;
-    height: $icon-size;
-    font-size: $icon-size;
-    margin: 0;
-    color: var(--ams-text-muted);
   }
 
   .dx-treeview-toggle-item-visibility {
@@ -176,11 +251,20 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
       background: var(--ams-border);
     }
 
-    .dx-treeview-item-content .dx-icon {
+    .nav-row__icon {
       width: 18px;
       height: 18px;
       font-size: 18px;
+      line-height: 18px;
     }
+  }
+
+  /* The tree's search box. It is chrome, not a row, so it gets the header's
+     surface and a rule under it rather than sitting in the list. */
+  .dx-treeview-search {
+    margin: 0;
+    padding: 0.5rem $pad-x;
+    border-bottom: 1px solid var(--ams-border);
   }
 }
 
@@ -191,7 +275,7 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
   background: var(--ams-brand-tint);
   box-shadow: inset 3px 0 0 var(--ams-brand);
 
-  .dx-icon {
+  .nav-row__icon {
     color: var(--ams-brand);
   }
 }
@@ -216,16 +300,45 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
 
   .dx-treeview-item {
     padding: 0;
-    justify-content: center;
   }
 
   .dx-treeview-item-content {
     flex: 0 0 auto;
-    justify-content: center;
     width: $rail-width;
   }
 
-  .dx-treeview-item-content > span {
+  .nav-row {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .nav-row__text,
+  .nav-row__pin {
     display: none;
+  }
+
+  /* The count cannot fit in the rail, but "something is waiting in here" must
+     survive the collapse — so the badge becomes a dot on the icon's top-right
+     corner. Anchored with `left`, computed from where the icon actually sits
+     (centred in the rail), rather than with `right` off the row's edge, which
+     left it floating in the gap beside the icon.
+
+     The ring is the drawer's own surface, so the dot reads as sitting ON the
+     icon instead of colliding with it. */
+  .nav-row__badge {
+    $dot: 8px;
+
+    position: absolute;
+    left: math.div($rail-width + $icon-size, 2) - math.div($dot, 2); // icon's right edge
+    top: math.div($row-height - $icon-size, 2) - math.div($dot, 2); // icon's top edge
+    min-width: $dot;
+    width: $dot;
+    height: $dot;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--ams-surface-raised);
+    font-size: 0;
+    line-height: 0;
   }
 }

@@ -8,7 +8,7 @@
   [maxSize]="248"
 >
   <div *dxTemplate="let _ of 'panel'">
-    <ams-side-nav [compact]="!navOpened()"></ams-side-nav>
+    <ams-side-nav [compact]="!navOpened()" [badges]="navBadges()"></ams-side-nav>
   </div>
 
   <div class="shell__body">
