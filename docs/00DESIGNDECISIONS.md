@@ -16,6 +16,80 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — EF's index-per-foreign-key convention is removed
+
+**Deviates from:** EF Core's defaults, not from the design.
+
+**Why.** EF adds an index for every foreign key by convention. Against the
+reviewed script that produced **14 indexes nobody asked for** — on
+`ServiceRequest`, `ServiceTemplate`, the approval tables and others. The design
+adds an index where a query needs one (`IX_UserRole_RoleId`,
+`IX_RoleCapability_CapabilityName`, both marked "FK support" in the script) and
+leaves it out where nothing reads that way. Every extra index is a write cost
+on a table somebody already measured.
+
+**Decision.** All sixteen contexts remove `ForeignKeyIndexConvention`, so the
+model is the script and nothing else.
+
+**Evidence.** `build/Compare-Schema.ps1` — 1,463 objects, exact match across
+all sixteen schemas.
+
+---
+
+## 2026-08-12 — Integer primary keys that are not IDENTITY
+
+**Deviates from:** EF Core's defaults.
+
+**Why.** EF treats an integer key as `IDENTITY` by convention. Several tables
+here take their key from another module — `Discovery.AssetHealth` is one row
+per asset, keyed by the Assets module's id — so the value arrives with the row
+and the database must not invent one. The parity check caught
+`Discovery.AssetHealth.AssetId` becoming an identity column.
+
+**Decision.** The generator emits `ValueGeneratedNever()` for any single-column
+integer key the script does not declare `IDENTITY`.
+
+---
+
+## 2026-08-12 — Rule 4 clarified: `*Utc`, not necessarily `*OnUtc`
+
+**Deviates from:** a strict reading of `03` §1 rule 4.
+
+Three columns end in `Utc` without `OnUtc`: `EffectiveFromUtc`,
+`EffectiveToUtc`, `NextOperationalStartUtc`. Inserting "On" would make each one
+worse English for no gain. The rule's purpose — a reader can tell it is UTC
+without opening the schema — is satisfied.
+
+**Decision.** Any `*Utc` suffix satisfies rule 4. `*OnUtc` remains the norm and
+what almost every column uses. Enforced by
+`PersistenceConventionTests.DateTime_properties_are_named_Utc`.
+
+---
+
+## 2026-08-12 — The model is generated, once
+
+`build/parse_design.py` reads the design script; `build/generate_model.py`
+writes the entities, configurations and contexts. 87 tables mirrored by hand is
+87 chances to mistype a max length.
+
+**These are persistence-faithful entities, not a domain model.** Behaviour is
+added by hand as slices are built, and **nothing should be regenerated over the
+top of it**. Regeneration was for the initial import; the files are now
+ordinary source. Identity was written by hand first and is deliberately skipped
+by the generator.
+
+Two parser bugs are worth knowing about, because both produced output that
+looked complete:
+
+- A table body ends at `);` **or** at `) WITH (SYSTEM_VERSIONING = ON (...));`.
+  Handling only the first form made every temporal table swallow the table that
+  followed it — 82 of 87 tables, no error.
+- Line comments must be stripped **before** splitting a body on commas.
+  `-- NEW  Allocations.AssetHandover, id only` contains one, which tore a
+  column in half and made `AssetEvent` appear to have no primary key.
+
+---
+
 ## 2026-08-12 — `AMS.SharedKernel.Web`, a new project
 
 **Deviates from:** `01` §1, whose project list has no such project.

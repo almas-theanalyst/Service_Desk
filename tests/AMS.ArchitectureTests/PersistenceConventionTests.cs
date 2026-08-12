@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 
 namespace AMS.ArchitectureTests;
 
@@ -126,12 +127,19 @@ public sealed class PersistenceConventionTests
     [Fact]
     public void No_entity_maps_SysStartTime_as_a_concurrency_token()
     {
+        // Statement-scoped, not file-scoped. A temporal configuration legitimately
+        // mentions SysStartTime (HasPeriodStart) AND IsConcurrencyToken (on
+        // ConcurrencyStamp) in the same file; only the two appearing in ONE
+        // statement is the mistake being guarded against.
+        var offending = new Regex(
+            @"SysStartTime[^;]*IsConcurrencyToken|IsConcurrencyToken[^;]*SysStartTime",
+            RegexOptions.Singleline);
+
         var offenders = Solution.SourceProjects
             .Where(p => p.Key.StartsWith("AMS.Modules.", StringComparison.Ordinal))
             .SelectMany(p => p.Value.Directory!.GetFiles("*.cs", SearchOption.AllDirectories))
-            .Where(f => File.ReadAllText(f.FullName) is var text
-                        && text.Contains("SysStartTime", StringComparison.Ordinal)
-                        && text.Contains("IsConcurrencyToken", StringComparison.Ordinal))
+            .Where(f => !f.FullName.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(f => offending.IsMatch(StripComments(File.ReadAllText(f.FullName))))
             .Select(f => f.Name)
             .ToArray();
 
@@ -140,12 +148,29 @@ public sealed class PersistenceConventionTests
     }
 
     /// <summary>
-    /// docs/03 §1 rule 4: instants are UTC and named <c>*OnUtc</c>. A
-    /// DateTime property named otherwise is either a local time nobody can
-    /// interpret later, or a name that lies.
+    /// Removes <c>//</c> and <c>///</c> comments so prose about a rule is not
+    /// mistaken for a breach of it — the configurations explain R2-22 in a
+    /// comment directly above the ConcurrencyStamp mapping, and the first
+    /// version of this test failed on its own explanation.
     /// </summary>
+    private static string StripComments(string source) =>
+        new Regex(@"//[^\n]*").Replace(source, string.Empty);
+
+    /// <summary>
+    /// docs/03 §1 rule 4: instants are UTC and say so in the name. A DateTime
+    /// property named otherwise is either a local time nobody can interpret
+    /// later, or a name that lies.
+    /// </summary>
+    /// <remarks>
+    /// The suffix is <c>OnUtc</c> in almost every case, but the rule is
+    /// satisfied by any <c>*Utc</c> ending: the script has
+    /// <c>EffectiveFromUtc</c>, <c>EffectiveToUtc</c> and
+    /// <c>NextOperationalStartUtc</c>, where inserting "On" would make the
+    /// name worse English for no gain. What matters is that the reader can
+    /// tell it is UTC without opening the schema.
+    /// </remarks>
     [Fact]
-    public void DateTime_properties_are_named_OnUtc_or_Date()
+    public void DateTime_properties_are_named_Utc()
     {
         var violations = new List<string>();
 
@@ -158,7 +183,7 @@ public sealed class PersistenceConventionTests
                     var isInstant = property.PropertyType == typeof(DateTime)
                                  || property.PropertyType == typeof(DateTime?);
 
-                    if (isInstant && !property.Name.EndsWith("OnUtc", StringComparison.Ordinal))
+                    if (isInstant && !property.Name.EndsWith("Utc", StringComparison.Ordinal))
                     {
                         violations.Add($"{type.Name}.{property.Name}");
                     }
@@ -167,7 +192,7 @@ public sealed class PersistenceConventionTests
         }
 
         violations.ShouldBeEmpty(
-            "A DateTime property is not named *OnUtc. Instants are UTC and say so (03 §1 rule 4); "
+            "A DateTime property does not end in Utc. Instants are UTC and say so (03 §1 rule 4); "
             + "a genuine calendar date should be DateOnly, and a wall-clock time TimeOnly.");
     }
 }

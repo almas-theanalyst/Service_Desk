@@ -166,8 +166,18 @@ def configuration_source(table, ns):
     lines.append("")
 
     pk = table["primaryKey"]
+    by_name = {c["name"]: c for c in table["columns"]}
     if len(pk) == 1:
         lines.append(f'        builder.HasKey(x => x.{safe(pk[0])}).HasName("{table["primaryKeyName"]}");')
+        key_col = by_name.get(pk[0])
+        if key_col is not None and not key_col["identity"] and key_col["sqlType"].lower() in {
+            "int", "bigint", "smallint", "tinyint",
+        }:
+            # EF makes an integer key IDENTITY by convention. Several tables here
+            # take their key from another module (Discovery.AssetHealth is one row
+            # per asset, keyed by the Assets module's id), so the value arrives
+            # with the row and the database must not invent one.
+            lines.append(f"        builder.Property(x => x.{safe(pk[0])}).ValueGeneratedNever();")
     else:
         cols = ", ".join(f"x.{safe(c)}" for c in pk)
         lines.append(f'        builder.HasKey(x => new {{ {cols} }}).HasName("{table["primaryKeyName"]}");')
@@ -242,6 +252,7 @@ def context_source(schema, tables, ns):
     return "\n".join([
         f"using {ns}.Domain;",
         "using Microsoft.EntityFrameworkCore;",
+        "using Microsoft.EntityFrameworkCore.Metadata.Conventions;",
         "",
         f"namespace {ns}.Persistence;",
         "",
@@ -255,6 +266,23 @@ def context_source(schema, tables, ns):
         f'    public const string SchemaName = "{schema}";',
         "",
         *sets,
+        "",
+        "    /// <summary>",
+        "    /// Drops EF's automatic index-per-foreign-key convention.",
+        "    /// </summary>",
+        "    /// <remarks>",
+        "    /// The reviewed design decides its own indexes: it adds one where a",
+        "    /// query needs it (IX_UserRole_RoleId, IX_RoleCapability_CapabilityName)",
+        "    /// and leaves it out where nothing reads that way. Letting EF add one",
+        "    /// per foreign key produced 14 indexes the script never asked for -",
+        "    /// each of them a write cost on a table somebody measured.",
+        "    /// </remarks>",
+        "    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)",
+        "    {",
+        "        ArgumentNullException.ThrowIfNull(configurationBuilder);",
+        "",
+        "        configurationBuilder.Conventions.Remove<ForeignKeyIndexConvention>();",
+        "    }",
         "",
         "    // The parameter must be named modelBuilder: CA1725 requires an override",
         "    // to keep the base member's parameter names, and warnings are errors.",

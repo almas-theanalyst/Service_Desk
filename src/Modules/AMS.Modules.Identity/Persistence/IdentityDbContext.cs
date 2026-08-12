@@ -1,5 +1,6 @@
 using AMS.Modules.Identity.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace AMS.Modules.Identity.Persistence;
 
@@ -27,6 +28,21 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     public DbSet<UserBranch> UserBranches => Set<UserBranch>();
 
     public DbSet<UserRecoveryCode> UserRecoveryCodes => Set<UserRecoveryCode>();
+
+    /// <summary>
+    /// Drops EF's automatic index-per-foreign-key convention.
+    /// </summary>
+    /// <remarks>
+    /// The reviewed design decides its own indexes: it adds one where a query
+    /// needs it and leaves it out where nothing reads that way. All sixteen
+    /// contexts do this, so the model is the script and nothing else.
+    /// </remarks>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(configurationBuilder);
+
+        configurationBuilder.Conventions.Remove<ForeignKeyIndexConvention>();
+    }
 
     // The parameter must be named modelBuilder: CA1725 requires an override to
     // keep the base class's parameter names, and warnings are errors here.
