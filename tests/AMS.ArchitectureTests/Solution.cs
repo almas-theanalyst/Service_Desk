@@ -1,0 +1,98 @@
+using System.Reflection;
+using System.Xml.Linq;
+
+namespace AMS.ArchitectureTests;
+
+/// <summary>
+/// Where the rules find the things they assert about.
+/// </summary>
+/// <remarks>
+/// Assemblies are discovered from the build output rather than listed in
+/// code. A rule you have to remember to add a module to is a rule the
+/// seventeenth module silently escapes.
+/// </remarks>
+internal static class Solution
+{
+    private const string ModulePrefix = "AMS.Modules.";
+
+    /// <summary>The repository root, found by walking up to the solution file.</summary>
+    public static DirectoryInfo Root { get; } = FindRoot();
+
+    public static IReadOnlyList<Assembly> ModuleAssemblies { get; } = LoadModules();
+
+    /// <summary>Module name as the schema spells it: "Allocations", "ServiceDesk".</summary>
+    public static string ModuleName(Assembly assembly) =>
+        assembly.GetName().Name![ModulePrefix.Length..];
+
+    /// <summary>Every <c>Features/&lt;Slice&gt;/</c> folder across every module.</summary>
+    public static IEnumerable<DirectoryInfo> SliceFolders()
+    {
+        var modules = new DirectoryInfo(Path.Combine(Root.FullName, "src", "Modules"));
+        if (!modules.Exists)
+        {
+            yield break;
+        }
+
+        foreach (var features in modules.GetDirectories("Features", SearchOption.AllDirectories))
+        {
+            foreach (var slice in features.GetDirectories())
+            {
+                yield return slice;
+            }
+        }
+    }
+
+    /// <summary>Every .csproj under src/, keyed by project name.</summary>
+    /// <remarks>
+    /// The rules read PROJECT FILES, not compiled metadata. An earlier version
+    /// of these tests used <c>Assembly.GetReferencedAssemblies()</c> and passed
+    /// happily while Allocations referenced Assets — the compiler omits a
+    /// reference nothing in the IL actually uses, so the check was blind
+    /// precisely while a module was still empty and most likely to be wired up
+    /// wrongly. docs/01 §2 rule 2 says "no project reference"; this reads the
+    /// project references.
+    /// </remarks>
+    public static IReadOnlyDictionary<string, FileInfo> SourceProjects { get; } = LoadProjects();
+
+    /// <summary>The project names a .csproj references via ProjectReference.</summary>
+    public static IReadOnlyList<string> ProjectReferencesOf(FileInfo csproj)
+    {
+        var doc = XDocument.Load(csproj.FullName);
+
+        return doc.Descendants()
+            .Where(e => e.Name.LocalName == "ProjectReference")
+            .Select(e => e.Attribute("Include")?.Value)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => Path.GetFileNameWithoutExtension(v!.Replace('\\', Path.DirectorySeparatorChar)))
+            .ToList();
+    }
+
+    private static Dictionary<string, FileInfo> LoadProjects()
+    {
+        var src = new DirectoryInfo(Path.Combine(Root.FullName, "src"));
+
+        return src.GetFiles("*.csproj", SearchOption.AllDirectories)
+            .ToDictionary(f => Path.GetFileNameWithoutExtension(f.Name), f => f, StringComparer.Ordinal);
+    }
+
+    private static DirectoryInfo FindRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && dir.GetFiles("AMS.slnx").Length == 0)
+        {
+            dir = dir.Parent;
+        }
+
+        return dir ?? throw new InvalidOperationException(
+            "Could not locate the repository root (no AMS.slnx found walking up from the test output).");
+    }
+
+    private static List<Assembly> LoadModules()
+    {
+        var here = new DirectoryInfo(AppContext.BaseDirectory);
+        return here.GetFiles($"{ModulePrefix}*.dll")
+            .Select(f => Assembly.LoadFrom(f.FullName))
+            .OrderBy(a => a.GetName().Name, StringComparer.Ordinal)
+            .ToList();
+    }
+}

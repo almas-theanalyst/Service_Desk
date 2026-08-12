@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The ONE host. docs/01ARCHITECTURE.md §1.
+
+    This project references every module so it can wire them at startup, and
+    that is the ONLY project permitted to do so. A module referencing another
+    module is the boundary violation the architecture tests fail the build on.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AMS.SharedKernel\AMS.SharedKernel.csproj" />
+    <ProjectReference Include="..\AMS.Infrastructure\AMS.Infrastructure.csproj" />
+    <ProjectReference Include="..\AMS.Reporting\AMS.Reporting.csproj" />
+    <ProjectReference Include="..\Modules\**\*.csproj" />
+  </ItemGroup>
+
+</Project>

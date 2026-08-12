@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AMS.Api/AMS.Api.csproj" />
+    <Project Path="src/AMS.Infrastructure/AMS.Infrastructure.csproj" />
+    <Project Path="src/AMS.Reporting/AMS.Reporting.csproj" />
+    <Project Path="src/AMS.SharedKernel/AMS.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/AMS.Modules.Allocations/AMS.Modules.Allocations.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Assets/AMS.Modules.Assets.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Audit/AMS.Modules.Audit.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Contracts/AMS.Modules.Contracts.csproj" />
+    <Project Path="src/Modules/AMS.Modules.DataImport/AMS.Modules.DataImport.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Discovery/AMS.Modules.Discovery.csproj" />
+    <Project Path="src/Modules/AMS.Modules.FieldAssets/AMS.Modules.FieldAssets.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Identity/AMS.Modules.Identity.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Movements/AMS.Modules.Movements.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Notifications/AMS.Modules.Notifications.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Organization/AMS.Modules.Organization.csproj" />
+    <Project Path="src/Modules/AMS.Modules.SapSync/AMS.Modules.SapSync.csproj" />
+    <Project Path="src/Modules/AMS.Modules.ServiceDesk/AMS.Modules.ServiceDesk.csproj" />
+    <Project Path="src/Modules/AMS.Modules.ServiceLevel/AMS.Modules.ServiceLevel.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Transfers/AMS.Modules.Transfers.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Verification/AMS.Modules.Verification.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AMS.ArchitectureTests/AMS.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>
