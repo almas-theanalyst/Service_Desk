@@ -6,9 +6,10 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { DxTreeViewModule } from 'devextreme-angular/ui/tree-view';
+import { DxTreeViewComponent, DxTreeViewModule } from 'devextreme-angular/ui/tree-view';
 import type { ItemClickEvent } from 'devextreme/ui/tree_view';
 
 import { buildNavTree, type NavBadges, type NavNode } from './nav-items';
@@ -64,6 +65,7 @@ export class SideNavComponent {
 
   private readonly router = inject(Router);
   private readonly pins = signal<readonly string[]>(loadPins());
+  private readonly tree = viewChild<DxTreeViewComponent>('tree');
 
   protected readonly items = computed(() => buildNavTree(new Set(this.pins()), this.badges()));
 
@@ -80,7 +82,36 @@ export class SideNavComponent {
     }
 
     const item = e.itemData as NavNode | undefined;
-    if (!item?.path) {
+    if (!item) {
+      return;
+    }
+
+    /*
+     * Groups expand on click, explicitly.
+     *
+     * `expandEvent="click"` alone does not do it once the tree is also
+     * selectable: the click is taken as a selection, so a group row lit up as
+     * the selected module and stayed shut. Driving expand/collapse from the
+     * item click makes it independent of that interplay — and the group is
+     * unselected again, because a group is not a destination and should not
+     * hold the selected state a real screen needs.
+     */
+    if (item.items?.length) {
+      const tree = this.tree()?.instance;
+      if (!tree) {
+        return;
+      }
+
+      void (e.node?.expanded ? tree.collapseItem(item.id) : tree.expandItem(item.id));
+
+      /* Deferred: the tree applies its own selection AFTER this handler
+         returns, so unselecting inline is undone a moment later and the group
+         keeps the highlight that belongs to the open screen. */
+      setTimeout(() => tree.unselectItem(item.id));
+      return;
+    }
+
+    if (!item.path) {
       return;
     }
 

@@ -260,12 +260,15 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
   }
 
   /* The tree's search box. It is chrome, not a row, so it gets a rule under it
-     rather than sitting in the list. Only the surround is set here — the
-     editor's own height and padding are normalised for every search box in the
-     app in styles/_devextreme.scss. */
+     rather than sitting in the list.
+
+     No padding of its own: a wrapper padding here is added to the editor's,
+     which made this box taller than the header's search and started its glyph
+     12px further in — two search boxes in one screen that did not match. The
+     editor's height and inset come from styles/_devextreme.scss for both. */
   .dx-treeview-search {
     margin: 0;
-    padding: 0.5rem 0.75rem;
+    padding: 0;
     border-bottom: 1px solid var(--ams-border);
   }
 }
