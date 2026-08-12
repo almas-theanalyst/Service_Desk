@@ -1,0 +1,85 @@
+/* ---------------------------------------------------------------------------
+   Global DevExtreme overrides.
+   ---------------------------------------------------------------------------
+   This file is the ONE place a DevExtreme component's own styling is adjusted
+   app-wide. It exists because the alternative is `::ng-deep` in whichever
+   component noticed the problem first, which gives the same control four
+   different paddings depending on where it was dropped.
+
+   Rules for what belongs here:
+
+   - It applies to a COMPONENT TYPE, not to one screen. "Every search box in the
+     app" belongs here; "the notification panel's popup has no padding because
+     the panel draws its own header" does not — that stays with the panel.
+   - It adjusts spacing, sizing or colour. It does not fight the theme: colours
+     come from the compiled Fujitec bundle (themes/), and a value that wants
+     changing everywhere should be changed there instead.
+   - `::ng-deep` is not needed here. This sheet is global already, which is the
+     point — docs/04 §3 calls `::ng-deep` on DX internals a review-blocker, and
+     every rule moved into this file is one fewer of them.
+   --------------------------------------------------------------------------- */
+
+/* --- Text editors ---------------------------------------------------------
+   The Material filled editor reserves room above the text for a floating
+   label: `padding: 15px 16px 14px 46px` on a 51px box. None of our search or
+   filter boxes use a floating label, so that space is a 13px hole above the
+   text and a control half again as tall as it needs to be.
+
+   Single-line editors are normalised to --ams-control-height with the padding
+   balanced. Text areas are deliberately excluded — they grow, and a fixed
+   height would crop them.
+
+   The editor-style class is carried in the selector on purpose. DevExtreme sets
+   this padding from `.dx-texteditor.dx-editor-filled .dx-texteditor-input`,
+   which outranks a plain `.dx-searchbox .dx-texteditor-input` — the height
+   applied and the padding silently did not. `:not(.dx-textarea)` both excludes
+   the growing editors and buys the specificity to win. */
+.dx-texteditor.dx-editor-filled:not(.dx-textarea),
+.dx-texteditor.dx-editor-outlined:not(.dx-textarea),
+.dx-texteditor.dx-editor-underlined:not(.dx-textarea) {
+  .dx-texteditor-input {
+    min-height: var(--ams-control-height);
+    height: var(--ams-control-height);
+    padding: 0 0.75rem;
+    line-height: var(--ams-control-height);
+  }
+
+  /* The search glyph is centred with `top: 50%` and a negative margin of half
+     its own box, so it stays centred at any height — but a 46px box holding a
+     22px glyph pushed the text 46px from the edge. */
+  &.dx-searchbox {
+    .dx-icon-search {
+      /* Centred with a transform rather than DevExtreme's `margin-top: -half
+         its own height`, which only lines up while the box stays the height the
+         theme assumed. This holds at any size. */
+      top: 50%;
+      left: 12px;
+      width: 18px;
+      height: 18px;
+      margin-top: 0;
+      transform: translateY(-50%);
+      font-size: 18px;
+      line-height: 18px;
+    }
+
+    .dx-texteditor-input {
+      padding-left: 40px;
+    }
+  }
+}
+
+/* --- Icons ----------------------------------------------------------------
+   `.dx-icon` ships `line-height: 24px`. Anything that resizes the box without
+   resizing the line draws the glyph on a 24px line inside a smaller element,
+   which pushes it down and clips it. Tying the line to the box removes a whole
+   class of "the icon looks broken at this size" bug. */
+.dx-icon {
+  line-height: 1;
+}
+
+/* --- Lists ----------------------------------------------------------------
+   Roomier rows than the stock 8px. These lists carry two or three lines of
+   real text (a notification, a lookup result), not single words. */
+.dx-list-item .dx-list-item-content {
+  padding: 0.625rem 1rem;
+}

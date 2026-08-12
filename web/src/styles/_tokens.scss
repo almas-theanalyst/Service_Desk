@@ -1,0 +1,25 @@
+/* Design tokens. Every component reads these rather than repeating a value —
+   the brand red in particular exists in three places by necessity (this file,
+   themes/_fujitec.scss for the DevExtreme theme, and the logo artwork it was
+   sampled from) and must not gain a fourth. */
+
+:root {
+  /* Sampled from public/fujitec-logo.png. themes/_fujitec.scss carries the same
+     value into the compiled DevExtreme theme. */
+  --ams-brand: #ca0012;
+  --ams-brand-contrast: #ffffff;
+  --ams-brand-tint: rgb(202 0 18 / 8%);
+
+  --ams-surface: #f5f6f8;
+  --ams-surface-raised: #ffffff;
+  --ams-border: rgb(0 0 0 / 9%);
+  --ams-text-muted: rgb(0 0 0 / 55%);
+
+  --ams-header-height: 56px;
+
+  /* One height for every single-line control in the app. DevExtreme's Material
+     editors are sized around a floating label; the ones here do not use one, so
+     they are normalised to this in styles/_devextreme.scss. */
+  --ams-control-height: 38px;
+  --ams-radius: 8px;
+}
