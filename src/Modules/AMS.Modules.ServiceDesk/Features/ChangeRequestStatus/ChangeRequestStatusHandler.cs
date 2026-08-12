@@ -1,4 +1,5 @@
 using AMS.Modules.ServiceDesk.Domain;
+using AMS.Modules.ServiceLevel.PublicApi.ServiceLevel;
 using AMS.Modules.ServiceDesk.Persistence;
 using AMS.SharedKernel.Abstractions;
 using AMS.SharedKernel.Messaging;
@@ -22,6 +23,7 @@ namespace AMS.Modules.ServiceDesk.Features.ChangeRequestStatus;
 /// </remarks>
 public sealed class ChangeRequestStatusHandler(
     ServiceDeskDbContext db,
+    ISlaCalculator sla,
     IClock clock,
     ICurrentUser currentUser)
     : IRequestHandler<ChangeRequestStatusCommand, ChangeRequestStatusResponse>
@@ -78,7 +80,13 @@ public sealed class ChangeRequestStatusHandler(
         var now = clock.UtcNow;
         var reopening = current.IsClosedState && !target.IsClosedState;
 
-        SlaClock.Charge(ticket, current, target, now);
+        // Operational minutes, measured by the module that owns the branch's
+        // working week. This is what makes "a ticket held over a weekend
+        // consumes nothing" true rather than aspirational.
+        var minutes = await sla.OperationalMinutesAsync(
+            ticket.LocationId, SlaClock.SinceLastCalculated(ticket), now, ticket.SlaPolicyId, ct);
+
+        SlaClock.Charge(ticket, current, target, now, minutes);
 
         ticket.RequestStatusId = target.Id;
         ticket.Resolution = resolution;

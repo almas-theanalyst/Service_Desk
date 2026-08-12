@@ -1,4 +1,5 @@
 using AMS.Modules.ServiceDesk.Domain;
+using AMS.Modules.ServiceLevel.PublicApi.ServiceLevel;
 using AMS.Modules.ServiceDesk.Persistence;
 using AMS.SharedKernel.Abstractions;
 using AMS.SharedKernel.Messaging;
@@ -18,6 +19,7 @@ namespace AMS.Modules.ServiceDesk.Features.AssignServiceRequest;
 /// </remarks>
 public sealed class AssignServiceRequestHandler(
     ServiceDeskDbContext db,
+    ISlaCalculator sla,
     IClock clock,
     ICurrentUser currentUser)
     : IRequestHandler<AssignServiceRequestCommand, AssignServiceRequestResponse>
@@ -88,7 +90,11 @@ public sealed class AssignServiceRequestHandler(
 
             if (next is not null)
             {
-                SlaClock.Charge(ticket, current, next, now);
+                var minutes = await sla.OperationalMinutesAsync(
+                    ticket.LocationId, SlaClock.SinceLastCalculated(ticket), now,
+                    ticket.SlaPolicyId, ct);
+
+                SlaClock.Charge(ticket, current, next, now, minutes);
                 ticket.RequestStatusId = next.Id;
                 status = next;
 

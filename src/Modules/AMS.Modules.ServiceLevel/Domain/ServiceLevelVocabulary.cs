@@ -1,5 +1,24 @@
 namespace AMS.Modules.ServiceLevel.Domain;
 
+/// <summary>
+/// How urgent a ticket is, as CK_SlaPolicy_Priority allows.
+/// </summary>
+/// <remarks>
+/// The same four words ServiceDesk uses, spelled again here rather than shared.
+/// Rule 2: a constant one module reads out of another is a reference, and the
+/// two vocabularies happening to agree is a fact about the design script, which
+/// both modules read.
+/// </remarks>
+public static class SlaPriority
+{
+    public const string Low = "Low";
+    public const string Medium = "Medium";
+    public const string High = "High";
+    public const string Critical = "Critical";
+
+    public static readonly string[] Allowed = [Low, Medium, High, Critical];
+}
+
 /// <summary>Why a day is a holiday. Spelled as CK_HolidayCalendar_Type allows.</summary>
 /// <remarks>
 /// The type is recorded rather than inferred because the four are treated

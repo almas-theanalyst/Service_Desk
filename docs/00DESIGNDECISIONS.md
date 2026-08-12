@@ -16,6 +16,101 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — ServiceLevel pass 2, and the null due dates finally filled in
+
+Five slices, a calculator, and the contract that closes a loop opened two
+modules ago. **ServiceLevel is complete** — 8 tables, 11 slices, 99 tests.
+
+### The promise ServiceDesk made in pass 2
+
+Its `RaiseServiceRequest` carried this comment:
+
+> The clock starts when the ticket is raised. The due dates are the ServiceLevel
+> module's to compute once a policy matches; until it ships they stay null.
+
+They no longer do. `ISlaCalculator` is the third contract assembly, and
+ServiceDesk now asks it two things:
+
+| Question | Where the answer lands |
+|---|---|
+| What are this ticket's targets? | `SlaPolicyId`, `SlaStartOnUtc`, `ResponseDueOnUtc`, `ResolutionDueOnUtc`, `IsScheduledHold`, `NextOperationalStartUtc`, `ScheduleHoldReason` |
+| How many operational minutes passed? | `ResolutionConsumedMinutes`, `SlaPausedMinutes`, `TechnicianWorkingMinutes` |
+
+`SlaClock` no longer computes a duration. It decides which BUCKET an interval
+lands in — running, paused, technician time — and takes the length as an
+argument, because the length depends on the branch's working week and on
+whether the policy respects it, neither of which is ServiceDesk's to know.
+
+**"A ticket held over a weekend consumes nothing" is now true rather than
+aspirational.** In pass 2 of ServiceDesk that phrase described bucketing;
+it now describes the arithmetic as well.
+
+### The clock starts when the branch opens, not when the ticket arrives
+
+A ticket logged at ten at night gets `IsScheduledHold`, the opening time in
+`NextOperationalStartUtc` — `CK_ServiceRequest_ScheduledHold` requires them
+together, so they are written together — and a line in the timeline saying so.
+A requester's first question about a ticket nobody is working on is why.
+
+### The three Respect* flags are subtractive, and independent
+
+Each one a policy turns off removes a reason the branch would otherwise be
+shut. Implemented by editing the `CalendarSnapshot` before handing it to the
+arithmetic, so `OperationalCalendar` stays a calculator that knows nothing
+about policies:
+
+- `RespectHolidays = false` → empty the holiday sets
+- `RespectWeekends = false` → open Saturday and Sunday, **and clear the Saturday
+  occurrence rules**, or "ignore weekends" would still close the second Saturday
+- `RespectOperationalHours = false` → treat the branch as round the clock
+
+A policy with all three off measures wall clock and never schedules a hold —
+which is what a Critical policy usually wants, because a production outage does
+not wait for Monday. A test holds that ignoring weekends still stops at closing
+time; the flags do not imply one another.
+
+### Smaller decisions
+
+- **A policy's priority is not editable.** Moving one from High to Critical
+  would change which tickets it judges without changing anything visible on a
+  ticket, and every report spanning the change would measure two things under
+  one name. The targets ARE editable, and the table is system-versioned so
+  `FOR SYSTEM_TIME AS OF` can still read last quarter's.
+- **No policy is an ordinary answer**, not a failure. A site that has not
+  configured SLA still raises tickets; they have no due date, and a ticket with
+  no due date is never overdue.
+- **No policy still means wall-clock minutes**, not zero. Zero would leave such
+  a ticket looking permanently untouched.
+- **Thresholds have to climb.** Level 2 firing before level 1 is not a ladder,
+  and the worker walks them in level order.
+- **A recipient that is not Custom keeps no address**, even if one is sent —
+  otherwise there is an address nobody writes to sitting in the row.
+- **The ladder is deleted and saved before the new rows go in.**
+  `UX_SlaEscalation_PolicyTypeLevel` is on (policy, type, level), and a delete
+  and an insert of the same level in one batch collide: EF has no reason to
+  order them.
+- **`SlaPriority` is spelled again in ServiceLevel** rather than shared with
+  ServiceDesk. Rule 2 — a constant one module reads out of another is a
+  reference. The two agreeing is a fact about the design script, which both
+  modules read.
+
+### What is still not built
+
+The monitor that walks `IX_SlaEscalationLog_Request`, fires the ladder and
+writes `SlaEscalationLog`. Same reason as the approval reminder worker: it
+belongs with Notifications and its outbox. Everything it needs exists and is
+written correctly — including R2-3's filtered index, which lets a **failed**
+attempt be retried while a Sent or Skipped row still blocks a repeat.
+
+Two workers are now waiting on the Notifications module. That is the next
+thing worth building.
+
+**Verified:** 624 tests, 0 failures. Parity 1,329 objects across eight schemas.
+
+**Documents updated:** none — pass 2 changed no schema.
+
+---
+
 ## 2026-08-12 — ServiceLevel pass 1: the operational calendar, and a minute a day
 
 Six slices and a calculator. Seventy-one tests, of which **38 touch nothing at

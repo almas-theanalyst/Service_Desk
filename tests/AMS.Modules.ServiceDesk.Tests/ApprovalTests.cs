@@ -816,7 +816,8 @@ public sealed class ApprovalTests(ServiceDeskFixture fixture)
         string priority = RequestPriority.Medium)
     {
         var handler = new RaiseServiceRequestHandler(
-            fixture.NewContext(), fixture.Clock, fixture.CurrentUser, fixture.SqlErrors);
+            fixture.NewContext(), fixture.Sla, fixture.Clock, fixture.CurrentUser,
+            fixture.SqlErrors);
 
         var raised = await handler.HandleAsync(
             new RaiseServiceRequestCommand(
@@ -832,7 +833,8 @@ public sealed class ApprovalTests(ServiceDeskFixture fixture)
     private async Task<int> RaiseSupportTicketAsync()
     {
         var handler = new RaiseServiceRequestHandler(
-            fixture.NewContext(), fixture.Clock, fixture.CurrentUser, fixture.SqlErrors);
+            fixture.NewContext(), fixture.Sla, fixture.Clock, fixture.CurrentUser,
+            fixture.SqlErrors);
 
         var raised = await handler.HandleAsync(
             new RaiseServiceRequestCommand(

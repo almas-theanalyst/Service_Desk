@@ -1,3 +1,10 @@
+using AMS.Modules.ServiceLevel.PublicApi;
+using AMS.Modules.ServiceLevel.PublicApi.ServiceLevel;
+using AMS.Modules.ServiceLevel.Features.CreateSlaPolicy;
+using AMS.Modules.ServiceLevel.Features.SearchEscalationLog;
+using AMS.Modules.ServiceLevel.Features.SearchSlaPolicies;
+using AMS.Modules.ServiceLevel.Features.SetSlaEscalations;
+using AMS.Modules.ServiceLevel.Features.UpdateSlaPolicy;
 using AMS.Modules.ServiceLevel.Calendar;
 using AMS.Modules.ServiceLevel.Features.CreateHoliday;
 using AMS.Modules.ServiceLevel.Features.GetLocationCalendar;
@@ -24,10 +31,9 @@ namespace AMS.Modules.ServiceLevel;
 /// these calls and nothing else (docs/02 §9).
 /// </summary>
 /// <remarks>
-/// Two passes. This one is the operational calendar — the half that answers
-/// "is this minute operational for this branch". The policies that answer "is
-/// this ticket late" follow, and could not come first: every due date they
-/// produce is measured in these minutes.
+/// Two halves, and the order mattered. The operational calendar answers "is
+/// this minute operational for this branch"; the policies answer "is this
+/// ticket late", and every due date they produce is measured in those minutes.
 /// </remarks>
 public static class ServiceLevelModuleExtensions
 {
@@ -44,6 +50,11 @@ public static class ServiceLevelModuleExtensions
         // setup screen takes effect on the next request rather than whenever a
         // process happens to restart.
         services.AddScoped<CalendarLoader>();
+
+        // Rule 3: what ServiceDesk may ask this module, and the only way it may
+        // ask it. Read-only - a target quietly changed by the module it judges
+        // is not a target.
+        services.AddScoped<ISlaCalculator, SlaCalculator>();
 
         AddHandlers(services);
 
@@ -95,6 +106,13 @@ public static class ServiceLevelModuleExtensions
         UpdateHolidayEndpoint.Map(group);
         SetHolidayLocationsEndpoint.Map(group);
 
+        // Policies and escalation.
+        SearchSlaPoliciesEndpoint.Map(group);
+        CreateSlaPolicyEndpoint.Map(group);
+        UpdateSlaPolicyEndpoint.Map(group);
+        SetSlaEscalationsEndpoint.Map(group);
+        SearchEscalationLogEndpoint.Map(group);
+
         return endpoints;
     }
 
@@ -107,5 +125,11 @@ public static class ServiceLevelModuleExtensions
         services.AddScoped<IRequestHandler<CreateHolidayCommand, CreateHolidayResponse>, CreateHolidayHandler>();
         services.AddScoped<IRequestHandler<UpdateHolidayCommand, UpdateHolidayResponse>, UpdateHolidayHandler>();
         services.AddScoped<IRequestHandler<SetHolidayLocationsCommand, SetHolidayLocationsResponse>, SetHolidayLocationsHandler>();
+
+        services.AddScoped<IRequestHandler<SearchSlaPoliciesQuery, SearchSlaPoliciesResponse>, SearchSlaPoliciesHandler>();
+        services.AddScoped<IRequestHandler<CreateSlaPolicyCommand, CreateSlaPolicyResponse>, CreateSlaPolicyHandler>();
+        services.AddScoped<IRequestHandler<UpdateSlaPolicyCommand, UpdateSlaPolicyResponse>, UpdateSlaPolicyHandler>();
+        services.AddScoped<IRequestHandler<SetSlaEscalationsCommand, SetSlaEscalationsResponse>, SetSlaEscalationsHandler>();
+        services.AddScoped<IRequestHandler<SearchEscalationLogQuery, SearchEscalationLogResponse>, SearchEscalationLogHandler>();
     }
 }

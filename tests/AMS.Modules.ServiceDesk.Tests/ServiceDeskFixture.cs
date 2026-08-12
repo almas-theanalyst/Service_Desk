@@ -45,6 +45,12 @@ public sealed class ServiceDeskFixture : IAsyncLifetime
     public TestCurrentUser CurrentUser { get; } = new();
 
     /// <summary>
+    /// ServiceLevel's answers. Defaults to "no policy configured", which is a
+    /// real site's starting state.
+    /// </summary>
+    public FakeSlaCalculator Sla { get; } = new();
+
+    /// <summary>
     /// Identity and Organization, as far as approval routing is concerned.
     /// </summary>
     /// <remarks>
@@ -148,7 +154,13 @@ public sealed class ServiceDeskFixture : IAsyncLifetime
     /// RequestHistory.RequestEmailId a real NO ACTION foreign key precisely so
     /// an e-mail cannot vanish out from under the entry describing it).
     /// </summary>
-    public async Task ResetAsync() => await ExecuteAsync("""
+    public async Task ResetAsync()
+    {
+        Sla.Reset();
+        await EmptyAsync();
+    }
+
+    private async Task EmptyAsync() => await ExecuteAsync("""
         DELETE FROM [ServiceDesk].[ApprovalNotificationLog];
         DELETE FROM [ServiceDesk].[RequestApprovalDecision];
         DELETE FROM [ServiceDesk].[RequestApprovalParticipant];

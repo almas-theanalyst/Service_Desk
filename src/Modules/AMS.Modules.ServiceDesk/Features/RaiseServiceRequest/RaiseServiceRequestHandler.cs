@@ -1,5 +1,6 @@
 using System.Globalization;
 using AMS.Modules.ServiceDesk.Domain;
+using AMS.Modules.ServiceLevel.PublicApi.ServiceLevel;
 using AMS.Modules.ServiceDesk.Persistence;
 using AMS.SharedKernel.Abstractions;
 using AMS.SharedKernel.Messaging;
@@ -22,6 +23,7 @@ namespace AMS.Modules.ServiceDesk.Features.RaiseServiceRequest;
 /// </remarks>
 public sealed class RaiseServiceRequestHandler(
     ServiceDeskDbContext db,
+    ISlaCalculator sla,
     IClock clock,
     ICurrentUser currentUser,
     SqlErrorTranslator sqlErrors)
@@ -127,6 +129,15 @@ public sealed class RaiseServiceRequestHandler(
 
         var now = clock.UtcNow;
 
+        // What "on time" means for this ticket. ServiceLevel owns the answer
+        // because it depends on the branch's working week, and the calendar is
+        // a property of the branch rather than of the ticket.
+        //
+        // Null is an ordinary answer: a site with no SLA policy configured
+        // still raises tickets, and a ticket with no due date is never overdue.
+        var targets = await sla.ComputeTargetsAsync(
+            new SlaTargetRequest(priority, request.LocationId, now), ct);
+
         var ticket = new ServiceRequest
         {
             RequestNumber = await NextRequestNumberAsync(ct),
@@ -144,11 +155,22 @@ public sealed class RaiseServiceRequestHandler(
             OnBehalfOfEmployeeId = request.OnBehalfOfEmployeeId,
             LocationId = request.LocationId,
             AssignedTeamId = teamId,
-            // The clock starts when the ticket is raised. The due dates are the
-            // ServiceLevel module's to compute once a policy matches; until it
-            // ships they stay null, and a null due date is not overdue.
-            SlaStartOnUtc = now,
-            SlaLastCalculatedOnUtc = now,
+            SlaPolicyId = targets?.SlaPolicyId,
+            // Not the same as when it was raised. A ticket logged at ten at
+            // night, or inside the branch's final minutes, starts its clock
+            // when the branch next opens.
+            SlaStartOnUtc = targets?.StartOnUtc ?? now,
+            SlaLastCalculatedOnUtc = targets?.StartOnUtc ?? now,
+            ResponseDueOnUtc = targets?.ResponseDueOnUtc,
+            ResolutionDueOnUtc = targets?.ResolutionDueOnUtc,
+            // CK_ServiceRequest_ScheduledHold requires the opening time
+            // whenever the flag is set, so the two are written together and
+            // never apart.
+            IsScheduledHold = targets?.IsScheduledHold ?? false,
+            NextOperationalStartUtc = targets is { IsScheduledHold: true }
+                ? targets.StartOnUtc
+                : null,
+            ScheduleHoldReason = targets?.ScheduleHoldReason,
             CreatedOnUtc = now,
             CreatedBy = currentUser.Username,
         };
@@ -204,6 +226,20 @@ public sealed class RaiseServiceRequestHandler(
             OccurredOnUtc = now,
             PerformedBy = currentUser.Username,
         });
+
+        if (targets is { IsScheduledHold: true })
+        {
+            // Said out loud in the timeline, because the requester's first
+            // question about a ticket that is not being worked on is why.
+            db.RequestHistories.Add(new RequestHistory
+            {
+                ServiceRequestId = ticket.Id,
+                EntryKind = HistoryEntryKind.Sla,
+                EntryText = targets.ScheduleHoldReason ?? "The clock has not started yet.",
+                OccurredOnUtc = now,
+                PerformedBy = "SLA Automation",
+            });
+        }
 
         await db.SaveChangesAsync(ct);
 

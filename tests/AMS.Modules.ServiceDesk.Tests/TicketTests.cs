@@ -12,6 +12,7 @@ using AMS.Modules.ServiceDesk.Features.RaiseServiceRequest;
 using AMS.Modules.ServiceDesk.Features.SearchMyRequests;
 using AMS.Modules.ServiceDesk.Features.SearchRequestQueue;
 using AMS.Modules.ServiceDesk.Features.SendRequestEmail;
+using AMS.Modules.ServiceLevel.PublicApi.ServiceLevel;
 using AMS.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
 
@@ -709,6 +710,92 @@ public sealed class TicketTests(ServiceDeskFixture fixture)
             .ShouldBeNull();
     }
 
+    // ------------------------------------------------- what ServiceLevel says
+
+    [Fact]
+    public async Task A_ticket_takes_the_due_dates_the_policy_gives_it()
+    {
+        await fixture.ResetAsync();
+        var start = fixture.Clock.UtcNow;
+        fixture.Sla.Returns(new SlaTargets(
+            7, "Medium priority", start, start.AddHours(1), start.AddHours(8), false, null));
+
+        var raised = await RaiseAsync("Cannot print");
+
+        var detail = (await GetAsync(raised.Value.Id)).Value;
+        detail.ResponseDueOnUtc.ShouldBe(start.AddHours(1));
+        detail.ResolutionDueOnUtc.ShouldBe(start.AddHours(8));
+    }
+
+    [Fact]
+    public async Task A_site_with_no_policy_still_raises_tickets()
+    {
+        // Null targets are an ordinary answer, not a failure. The ticket simply
+        // has no due date, and a ticket with no due date is never overdue.
+        await fixture.ResetAsync();
+
+        var raised = await RaiseAsync("Cannot print");
+
+        raised.IsSuccess.ShouldBeTrue();
+        var detail = (await GetAsync(raised.Value.Id)).Value;
+        detail.ResolutionDueOnUtc.ShouldBeNull();
+        detail.IsSlaOverdue.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_ticket_raised_out_of_hours_says_when_its_clock_starts()
+    {
+        // The requester's first question about a ticket nobody is working on.
+        await fixture.ResetAsync();
+        var raised_at = fixture.Clock.UtcNow;
+        var opens = raised_at.AddHours(11);
+        fixture.Sla.Returns(new SlaTargets(
+            7, "Medium priority", opens, opens.AddHours(1), opens.AddHours(8),
+            IsScheduledHold: true,
+            ScheduleHoldReason: "Raised when the branch was closed. The clock starts on Monday at 09:00."));
+
+        var raised = await RaiseAsync("Cannot print");
+
+        var detail = (await GetAsync(raised.Value.Id)).Value;
+        detail.History.ShouldContain(h => h.EntryKind == HistoryEntryKind.Sla);
+
+        await using var db = fixture.NewContext();
+        var ticket = await db.ServiceRequests.SingleAsync(
+            r => r.Id == raised.Value.Id, TestContext.Current.CancellationToken);
+        ticket.IsScheduledHold.ShouldBeTrue();
+        // CK_ServiceRequest_ScheduledHold requires this whenever the flag is set.
+        ticket.NextOperationalStartUtc.ShouldBe(opens);
+        ticket.SlaStartOnUtc.ShouldBe(opens);
+    }
+
+    [Fact]
+    public async Task The_clock_charges_operational_minutes_not_wall_clock()
+    {
+        // Two days of wall clock over a weekend is nothing at all, and the
+        // calendar that knows why belongs to ServiceLevel.
+        await fixture.ResetAsync();
+        var raised = await RaiseAsync("Cannot print");
+
+        fixture.Sla.Measures(0);
+        fixture.Clock.Advance(TimeSpan.FromDays(2));
+        var moved = await ChangeStatusAsync(raised.Value.Id, "In Progress");
+
+        moved.Value.ResolutionConsumedMinutes.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_span_the_calendar_counts_is_charged_in_full()
+    {
+        await fixture.ResetAsync();
+        var raised = await RaiseAsync("Cannot print");
+
+        fixture.Sla.Measures(240);
+        fixture.Clock.Advance(TimeSpan.FromDays(3));
+        var moved = await ChangeStatusAsync(raised.Value.Id, "In Progress");
+
+        moved.Value.ResolutionConsumedMinutes.ShouldBe(240);
+    }
+
     // ------------------------------------------------ notes, mail, files
 
     [Fact]
@@ -827,7 +914,8 @@ public sealed class TicketTests(ServiceDeskFixture fixture)
         RaiseServiceRequestCommand.NewServiceDetail? newService = null)
     {
         var handler = new RaiseServiceRequestHandler(
-            fixture.NewContext(), fixture.Clock, fixture.CurrentUser, fixture.SqlErrors);
+            fixture.NewContext(), fixture.Sla, fixture.Clock, fixture.CurrentUser,
+            fixture.SqlErrors);
 
         return handler.HandleAsync(
             new RaiseServiceRequestCommand(
@@ -872,7 +960,7 @@ public sealed class TicketTests(ServiceDeskFixture fixture)
         int id, int? userId = null, int? teamId = null)
     {
         var handler = new AssignServiceRequestHandler(
-            fixture.NewContext(), fixture.Clock, fixture.CurrentUser);
+            fixture.NewContext(), fixture.Sla, fixture.Clock, fixture.CurrentUser);
 
         return handler.HandleAsync(
             new AssignServiceRequestCommand(id, userId, teamId, null),
@@ -880,7 +968,7 @@ public sealed class TicketTests(ServiceDeskFixture fixture)
     }
 
     private ChangeRequestStatusHandler NewChangeStatusHandler() =>
-        new(fixture.NewContext(), fixture.Clock, fixture.CurrentUser);
+        new(fixture.NewContext(), fixture.Sla, fixture.Clock, fixture.CurrentUser);
 
     private async Task<Result<ChangeRequestStatusResponse>> ChangeStatusAsync(
         int id, string statusName, string? resolution = null)
