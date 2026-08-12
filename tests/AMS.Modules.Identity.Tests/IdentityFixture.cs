@@ -18,6 +18,21 @@ public sealed class TestClock : IClock
     public void Advance(TimeSpan by) => UtcNow = UtcNow.Add(by);
 }
 
+/// <summary>
+/// The real clock, for the one collaborator that cannot be given a fake one.
+/// </summary>
+/// <remarks>
+/// <see cref="MfaChallengeTokens"/> takes an <see cref="IClock"/> to stamp a
+/// token's expiry, but ASP.NET's <c>ITimeLimitedDataProtector</c> checks that
+/// expiry against the system clock and offers no way to override it. The two
+/// must therefore agree, so this is the only clock a challenge token can be
+/// issued with in a test.
+/// </remarks>
+public sealed class WallClock : IClock
+{
+    public DateTime UtcNow => DateTime.UtcNow;
+}
+
 /// <summary>A caller the tests own.</summary>
 public sealed class TestCurrentUser : ICurrentUser
 {
@@ -79,7 +94,16 @@ public sealed class IdentityFixture : IAsyncLifetime
 
         var protection = DataProtectionProvider.Create(nameof(AMS.Modules.Identity.Tests));
         Secrets = new DataProtectionSecretProtector(protection);
-        Challenges = new MfaChallengeTokens(protection, Clock);
+
+        // NOT the fixture Clock. MfaChallengeTokens stamps the expiry from the
+        // IClock it is given, but ITimeLimitedDataProtector.Unprotect judges
+        // that expiry against the REAL system clock - there is no way to hand
+        // it a different one. Giving it the frozen test clock therefore issued
+        // tokens that expired at 09:05 on 12 Aug 2026 no matter when the suite
+        // ran, so every MFA test passed for five minutes after that instant and
+        // failed forever afterwards. In production the two clocks are the same
+        // clock, which is why this only ever bit the tests.
+        Challenges = new MfaChallengeTokens(protection, new WallClock());
     }
 
     public async ValueTask DisposeAsync() => await DropDatabaseAsync();

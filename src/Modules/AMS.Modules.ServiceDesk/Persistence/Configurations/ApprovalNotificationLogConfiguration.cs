@@ -28,7 +28,7 @@ public sealed class ApprovalNotificationLogConfiguration : IEntityTypeConfigurat
         builder.Property(x => x.RecipientAddress).HasMaxLength(256).IsRequired();
         builder.Property(x => x.SubjectSnapshot).HasMaxLength(300).IsRequired();
         builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
-        builder.Property(x => x.AttemptCount).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.AttemptCount).IsRequired().HasDefaultValueSql("0", "DF_ApprovalNotificationLog_AttemptCount");
         builder.Property(x => x.LastError).HasMaxLength(500);
         builder.Property(x => x.QueuedOnUtc).IsRequired();
 

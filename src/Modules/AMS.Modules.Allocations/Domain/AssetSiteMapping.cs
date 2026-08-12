@@ -11,6 +11,8 @@ public sealed class AssetSiteMapping
 
     public int CustomerSiteId { get; set; }
 
+    public DateOnly? CommissionedDate { get; set; }
+
     public DateTime MappedOnUtc { get; set; }
 
     public DateTime? RemovedOnUtc { get; set; }

@@ -40,7 +40,7 @@ public sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
         builder.Property(x => x.CreatedBy).HasMaxLength(100);
         builder.Property(x => x.ModifiedBy).HasMaxLength(100);
         // R2-22: the token for a system-versioned table. SysStartTime is history only.
-        builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken();
+        builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken().HasDefaultValueSql("NEWID()", "DF_Contract_ConcurrencyStamp");
 
         builder.HasIndex(x => x.ContractNumber)
             .IsUnique()

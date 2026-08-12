@@ -123,22 +123,55 @@
             declarations; the ticket-number comment states that the sequence
             is global and does not reset each year.
 
-    AMENDMENT PENDING - THE ASSET MODEL IS WIDER THAN OFFICE IT
+    REVISION 3 - THE ASSET MODEL IS WIDER THAN OFFICE IT   *** APPLIED ***
     ---------------------------------------------------------------------------
-    Section 3 [Assets] and Section 16 [FieldAssets] are under revision. The
-    live fixed asset register holds 7,415 assets and IT is 1,834 of them - 24%.
-    Furniture & Fixtures alone is 2,181. This script has no representation of
-    depreciation, book value, asset quantity, disposal, chart-of-accounts codes
-    or insurance policies, all of which that register carries; and it has one
-    taxonomy where the business runs three (Asset Category 9, Asset Class 13,
-    TechnicalGroup 342).
+    Why: the live fixed asset register holds 7,413 assets and IT is 1,834 of
+    them - 24%. Furniture & Fixtures alone is 2,181. Revision 2 had no
+    representation of depreciation, book value, asset quantity, disposal,
+    chart-of-accounts codes or insurance policies, all of which that register
+    carries; and it had one taxonomy where the business runs three (Asset
+    Category 9, Asset Class 13, TechnicalGroup 342).
 
-    Design: docs/07ASSETREGISTERDESIGN.md (Revision 3). Decisions recorded in
-    docs/00DESIGNDECISIONS.md. Section 3 becomes 17 tables, Section 16 is
-    deleted and its module folds in, and AssetCategory is renamed AssetType.
-    The Asset Register slices are not being built until Revision 3 lands here.
+    Design: docs/07ASSETREGISTERDESIGN.md. Decisions: docs/00DESIGNDECISIONS.md.
 
-    Nothing else in this script is affected. Sections 1, 2 and 4-15 stand.
+      R3-1  [Assets] 10 -> 18 tables. AssetCategory renamed AssetType and given
+            seven behaviour flags, so what a type CAN DO is data rather than a
+            hardcoded list of IT categories. New: AssetClass and ChartOfAccount
+            (the finance taxonomy), AssetFinance and AssetDepreciationEntry (a
+            read-only MIRROR of SAP - see section 8 of the design doc),
+            AssetHolding (per-place balances for bulk lines), AssetDisposal,
+            AssetVehicleDetail, AssetInstrumentDetail.
+            [Asset] gains AssetClassId, Make, Model, IsBulk, Quantity,
+            UnitOfMeasure, CapitalisedFromAssetId, SplitFromAssetId; loses
+            Hostname (moved to AssetHardwareDetail) and the calibration window
+            (moved to AssetInstrumentDetail, which 221 rows use and 7,192
+            do not).
+            CK_Asset_UnitQuantityIsOne is the load-bearing one: it makes
+            "every allocatable asset has Quantity = 1" a database PROOF, so
+            allocation, handover and verification keep working unchanged.
+
+      R3-2  [Asset].[ImportBatchId]. FieldAsset carried row-level import
+            lineage and the unified register had none, so folding the module
+            in without this column would have LOST the only per-row link to
+            [DataImport] the design had. A deviation from section 7 of the
+            design doc, which mapped 13 of FieldAsset's 14 columns.
+
+      R3-3  Section 16 [FieldAssets] DELETED; the module folds into the one
+            register. The reviewed design's own argument against a separate
+            FieldAssetAdmins login table - "a second identity store is how the
+            old app ended up with two password policies" - applies verbatim to
+            a second register. The field-asset.* capabilities survive as a
+            scoped VIEW of the one register instead of a gate on a second one.
+            Fold-ins: CustomerSite.CustomerName, AssetSiteMapping.
+            CommissionedDate, AssetMovement.Quantity, PhysicalVerification's
+            bulk-count columns and its split unique indexes, Insurance in the
+            contract-type vocabulary, AssetEvent.QuantityDelta/DisposalId.
+
+    Section 16 is left VACANT rather than renumbering 17 and 18: every "Sec 17
+    seeds it" reference in this file and in the docs would otherwise have to
+    move, and a stale section number is a worse defect than a numbering gap.
+
+    Sections 1, 2 and 4-15 are otherwise unchanged.
 
     HOW TO RUN
         sqlcmd -S <server> -d AssetManagement -i AMS_Consolidated_Design.sql
@@ -186,8 +219,9 @@
      1   Identity        Login, roles, capabilities, MFA             8       -
      2   Organization    Locations, regions, departments,            7       1
                          vendors, employees, applications
-     3   Assets          Asset register, details, custom fields,    10       -
-                         event timeline
+     3   Assets          Register, classes, finance mirror,         18       8   -- R3
+                         depreciation schedule, holdings, disposal,
+                         detail tables, custom fields, timeline
      4   Allocations     Employee allocation, acknowledgement,       8       2
                          branch handover, return reversal
      5   Movements       Shipments, despatch batches, GRN            2       1
@@ -205,12 +239,11 @@
     14   Audit           Field-level change audit, scheduled         2       1   -- R2-17
                          future-dated changes
     15   DataImport      Excel import batches and row errors         2       2   (new module)
-    16   FieldAssets     Field inventory outside the office flow     1       1   (new module)
     ---------------------------------------------------------------------------
-                                                           TOTAL     79      21  -- R2-17
+                                                           TOTAL     86      28  -- R3
     (System versioning adds 5 history tables - EmployeeHistory, AssetHistory,
      ContractHistory, SlaPolicyHistory, LocationOperationalHourHistory - so
-     sys.tables shows 84 rows for the base design. The approval-workflow
+     sys.tables shows 91 rows for the base design. The approval-workflow
      extension at the end of this file adds 8 more ServiceDesk tables.)
 
     WHAT IS NEW, AND WHICH HANDBOOK GAP IT CLOSES
@@ -237,12 +270,14 @@
                 ContractReminderLog.EmailOutboxId (evidence) ............. gap 29
         Sec 14  Audit.ScheduledFieldChange (future-dated changes) . design addition  -- R2-17
         Sec 15  DataImport.ImportBatch / ImportError ................. gaps 26-28
-        Sec 16  FieldAssets.FieldAsset ............................... gaps 29-31
 
-    Two handbook constructs are deliberately NOT reproduced:
+    Three handbook constructs are deliberately NOT reproduced:
         FieldAssetAdmins as a separate login table - a second identity store is
-        how the old app ended up with two password policies. FieldAssets is a
-        capability set on Identity.User instead (Sec 17 seeds it).
+        how the old app ended up with two password policies. Field asset access
+        is a capability set on Identity.User instead (Sec 17 seeds it).
+        A separate field asset register - the same argument, one level up. R3
+        folds it into [Assets], and field-asset.* became a scoped view of the
+        one register rather than a gate on a second one.
         Per-entity import tables - one DataImport module serves assets,
         employees, field assets and the fixed asset register.
 */
@@ -272,7 +307,6 @@ IF SCHEMA_ID(N'SapSync')       IS NULL EXEC(N'CREATE SCHEMA [SapSync];');
 IF SCHEMA_ID(N'Notifications') IS NULL EXEC(N'CREATE SCHEMA [Notifications];');
 IF SCHEMA_ID(N'Audit')         IS NULL EXEC(N'CREATE SCHEMA [Audit];');
 IF SCHEMA_ID(N'DataImport')    IS NULL EXEC(N'CREATE SCHEMA [DataImport];');     -- NEW
-IF SCHEMA_ID(N'FieldAssets')   IS NULL EXEC(N'CREATE SCHEMA [FieldAssets];');    -- NEW
 GO
 /*  Numbers people quote on the phone come from a sequence, never from
     COUNT(*) + 1 - two intakes in the same second must not share a number.
@@ -635,19 +669,87 @@ GO
    Assets are soft-deleted. History that points at a hard-deleted asset is a
    report that quietly loses rows.
    =========================================================================== */
-IF OBJECT_ID(N'[Assets].[AssetCategory]', N'U') IS NULL
+/*  R3: the FINANCE axis, and it is genuinely independent of [AssetType].
+    Measured on the live register: 49 technical groups appear under more than
+    one accounting category and 86 under more than one class - "Storage Rack"
+    is Furniture & Fixtures AND Plant & Machinery AND Office Equipments. A
+    class/type tree would silently misclassify hundreds of rows on import, so
+    the two are separate columns on [Asset] and their cross-product is
+    deliberately unconstrained.
+
+    [ReportingCategory] is a COLUMN and not a table because the register's
+    9 categories are a pure function of its 13 classes - the cross-tab has
+    exactly 13 rows.
+
+    No depreciation or chart-of-account DEFAULTS here: SAP owns the arithmetic
+    (see [Assets].[AssetFinance]) and a default nothing computes from is
+    documentation pretending to be schema. They arrive only if that ownership
+    ever flips. */
+IF OBJECT_ID(N'[Assets].[AssetClass]', N'U') IS NULL                                -- R3
 BEGIN
-    CREATE TABLE [Assets].[AssetCategory] (
+    CREATE TABLE [Assets].[AssetClass] (
+        [Id]                int           NOT NULL IDENTITY,
+        [ClassCode]         nvarchar(20)  NOT NULL,
+        [ClassName]         nvarchar(100) NOT NULL,
+        [ReportingCategory] nvarchar(100) NOT NULL,
+        [IsDepreciable]     bit           NOT NULL,   -- Leasehold Land is not
+        [IsIntangible]      bit           NOT NULL,
+        [IsAuc]             bit           NOT NULL,   -- exactly one row: assets under construction
+        [IsActive]          bit           NOT NULL,
+        [CreatedOnUtc]      datetime2     NOT NULL,
+        [CreatedBy]         nvarchar(100) NULL,
+        [ModifiedOnUtc]     datetime2     NULL,
+        [ModifiedBy]        nvarchar(100) NULL,
+        [RowVersion]        rowversion    NOT NULL,
+        CONSTRAINT [PK_AssetClass] PRIMARY KEY ([Id])
+    );
+END
+GO
+/*  R3: the register carries three code/description PAIRS per asset. Storing
+    the pair inline would keep 7,000 copies of one description, which drift
+    apart the first time somebody corrects a typo in the ledger. */
+IF OBJECT_ID(N'[Assets].[ChartOfAccount]', N'U') IS NULL                            -- R3
+BEGIN
+    CREATE TABLE [Assets].[ChartOfAccount] (
+        [Id]            int           NOT NULL IDENTITY,
+        [CoaCode]       nvarchar(30)  NOT NULL,
+        [Description]   nvarchar(200) NULL,
+        [IsActive]      bit           NOT NULL,
+        [CreatedOnUtc]  datetime2     NOT NULL,
+        [CreatedBy]     nvarchar(100) NULL,
+        [ModifiedOnUtc] datetime2     NULL,
+        [ModifiedBy]    nvarchar(100) NULL,
+        [RowVersion]    rowversion    NOT NULL,
+        CONSTRAINT [PK_ChartOfAccount] PRIMARY KEY ([Id])
+    );
+END
+GO
+IF OBJECT_ID(N'[Assets].[AssetType]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [Assets].[AssetType] (
         [Id]               int           NOT NULL IDENTITY,
-        [CategoryName]     nvarchar(100) NOT NULL,
-        [ParentCategoryId] int           NULL,
-        [IsActive]         bit           NOT NULL,
-        [CreatedOnUtc]          datetime2     NOT NULL,   -- A
+        [TypeName]          nvarchar(100) NOT NULL,
+        [ParentAssetTypeId] int           NULL,
+        /*  R3: behaviour flags. These decide what the APPLICATION does with an
+            asset of this type - whether it can be issued to a person, whether
+            it is counted or scanned, which detail table applies. They live here
+            and not on [AssetClass] because "can a barricade be issued to a
+            supervisor" is an operational judgement, not an accounting one, and
+            because custom fields already hang off this table. */
+        [IsAllocatable]     bit NOT NULL CONSTRAINT [DF_AssetType_IsAllocatable]     DEFAULT (1),
+        [IsPhysical]        bit NOT NULL CONSTRAINT [DF_AssetType_IsPhysical]        DEFAULT (1),   -- 0 = software/licence: no serial, no location, no verification
+        [IsBulkDefault]     bit NOT NULL CONSTRAINT [DF_AssetType_IsBulkDefault]     DEFAULT (0),
+        [TracksHardware]    bit NOT NULL CONSTRAINT [DF_AssetType_TracksHardware]    DEFAULT (0),
+        [TracksSoftware]    bit NOT NULL CONSTRAINT [DF_AssetType_TracksSoftware]    DEFAULT (0),
+        [TracksVehicle]     bit NOT NULL CONSTRAINT [DF_AssetType_TracksVehicle]     DEFAULT (0),
+        [TracksCalibration] bit NOT NULL CONSTRAINT [DF_AssetType_TracksCalibration] DEFAULT (0),
+        [IsActive]          bit           NOT NULL,
+        [CreatedOnUtc]      datetime2     NOT NULL,   -- A
         [CreatedBy]             nvarchar(100) NULL,   -- A
         [ModifiedOnUtc]         datetime2     NULL,   -- A
         [ModifiedBy]            nvarchar(100) NULL,   -- A
-        CONSTRAINT [PK_AssetCategory] PRIMARY KEY ([Id]),
-        CONSTRAINT [FK_AssetCategory_AssetCategory_ParentCategoryId] FOREIGN KEY ([ParentCategoryId]) REFERENCES [Assets].[AssetCategory] ([Id]) ON DELETE NO ACTION
+        CONSTRAINT [PK_AssetType] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_AssetType_AssetType_ParentAssetTypeId] FOREIGN KEY ([ParentAssetTypeId]) REFERENCES [Assets].[AssetType] ([Id]) ON DELETE NO ACTION
     );
 END
 GO
@@ -680,8 +782,10 @@ BEGIN
         [AssetNumber]            nvarchar(40)  NOT NULL,
         [AssetName]              nvarchar(200) NOT NULL,
         [SerialNumber]           nvarchar(100) NULL,
-        [Hostname]               nvarchar(100) NULL,
-        [AssetCategoryId]        int           NOT NULL,
+        [AssetTypeId]            int           NOT NULL,   -- what the thing IS      (operational axis)
+        [AssetClassId]           int           NULL,       -- how finance sees it    (NULL until classified)  -- R3
+        [Make]                   nvarchar(100) NULL,       -- R3: promoted from AssetHardwareDetail; a chair has a make
+        [Model]                  nvarchar(100) NULL,       -- R3
         [AssetStatusId]          int           NOT NULL,
         [CurrentLocationId]      int           NULL,   -- Organization.Location, id only
         [CurrentEmployeeId]      int           NULL,   -- Organization.Employee, id only
@@ -695,10 +799,21 @@ BEGIN
         [SapAssetClass]          nvarchar(50)  NULL,
         [SapPlant]               nvarchar(20)  NULL,
         [LastSapSyncOnUtc]       datetime2     NULL,
-        [CalibrationStartDate]   date          NULL,
-        [CalibrationEndDate]     date          NULL,
         [LastPhysicalCheckOnUtc] datetime2     NULL,
         [Remarks]                nvarchar(1000) NULL,
+        /*  R3: bulk mode. Measured on the live register, itemisation is already
+            the norm - the 1,163 chairs are 1,163 rows - and only 463 of 7,413
+            rows carry a quantity above one: scaffolding, barricades, bins,
+            crates, pallets. Pooled site material, never issued to a person.
+            CK_Asset_UnitQuantityIsOne below turns that into a PROOF, so
+            allocation, handover and unit verification never reason about
+            quantity at all. */
+        [IsBulk]                 bit           NOT NULL CONSTRAINT [DF_Asset_IsBulk] DEFAULT (0),        -- R3
+        [Quantity]               decimal(18,3) NOT NULL CONSTRAINT [DF_Asset_Quantity] DEFAULT (1),      -- R3
+        [UnitOfMeasure]          nvarchar(20)  NULL,       -- Nos, Set, Metre. Required when IsBulk      -- R3
+        [CapitalisedFromAssetId] int           NULL,       -- the AUC this settled from                  -- R3
+        [SplitFromAssetId]       int           NULL,       -- the bulk line this was carved out of       -- R3
+        [ImportBatchId]          int           NULL,       -- DataImport.ImportBatch, id only            -- R3-2
         [IsDeleted]              bit           NOT NULL,
         [CreatedOnUtc]           datetime2     NOT NULL,
         [CreatedBy]              nvarchar(100) NULL,
@@ -718,8 +833,19 @@ BEGIN
         [SysEndTime]   datetime2(7) GENERATED ALWAYS AS ROW END   HIDDEN NOT NULL,
         PERIOD FOR SYSTEM_TIME ([SysStartTime], [SysEndTime]),
         CONSTRAINT [PK_Asset] PRIMARY KEY ([Id]),
-        CONSTRAINT [CK_Asset_CalibrationWindow] CHECK ([CalibrationEndDate] IS NULL OR [CalibrationStartDate] IS NULL OR [CalibrationEndDate] >= [CalibrationStartDate]),
-        CONSTRAINT [FK_Asset_AssetCategory_AssetCategoryId] FOREIGN KEY ([AssetCategoryId]) REFERENCES [Assets].[AssetCategory] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [CK_Asset_QuantityPositive]  CHECK ([Quantity] > 0),                                       -- R3
+        /*  The load-bearing one. Every allocatable asset provably has
+            Quantity = 1, so UX_AssetAllocation_OneActivePerAsset and every
+            unit flow stay exactly as reviewed. */
+        CONSTRAINT [CK_Asset_UnitQuantityIsOne] CHECK ([IsBulk] = 1 OR [Quantity] = 1),                       -- R3
+        CONSTRAINT [CK_Asset_BulkHasUom]        CHECK ([IsBulk] = 0 OR [UnitOfMeasure] IS NOT NULL),          -- R3
+        /*  A bulk line is in four places at once, so it has no single current
+            location and nobody holds it. Its custody lives in [AssetHolding]. */
+        CONSTRAINT [CK_Asset_BulkNotHeld]       CHECK ([IsBulk] = 0 OR ([CurrentEmployeeId] IS NULL AND [CurrentLocationId] IS NULL)),   -- R3
+        CONSTRAINT [FK_Asset_AssetType_AssetTypeId] FOREIGN KEY ([AssetTypeId]) REFERENCES [Assets].[AssetType] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_Asset_AssetClass_AssetClassId] FOREIGN KEY ([AssetClassId]) REFERENCES [Assets].[AssetClass] ([Id]) ON DELETE NO ACTION,   -- R3
+        CONSTRAINT [FK_Asset_Asset_CapitalisedFromAssetId] FOREIGN KEY ([CapitalisedFromAssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE NO ACTION,   -- R3
+        CONSTRAINT [FK_Asset_Asset_SplitFromAssetId] FOREIGN KEY ([SplitFromAssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE NO ACTION,               -- R3
         CONSTRAINT [FK_Asset_AssetStatus_AssetStatusId] FOREIGN KEY ([AssetStatusId]) REFERENCES [Assets].[AssetStatus] ([Id]) ON DELETE NO ACTION
     ) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [Assets].[AssetHistory]));
 END
@@ -728,8 +854,7 @@ IF OBJECT_ID(N'[Assets].[AssetHardwareDetail]', N'U') IS NULL
 BEGIN
     CREATE TABLE [Assets].[AssetHardwareDetail] (
         [AssetId]             int           NOT NULL,
-        [Make]                nvarchar(100) NULL,
-        [Model]               nvarchar(100) NULL,
+        [Hostname]            nvarchar(100) NULL,   -- R3: moved off [Asset]; a chair has no hostname
         [ChassisType]         nvarchar(50)  NULL,
         [Processor]           nvarchar(150) NULL,   -- replaces the handbook ProcessorMasters lookup
         [MemoryGb]            int           NULL,
@@ -791,7 +916,7 @@ IF OBJECT_ID(N'[Assets].[CustomFieldDefinition]', N'U') IS NULL
 BEGIN
     CREATE TABLE [Assets].[CustomFieldDefinition] (
         [Id]              int            NOT NULL IDENTITY,
-        [AssetCategoryId] int            NOT NULL,
+        [AssetTypeId] int            NOT NULL,
         [FieldName]       nvarchar(80)   NOT NULL,
         [DisplayLabel]    nvarchar(150)  NOT NULL,
         [FieldType]       nvarchar(20)   NOT NULL,   -- enforced by CK_CustomFieldDefinition_Type (R2-26)
@@ -809,7 +934,7 @@ BEGIN
         CONSTRAINT [PK_CustomFieldDefinition] PRIMARY KEY ([Id]),
         CONSTRAINT [CK_CustomFieldDefinition_Type] CHECK ([FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown')),   -- R2-26
         CONSTRAINT [CK_CustomFieldDefinition_Range] CHECK ([MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue]),
-        CONSTRAINT [FK_CustomFieldDefinition_AssetCategory_AssetCategoryId] FOREIGN KEY ([AssetCategoryId]) REFERENCES [Assets].[AssetCategory] ([Id]) ON DELETE NO ACTION
+        CONSTRAINT [FK_CustomFieldDefinition_AssetType_AssetTypeId] FOREIGN KEY ([AssetTypeId]) REFERENCES [Assets].[AssetType] ([Id]) ON DELETE NO ACTION
     );
 END
 GO
@@ -851,6 +976,191 @@ BEGIN
     );
 END
 GO
+/*  R3 - FINANCE. SAP S/4HANA owns the arithmetic; this is a MIRROR.
+    The register is an export FROM the accounting system, every row uses one
+    method, and its Status column carries SAP's own vocabulary. Building a
+    statutory depreciation engine beside a live ERP is how two numbers for one
+    asset reach two reports.
+
+    Written only by [SapSync] and [DataImport], through the Assets PublicApi
+    write contract (architecture rule 4a). Read-only in the UI behind a
+    finance.view capability. [LastSyncedOnUtc] NULL means the row was keyed or
+    imported rather than synced.
+
+    If ownership ever flips, this table barely changes - a run header and a
+    posting flag arrive - which is exactly why depreciation is a SCHEDULE
+    below and not three columns here. */
+IF OBJECT_ID(N'[Assets].[AssetFinance]', N'U') IS NULL                              -- R3
+BEGIN
+    CREATE TABLE [Assets].[AssetFinance] (
+        [AssetId]                      int           NOT NULL,
+        [OriginalValue]                decimal(18,2) NULL,
+        [MigratedBookValue]            decimal(18,2) NULL,
+        [AdditionalValue]              decimal(18,2) NULL,
+        [GrossValue]                   decimal(18,2) NULL,
+        [DisposalGrossValue]           decimal(18,2) NULL,
+        [AccumulatedDepreciation]      decimal(18,2) NULL,   -- as at the last sync
+        [NetBookValue]                 decimal(18,2) NULL,   -- as at the last sync
+        [DepreciationMethod]           nvarchar(30)  NULL,
+        [DepreciationPercent]          decimal(9,4)  NULL,
+        [UsefulLifeMonths]             int           NULL,
+        [CapitalisedQuantity]          decimal(18,3) NULL,   -- original; [Asset].[Quantity] is current
+        [FirstAcquisitionDate]         date          NULL,
+        [PostingDate]                  date          NULL,
+        [SapPostingStatus]             nvarchar(20)  NULL,   -- SAP vocabulary: New | Post
+        /*  Present on 6,488 rows of the live register: capitalisation from an
+            asset under construction is how most of it came into existence, not
+            an edge case. Kept even where the AUC predates AMS and
+            [Asset].[CapitalisedFromAssetId] has no row to point at. */
+        [AucReference]                 nvarchar(50)  NULL,
+        [OpportunityName]              nvarchar(200) NULL,   -- the project it was bought for
+        [VoucherNo]                    nvarchar(60)  NULL,
+        [ApVoucherNo]                  nvarchar(60)  NULL,
+        [GrossValueCoaId]              int           NULL,
+        [AccumulatedDepreciationCoaId] int           NULL,
+        [DepreciationChargeCoaId]      int           NULL,
+        [LastSyncedOnUtc]              datetime2     NULL,
+        [CreatedOnUtc]                 datetime2     NOT NULL,
+        [CreatedBy]                    nvarchar(100) NULL,
+        [ModifiedOnUtc]                datetime2     NULL,
+        [ModifiedBy]                   nvarchar(100) NULL,
+        [RowVersion]                   rowversion    NOT NULL,
+        CONSTRAINT [PK_AssetFinance] PRIMARY KEY ([AssetId]),
+        CONSTRAINT [CK_AssetFinance_Method] CHECK ([DepreciationMethod] IS NULL OR [DepreciationMethod] IN (N'StraightLine', N'WrittenDownValue', N'None')),
+        CONSTRAINT [FK_AssetFinance_Asset_AssetId] FOREIGN KEY ([AssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_AssetFinance_ChartOfAccount_GrossValueCoaId] FOREIGN KEY ([GrossValueCoaId]) REFERENCES [Assets].[ChartOfAccount] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_AssetFinance_ChartOfAccount_AccumulatedDepreciationCoaId] FOREIGN KEY ([AccumulatedDepreciationCoaId]) REFERENCES [Assets].[ChartOfAccount] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_AssetFinance_ChartOfAccount_DepreciationChargeCoaId] FOREIGN KEY ([DepreciationChargeCoaId]) REFERENCES [Assets].[ChartOfAccount] ([Id]) ON DELETE NO ACTION
+    );
+END
+GO
+/*  R3 - the year-by-year story. The register's opening accumulated, charged
+    for the year and closing accumulated are a SCHEDULE, not three columns, and
+    storing it as one is what lets any prior year be reproduced.
+    NO ACTION and no [IsPosted]: financial evidence blocks deletion (the same
+    reasoning as R2-12), and AMS does not post to the ledger. */
+IF OBJECT_ID(N'[Assets].[AssetDepreciationEntry]', N'U') IS NULL                    -- R3
+BEGIN
+    CREATE TABLE [Assets].[AssetDepreciationEntry] (
+        [Id]                  bigint        NOT NULL IDENTITY,
+        [AssetId]             int           NOT NULL,
+        [FinancialYear]       smallint      NOT NULL,   -- 2026 = FY 2026-27
+        [OpeningAccumulated]  decimal(18,2) NOT NULL,
+        [Additions]           decimal(18,2) NOT NULL,
+        [ChargedForPeriod]    decimal(18,2) NOT NULL,
+        [ClosingAccumulated]  decimal(18,2) NOT NULL,
+        [NetBookValueAtClose] decimal(18,2) NOT NULL,
+        [SourceSystem]        nvarchar(20)  NOT NULL,
+        [SyncedOnUtc]         datetime2     NOT NULL,
+        CONSTRAINT [PK_AssetDepreciationEntry] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_AssetDepreciationEntry_Source] CHECK ([SourceSystem] IN (N'Sap', N'Import')),
+        CONSTRAINT [FK_AssetDepreciationEntry_Asset_AssetId] FOREIGN KEY ([AssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE NO ACTION
+    );
+END
+GO
+/*  R3 - where bulk quantity actually lives. A bulk line has no single current
+    location, so its custody is a set of per-place balances. The two filtered
+    unique indexes make one balance row per asset per place a database fact, so
+    two concurrent receipts collide on 2601 and one retries as an increment -
+    design rule 6, applied to stock.
+
+    [CK_AssetHolding_NonNegative] is the over-issue backstop: a set-based
+    decrement that would go below zero dies INSIDE the database rather than in
+    a read-then-write check. It is the one 547 the API translates to a 409
+    instead of treating as a coding bug, because insufficient stock is a
+    user-facing race and not a defect. */
+IF OBJECT_ID(N'[Assets].[AssetHolding]', N'U') IS NULL                              -- R3
+BEGIN
+    CREATE TABLE [Assets].[AssetHolding] (
+        [Id]             int           NOT NULL IDENTITY,
+        [AssetId]        int           NOT NULL,
+        [LocationId]     int           NULL,   -- Organization.Location, id only
+        [CustomerSiteId] int           NULL,   -- Allocations.CustomerSite, id only
+        [OnHandQuantity] decimal(18,3) NOT NULL,
+        [CreatedOnUtc]   datetime2     NOT NULL,
+        [CreatedBy]      nvarchar(100) NULL,
+        [ModifiedOnUtc]  datetime2     NULL,
+        [ModifiedBy]     nvarchar(100) NULL,
+        [RowVersion]     rowversion    NOT NULL,
+        CONSTRAINT [PK_AssetHolding] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_AssetHolding_NonNegative]  CHECK ([OnHandQuantity] >= 0),
+        CONSTRAINT [CK_AssetHolding_OnePlaceKind] CHECK (([LocationId] IS NOT NULL AND [CustomerSiteId] IS NULL) OR ([LocationId] IS NULL AND [CustomerSiteId] IS NOT NULL)),
+        CONSTRAINT [FK_AssetHolding_Asset_AssetId] FOREIGN KEY ([AssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE NO ACTION
+    );
+END
+GO
+/*  R3 - disposal is an EVENT, not a date column: a bulk line is disposed of in
+    parts and each part carries its own approval. */
+IF OBJECT_ID(N'[Assets].[AssetDisposal]', N'U') IS NULL                             -- R3
+BEGIN
+    CREATE TABLE [Assets].[AssetDisposal] (
+        [Id]                 int           NOT NULL IDENTITY,
+        [AssetId]            int           NOT NULL,
+        [DisposalDate]       date          NOT NULL,
+        [DisposalQuantity]   decimal(18,3) NOT NULL,
+        [DisposalGrossValue] decimal(18,2) NULL,
+        [SaleProceeds]       decimal(18,2) NULL,
+        [DisposalReason]     nvarchar(300) NOT NULL,
+        [ApprovedByUserId]   int           NULL,   -- Identity.User, id only
+        [CreatedOnUtc]       datetime2     NOT NULL,
+        [CreatedBy]          nvarchar(100) NULL,
+        [ModifiedOnUtc]      datetime2     NULL,
+        [ModifiedBy]         nvarchar(100) NULL,
+        [RowVersion]         rowversion    NOT NULL,
+        CONSTRAINT [PK_AssetDisposal] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_AssetDisposal_QuantityPositive] CHECK ([DisposalQuantity] > 0),
+        CONSTRAINT [FK_AssetDisposal_Asset_AssetId] FOREIGN KEY ([AssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE NO ACTION
+    );
+END
+GO
+/*  R3 - vehicles. Applies where [AssetType].[TracksVehicle] = 1. */
+IF OBJECT_ID(N'[Assets].[AssetVehicleDetail]', N'U') IS NULL                        -- R3
+BEGIN
+    CREATE TABLE [Assets].[AssetVehicleDetail] (
+        [AssetId]             int           NOT NULL,
+        [RegistrationNumber]  nvarchar(20)  NOT NULL,
+        [ChassisNumber]       nvarchar(50)  NULL,
+        [EngineNumber]        nvarchar(50)  NULL,
+        [FuelType]            nvarchar(20)  NULL,
+        [FitnessExpiryDate]   date          NULL,
+        [PucExpiryDate]       date          NULL,
+        [InsuranceExpiryDate] date          NULL,   -- a vehicle policy is not the blanket fire policy
+        [OdometerKm]          int           NULL,
+        [CreatedOnUtc]        datetime2     NOT NULL,
+        [CreatedBy]           nvarchar(100) NULL,
+        [ModifiedOnUtc]       datetime2     NULL,
+        [ModifiedBy]          nvarchar(100) NULL,
+        [RowVersion]          rowversion    NOT NULL,
+        CONSTRAINT [PK_AssetVehicleDetail] PRIMARY KEY ([AssetId]),
+        CONSTRAINT [FK_AssetVehicleDetail_Asset_AssetId] FOREIGN KEY ([AssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE CASCADE
+    );
+END
+GO
+/*  R3 - calibrated instruments. The window moved off [Asset]: 221 rows of the
+    live register carry calibration dates, so the due-report reads one narrow
+    index instead of scanning 7,413 rows for a column 97% of them never use. */
+IF OBJECT_ID(N'[Assets].[AssetInstrumentDetail]', N'U') IS NULL                     -- R3
+BEGIN
+    CREATE TABLE [Assets].[AssetInstrumentDetail] (
+        [AssetId]                    int           NOT NULL,
+        [CalibrationStartDate]       date          NULL,
+        [CalibrationEndDate]         date          NULL,
+        [CalibrationFrequencyMonths] int           NULL,
+        [CalibrationAgency]          nvarchar(200) NULL,
+        [CertificateNumber]          nvarchar(80)  NULL,
+        [MeasurementRange]           nvarchar(100) NULL,
+        [AccuracyClass]              nvarchar(50)  NULL,
+        [CreatedOnUtc]               datetime2     NOT NULL,
+        [CreatedBy]                  nvarchar(100) NULL,
+        [ModifiedOnUtc]              datetime2     NULL,
+        [ModifiedBy]                 nvarchar(100) NULL,
+        [RowVersion]                 rowversion    NOT NULL,
+        CONSTRAINT [PK_AssetInstrumentDetail] PRIMARY KEY ([AssetId]),
+        CONSTRAINT [CK_AssetInstrumentDetail_Window] CHECK ([CalibrationEndDate] IS NULL OR [CalibrationStartDate] IS NULL OR [CalibrationEndDate] >= [CalibrationStartDate]),
+        CONSTRAINT [FK_AssetInstrumentDetail_Asset_AssetId] FOREIGN KEY ([AssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE CASCADE
+    );
+END
+GO
 /*  The one business timeline. Name snapshots are deliberate: an event must
     still read correctly after the employee leaves or the branch is renamed.
     [HandoverId] is NEW so the branch-store step appears on the same timeline
@@ -874,15 +1184,20 @@ BEGIN
         [ContractId]            int           NULL,
         [HandoverId]            int           NULL,   -- NEW  Allocations.AssetHandover, id only
         [VerificationId]        int           NULL,   -- NEW  Verification.PhysicalVerification, id only
+        [DisposalId]            int           NULL,   -- R3  Assets.AssetDisposal, same schema, id only
+        /*  R3: signed. A receipt of 200 is +200, an issue of 5 is -5, and a
+            unit asset's events leave it NULL. This is what makes the timeline
+            reconcile against [AssetHolding] instead of merely narrating it. */
+        [QuantityDelta]         decimal(18,3) NULL,
         CONSTRAINT [PK_AssetEvent] PRIMARY KEY ([Id]),
         CONSTRAINT [FK_AssetEvent_Asset_AssetId] FOREIGN KEY ([AssetId]) REFERENCES [Assets].[Asset] ([Id]) ON DELETE NO ACTION
     );
 END
 GO
-IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetCategory]'), N'UX_AssetCategory_Name', N'IndexID') IS NULL
-    CREATE UNIQUE INDEX [UX_AssetCategory_Name] ON [Assets].[AssetCategory] ([CategoryName]);
-IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetCategory]'), N'IX_AssetCategory_ParentCategoryId', N'IndexID') IS NULL
-    CREATE INDEX [IX_AssetCategory_ParentCategoryId] ON [Assets].[AssetCategory] ([ParentCategoryId]);
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetType]'), N'UX_AssetType_Name', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_AssetType_Name] ON [Assets].[AssetType] ([TypeName]);
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetType]'), N'IX_AssetType_ParentAssetTypeId', N'IndexID') IS NULL
+    CREATE INDEX [IX_AssetType_ParentAssetTypeId] ON [Assets].[AssetType] ([ParentAssetTypeId]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetStatus]'), N'UX_AssetStatus_Name', N'IndexID') IS NULL
     CREATE UNIQUE INDEX [UX_AssetStatus_Name] ON [Assets].[AssetStatus] ([StatusName]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'UX_Asset_Number', N'IndexID') IS NULL
@@ -895,12 +1210,12 @@ IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'IX_Asset_LocationStatus', N'I
     CREATE INDEX [IX_Asset_LocationStatus] ON [Assets].[Asset] ([CurrentLocationId], [AssetStatusId]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'IX_Asset_Serial', N'IndexID') IS NULL
     CREATE INDEX [IX_Asset_Serial] ON [Assets].[Asset] ([SerialNumber]);
-IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'IX_Asset_AssetCategoryId', N'IndexID') IS NULL
-    CREATE INDEX [IX_Asset_AssetCategoryId] ON [Assets].[Asset] ([AssetCategoryId]);
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'IX_Asset_AssetTypeId', N'IndexID') IS NULL
+    CREATE INDEX [IX_Asset_AssetTypeId] ON [Assets].[Asset] ([AssetTypeId]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'IX_Asset_AssetStatusId', N'IndexID') IS NULL
     CREATE INDEX [IX_Asset_AssetStatusId] ON [Assets].[Asset] ([AssetStatusId]);
-IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[CustomFieldDefinition]'), N'UX_CustomFieldDefinition_CategoryField', N'IndexID') IS NULL
-    CREATE UNIQUE INDEX [UX_CustomFieldDefinition_CategoryField] ON [Assets].[CustomFieldDefinition] ([AssetCategoryId], [FieldName]);
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[CustomFieldDefinition]'), N'UX_CustomFieldDefinition_TypeField', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_CustomFieldDefinition_TypeField] ON [Assets].[CustomFieldDefinition] ([AssetTypeId], [FieldName]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[CustomFieldOption]'), N'UX_CustomFieldOption_Value', N'IndexID') IS NULL
     CREATE UNIQUE INDEX [UX_CustomFieldOption_Value] ON [Assets].[CustomFieldOption] ([CustomFieldDefinitionId], [OptionValue]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetCustomValue]'), N'UX_AssetCustomValue_AssetField', N'IndexID') IS NULL
@@ -909,6 +1224,41 @@ IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetCustomValue]'), N'IX_AssetCustomValu
     CREATE INDEX [IX_AssetCustomValue_NumericLookup] ON [Assets].[AssetCustomValue] ([CustomFieldDefinitionId], [ValueNumber]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetCustomValue]'), N'IX_AssetCustomValue_OptionId', N'IndexID') IS NULL
     CREATE INDEX [IX_AssetCustomValue_OptionId] ON [Assets].[AssetCustomValue] ([OptionId]);
+/*  R3: exactly one AUC class. The capitalisation step finds the source
+    class by [IsAuc] = 1, so a second one would make it ambiguous - and a
+    filtered unique index says that once, in the only place that cannot be
+    bypassed. */
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetClass]'), N'UX_AssetClass_OneAuc', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_AssetClass_OneAuc] ON [Assets].[AssetClass] ([IsAuc]) WHERE [IsAuc] = 1;   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetClass]'), N'UX_AssetClass_Code', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_AssetClass_Code] ON [Assets].[AssetClass] ([ClassCode]);   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetClass]'), N'UX_AssetClass_Name', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_AssetClass_Name] ON [Assets].[AssetClass] ([ClassName]);   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[ChartOfAccount]'), N'UX_ChartOfAccount_Code', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_ChartOfAccount_Code] ON [Assets].[ChartOfAccount] ([CoaCode]);   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'IX_Asset_ImportBatchId', N'IndexID') IS NULL
+    CREATE INDEX [IX_Asset_ImportBatchId] ON [Assets].[Asset] ([ImportBatchId]) WHERE [ImportBatchId] IS NOT NULL;   -- R3-2
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'IX_Asset_AssetClassId', N'IndexID') IS NULL
+    CREATE INDEX [IX_Asset_AssetClassId] ON [Assets].[Asset] ([AssetClassId]);   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[Asset]'), N'IX_Asset_CapitalisedFromAssetId', N'IndexID') IS NULL
+    CREATE INDEX [IX_Asset_CapitalisedFromAssetId] ON [Assets].[Asset] ([CapitalisedFromAssetId]);   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetDepreciationEntry]'), N'UX_AssetDepreciationEntry_AssetYear', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_AssetDepreciationEntry_AssetYear] ON [Assets].[AssetDepreciationEntry] ([AssetId], [FinancialYear]);   -- R3
+/*  One balance row per asset per place. Filtered because a holding is either
+    at a branch or at a customer site, never both, and the NULL half must not
+    collide with itself. */
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetHolding]'), N'UX_AssetHolding_AssetLocation', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_AssetHolding_AssetLocation] ON [Assets].[AssetHolding] ([AssetId], [LocationId]) WHERE [LocationId] IS NOT NULL;   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetHolding]'), N'UX_AssetHolding_AssetSite', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_AssetHolding_AssetSite] ON [Assets].[AssetHolding] ([AssetId], [CustomerSiteId]) WHERE [CustomerSiteId] IS NOT NULL;   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetHolding]'), N'IX_AssetHolding_Location', N'IndexID') IS NULL
+    CREATE INDEX [IX_AssetHolding_Location] ON [Assets].[AssetHolding] ([LocationId]) WHERE [OnHandQuantity] > 0;   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetDisposal]'), N'IX_AssetDisposal_AssetId', N'IndexID') IS NULL
+    CREATE INDEX [IX_AssetDisposal_AssetId] ON [Assets].[AssetDisposal] ([AssetId]);   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetVehicleDetail]'), N'UX_AssetVehicleDetail_Registration', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_AssetVehicleDetail_Registration] ON [Assets].[AssetVehicleDetail] ([RegistrationNumber]);   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetInstrumentDetail]'), N'IX_AssetInstrumentDetail_CalibrationDue', N'IndexID') IS NULL
+    CREATE INDEX [IX_AssetInstrumentDetail_CalibrationDue] ON [Assets].[AssetInstrumentDetail] ([CalibrationEndDate]);   -- R3
 IF INDEXPROPERTY(OBJECT_ID(N'[Assets].[AssetEvent]'), N'IX_AssetEvent_Asset', N'IndexID') IS NULL
     CREATE INDEX [IX_AssetEvent_Asset] ON [Assets].[AssetEvent] ([AssetId], [EventOnUtc] DESC);
 GO
@@ -1083,6 +1433,7 @@ IF OBJECT_ID(N'[Allocations].[CustomerSite]', N'U') IS NULL
 BEGIN
     CREATE TABLE [Allocations].[CustomerSite] (
         [Id]            int            NOT NULL IDENTITY,
+        [CustomerName]  nvarchar(200)  NULL,       -- R3: from FieldAsset.CustomerName
         [SiteName]      nvarchar(200)  NOT NULL,
         [City]          nvarchar(100)  NULL,
         [Address]       nvarchar(500)  NULL,
@@ -1103,6 +1454,7 @@ BEGIN
         [Id]             int           NOT NULL IDENTITY,
         [AssetId]        int           NOT NULL,
         [CustomerSiteId] int           NOT NULL,
+        [CommissionedDate] date         NULL,       -- R3: from FieldAsset.CommissionedDate
         [MappedOnUtc]    datetime2     NOT NULL,
         [RemovedOnUtc]   datetime2     NULL,
         [CreatedOnUtc]   datetime2     NOT NULL,
@@ -1198,6 +1550,9 @@ BEGIN
         [AssetId]          int           NOT NULL,   -- Assets.Asset, id only
         [MovementBatchId]  int           NULL,       -- NEW  null = single-asset despatch
         [HandoverId]       int           NULL,       -- NEW  Allocations.AssetHandover, id only
+        /*  R3: how much moved. A unit asset always moves as 1 (the default),
+            so every existing row and every existing caller stays correct. */
+        [Quantity]         decimal(18,3) NOT NULL CONSTRAINT [DF_AssetMovement_Quantity] DEFAULT (1),
         [MovementType]     nvarchar(20)  NOT NULL,   -- Transfer | HandoverToHO
         [FromLocationId]   int           NOT NULL,
         [ToLocationId]     int           NOT NULL,
@@ -1219,6 +1574,7 @@ BEGIN
         [ModifiedBy]       nvarchar(100) NULL,
         [RowVersion]       rowversion    NOT NULL,   -- R2-14
         CONSTRAINT [PK_AssetMovement] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_AssetMovement_QuantityPositive] CHECK ([Quantity] > 0),   -- R3
         CONSTRAINT [CK_AssetMovement_DifferentBranches] CHECK ([FromLocationId] <> [ToLocationId]),
         CONSTRAINT [CK_AssetMovement_Type] CHECK ([MovementType] IN (N'Transfer', N'HandoverToHO')),   -- R2-7
         CONSTRAINT [CK_AssetMovement_Status] CHECK ([Status] IN (N'InTransit', N'Received', N'Cancelled')),   -- R2-7
@@ -1518,7 +1874,7 @@ BEGIN
     CREATE TABLE [ServiceDesk].[NewServiceRequestItem] (
         [Id]               int           NOT NULL IDENTITY,
         [ServiceRequestId] int           NOT NULL,
-        [AssetCategoryId]  int           NOT NULL,
+        [AssetTypeId]      int           NOT NULL,   -- Assets.AssetType, id only
         [Quantity]         int           NOT NULL,
         [Specification]    nvarchar(500) NULL,
         CONSTRAINT [PK_NewServiceRequestItem] PRIMARY KEY ([Id]),
@@ -1964,7 +2320,7 @@ BEGIN
         [Id]                  int            NOT NULL IDENTITY,
         [ContractNumber]      nvarchar(40)   NOT NULL,
         [ContractName]        nvarchar(200)  NOT NULL,
-        [ContractType]        nvarchar(20)   NOT NULL,   -- Amc|Warranty|Lease|Licence|Service
+        [ContractType]        nvarchar(20)   NOT NULL,   -- Amc|Warranty|Lease|Licence|Service|Insurance  -- R3
         [VendorId]            int            NULL,       -- Organization.Vendor, id only
         [StartDate]           date           NOT NULL,
         [EndDate]             date           NOT NULL,
@@ -2117,6 +2473,13 @@ BEGIN
         [PhysicalVerificationCycleId] int           NOT NULL,
         [AssetId]                     int           NOT NULL,
         [ClientCaptureId]             uniqueidentifier NULL,    -- R2-21: generated on the phone at capture
+        /*  R3: counting versus sighting. A unit asset is sighted once per
+            cycle; a bulk line is counted wherever it is held, so the two
+            kinds of row obey different uniqueness rules (see the split
+            indexes below) and are told apart by this flag. */
+        [IsBulkCount]                 bit           NOT NULL CONSTRAINT [DF_PhysicalVerification_IsBulkCount] DEFAULT (0),
+        [CountedQuantity]             decimal(18,3) NULL,       -- R3: what was on the floor
+        [ExpectedQuantitySnapshot]    decimal(18,3) NULL,       -- R3: the holding when the sheet was issued
         [ScannedQrValue]              nvarchar(200) NULL,
         [HasQrMismatch]               bit           NOT NULL,   -- the tag did not match the asset
         [WorkingCondition]            nvarchar(20)  NOT NULL,   -- R2-20
@@ -2135,6 +2498,9 @@ BEGIN
         [ModifiedOnUtc]               datetime2     NULL,
         [ModifiedBy]                  nvarchar(100) NULL,
         CONSTRAINT [PK_PhysicalVerification] PRIMARY KEY ([Id]),
+        /*  R3: a bulk count without a number is not a count. */
+        CONSTRAINT [CK_PhysicalVerification_BulkHasCount] CHECK ([IsBulkCount] = 0 OR [CountedQuantity] IS NOT NULL),
+        CONSTRAINT [CK_PhysicalVerification_CountNonNegative] CHECK ([CountedQuantity] IS NULL OR [CountedQuantity] >= 0),
         CONSTRAINT [CK_PhysicalVerification_Condition] CHECK ([WorkingCondition] IN (N'Good', N'MinorDamage', N'Damaged', N'NotWorking', N'Missing')),   -- R2-20
         CONSTRAINT [FK_PhysicalVerification_PhysicalVerificationCycle_PhysicalVerificationCycleId] FOREIGN KEY ([PhysicalVerificationCycleId]) REFERENCES [Verification].[PhysicalVerificationCycle] ([Id]) ON DELETE NO ACTION
     );
@@ -2144,8 +2510,19 @@ IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerificationCycle]'), N'UX_
     CREATE UNIQUE INDEX [UX_PhysicalVerificationCycle_Name] ON [Verification].[PhysicalVerificationCycle] ([CycleName]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerificationCycle]'), N'UX_PhysicalVerificationCycle_OneActive', N'IndexID') IS NULL
     CREATE UNIQUE INDEX [UX_PhysicalVerificationCycle_OneActive] ON [Verification].[PhysicalVerificationCycle] ([IsActive]) WHERE [IsActive] = 1;
-IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerification]'), N'UX_PhysicalVerification_OnePerAssetPerCycle', N'IndexID') IS NULL
-    CREATE UNIQUE INDEX [UX_PhysicalVerification_OnePerAssetPerCycle] ON [Verification].[PhysicalVerification] ([PhysicalVerificationCycleId], [AssetId]);
+/*  R3: this WAS one index over ([CycleId], [AssetId]). It splits, because
+    the two kinds of row mean different things:
+      unit rows - one sighting per asset per cycle, exactly as before.
+      bulk rows - one count per asset per PLACE per cycle. Counting the same
+                  bulk line at four branches is the correct answer, not a
+                  duplicate, and the old single index called it a conflict.
+    Both stay UNIQUE, so design rule 6 still holds: a second technician
+    submitting the same sighting collides on 2601 and gets a 409, and no
+    read-then-write check is involved. */
+IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerification]'), N'UX_PhysicalVerification_OnePerUnitAssetPerCycle', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_PhysicalVerification_OnePerUnitAssetPerCycle] ON [Verification].[PhysicalVerification] ([PhysicalVerificationCycleId], [AssetId]) WHERE [IsBulkCount] = 0;   -- R3
+IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerification]'), N'UX_PhysicalVerification_OneBulkCountPerPlacePerCycle', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_PhysicalVerification_OneBulkCountPerPlacePerCycle] ON [Verification].[PhysicalVerification] ([PhysicalVerificationCycleId], [AssetId], [LocationId]) WHERE [IsBulkCount] = 1;   -- R3
 IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerification]'), N'IX_PhysicalVerification_Exceptions', N'IndexID') IS NULL
     CREATE INDEX [IX_PhysicalVerification_Exceptions] ON [Verification].[PhysicalVerification] ([LocationId], [WorkingCondition]);
 /*  R2-21: the phone generates [ClientCaptureId] when the technician records the
@@ -2557,57 +2934,6 @@ IF INDEXPROPERTY(OBJECT_ID(N'[DataImport].[ImportError]'), N'IX_ImportError_Batc
     CREATE INDEX [IX_ImportError_Batch] ON [DataImport].[ImportError] ([ImportBatchId], [RowNumber]);
 GO
 /* ===========================================================================
-   SECTION 16 - [FieldAssets]   *** ENTIRELY NEW MODULE ***
-                Field inventory administered outside the office IT flow
-   ---------------------------------------------------------------------------
-   The handbook gives field assets their own login table (FieldAssetAdmins).
-   That is not reproduced: a second identity store means a second password
-   policy, a second lockout rule and a second place to forget to disable a
-   leaver. A FieldAssets user is an [Identity].[User] holding the
-   field-asset.* capabilities (Sec 17 seeds them), and the module gates on
-   capability like everything else.
-   Import lineage goes through [DataImport] rather than a private pair of
-   tables, so a field-asset import is visible in the same import history as an
-   asset or employee import.
-   =========================================================================== */
-IF OBJECT_ID(N'[FieldAssets].[FieldAsset]', N'U') IS NULL                           -- NEW
-BEGIN
-    CREATE TABLE [FieldAssets].[FieldAsset] (
-        [Id]                  int            NOT NULL IDENTITY,
-        [AssetNo]             nvarchar(50)   NOT NULL,   -- unique; the field team's own numbering
-        [Description]         nvarchar(300)  NOT NULL,
-        [CategoryName]        nvarchar(100)  NULL,       -- free text: field categories are not the IT taxonomy
-        [Make]                nvarchar(100)  NULL,
-        [Model]               nvarchar(100)  NULL,
-        [SerialNumber]        nvarchar(100)  NULL,
-        [SiteName]            nvarchar(200)  NULL,
-        [CustomerName]        nvarchar(200)  NULL,
-        [LocationId]          int            NULL,       -- Organization.Location, id only
-        [CustodianEmployeeId] int            NULL,       -- Organization.Employee, id only
-        [Status]              nvarchar(30)   NOT NULL,   -- InService|UnderRepair|Idle|Scrapped
-        [CommissionedDate]    date           NULL,
-        [PurchaseCost]        decimal(18,2)  NULL,
-        [Remarks]             nvarchar(1000) NULL,
-        [ImportBatchId]       int            NULL,       -- DataImport.ImportBatch, id only
-        [IsDeleted]           bit            NOT NULL,
-        [CreatedOnUtc]        datetime2      NOT NULL,
-        [CreatedBy]           nvarchar(100)  NULL,
-        [ModifiedOnUtc]       datetime2      NULL,
-        [ModifiedBy]          nvarchar(100)  NULL,
-        [RowVersion]          rowversion     NOT NULL,   -- R2-14
-        CONSTRAINT [PK_FieldAsset] PRIMARY KEY ([Id]),
-        CONSTRAINT [CK_FieldAsset_Status] CHECK ([Status] IN (N'InService', N'UnderRepair', N'Idle', N'Scrapped'))
-    );
-END
-GO
-IF INDEXPROPERTY(OBJECT_ID(N'[FieldAssets].[FieldAsset]'), N'UX_FieldAsset_AssetNo', N'IndexID') IS NULL
-    CREATE UNIQUE INDEX [UX_FieldAsset_AssetNo] ON [FieldAssets].[FieldAsset] ([AssetNo]) WHERE [IsDeleted] = 0;
-IF INDEXPROPERTY(OBJECT_ID(N'[FieldAssets].[FieldAsset]'), N'IX_FieldAsset_LocationStatus', N'IndexID') IS NULL
-    CREATE INDEX [IX_FieldAsset_LocationStatus] ON [FieldAssets].[FieldAsset] ([LocationId], [Status]);
-IF INDEXPROPERTY(OBJECT_ID(N'[FieldAssets].[FieldAsset]'), N'IX_FieldAsset_ImportBatch', N'IndexID') IS NULL
-    CREATE INDEX [IX_FieldAsset_ImportBatch] ON [FieldAssets].[FieldAsset] ([ImportBatchId]);
-GO
-/* ===========================================================================
    SECTION 17 - REFERENCE DATA
    ---------------------------------------------------------------------------
    Only the lookup rows the application cannot work without. Every insert is
@@ -2634,10 +2960,59 @@ FROM (VALUES
         (N'Under Repair',  CAST(0 AS bit),  4),   -- with a vendor or the IT bench
         (N'In Standby',    CAST(0 AS bit),  8),   -- held in a branch IT store
         (N'In Standby-IT', CAST(0 AS bit),  9),   -- held in the head-office IT store
+        /*  R3: the capitalisation lifecycle. An asset under construction is
+            not 'In Stock' - it does not exist as a usable thing yet, cannot
+            be allocated and must not appear on a verification sheet. 77 rows
+            of the live register sit in this state. */
+        (N'Under Construction', CAST(0 AS bit), 10),   -- R3  an AUC line
+        (N'Capitalised',        CAST(0 AS bit), 11),   -- R3  AUC settled into a real asset
         (N'Scrapped',      CAST(1 AS bit), 20),   -- terminal
-        (N'Lost',          CAST(1 AS bit), 21)    -- terminal
+        (N'Lost',          CAST(1 AS bit), 21),   -- terminal
+        /*  R3: distinct from Scrapped. Scrapped is thrown away; Disposed was
+            SOLD, carries proceeds and an approval, and its evidence lives in
+            [Assets].[AssetDisposal]. */
+        (N'Disposed',      CAST(1 AS bit), 22)    -- R3  terminal
      ) AS v([StatusName], [IsTerminal], [DisplayOrder])
 WHERE NOT EXISTS (SELECT 1 FROM [Assets].[AssetStatus] s WHERE s.[StatusName] = v.[StatusName]);
+GO
+-- 17.1b  Asset classes - the finance axis ------------------------------------   R3
+/*  All 13, taken from the live fixed asset register (7,413 rows as at
+    18-07-2026) with their real codes. This is not a guess at a taxonomy: it is
+    the taxonomy the accounts already run on, and an import that invents a
+    fourteenth class is an import that has misread its file.
+
+    [ReportingCategory] is a column rather than a table because it is a pure
+    FUNCTION of the class - the class/category cross-tab has exactly 13 rows,
+    one per class, collapsing to 9 distinct categories. Five classes report as
+    Plant & Machinery, which is precisely why the register keeps both.
+
+    [ClassName] is spelled as the register spells it, typos included
+    ('Maintainence eqpt', 'Plant.& Machinery', the double space in
+    'Lease Hold  land'), because the importer matches on it. The reporting
+    categories ARE normalised - they are a display grouping and match nothing,
+    so 'Leashold Land' is corrected here. */
+INSERT INTO [Assets].[AssetClass] ([ClassCode], [ClassName], [ReportingCategory], [IsDepreciable], [IsIntangible], [IsAuc], [IsActive], [CreatedOnUtc], [CreatedBy])
+SELECT v.[ClassCode], v.[ClassName], v.[ReportingCategory], v.[IsDepreciable], v.[IsIntangible], v.[IsAuc], 1, SYSUTCDATETIME(), N'schema-design'
+FROM (VALUES
+        --          code               name                        reporting category      depr  intan  auc      live rows
+        (N'F & F',          N'Furniture & Fixtures',  N'Furniture & Fixtures', CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   -- 2,181
+        (N'Comp.h/w & s/w', N'Comp.h/w & s/w',        N'Computers',            CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   -- 1,774
+        (N'Office eqpt',    N'Office eqpt',           N'Office Equipments',    CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   -- 1,140
+        (N'Ins eqpt',       N'Installation eqpt',     N'Plant & Machinery',    CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   --   983
+        (N'Fty eqpt',       N'Factory eqpt',          N'Plant & Machinery',    CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   --   758
+        (N'P&M',            N'Plant.& Machinery',     N'Plant & Machinery',    CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   --   313
+        /*  The one AUC row. [IsAuc] = 1 is what the capitalisation step looks
+            for, and [CK_AssetClass_OneAuc] below keeps it the only one. */
+        (N'AUC',            N'AUC',                   N'AUC',                  CAST(0 AS bit), CAST(0 AS bit), CAST(1 AS bit)),   --    77
+        (N'Intangible',     N'Intangible Asset',      N'Software',             CAST(1 AS bit), CAST(1 AS bit), CAST(0 AS bit)),   --    60
+        (N'Mtn eqpt',       N'Maintainence eqpt',     N'Plant & Machinery',    CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   --    55
+        (N'Canteen eqpt',   N'Canteen eqpt',          N'Plant & Machinery',    CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   --    38
+        (N'LH bldg',        N'Lease Hold bldg',       N'Building',             CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   --    22
+        (N'Vehicles',       N'Vehicles',              N'Vehicles',             CAST(1 AS bit), CAST(0 AS bit), CAST(0 AS bit)),   --    10
+        /*  Land is not depreciated. The flag exists for this row. */
+        (N'LH Land',        N'Lease Hold  land',      N'Leasehold Land',       CAST(0 AS bit), CAST(0 AS bit), CAST(0 AS bit))    --     2
+     ) AS v([ClassCode], [ClassName], [ReportingCategory], [IsDepreciable], [IsIntangible], [IsAuc])
+WHERE NOT EXISTS (SELECT 1 FROM [Assets].[AssetClass] c WHERE c.[ClassCode] = v.[ClassCode]);
 GO
 -- 17.2  Ticket statuses and how each one treats the clock --------------------
 INSERT INTO [ServiceDesk].[RequestStatus] ([StatusName], [IsClosedState], [DisplayOrder], [IsActive], [SlaClockBehaviour], [CountsTechnicianTime], [CreatedOnUtc], [CreatedBy])
@@ -2771,8 +3146,8 @@ FROM (VALUES
         (N'support-team.manage',    N'ServiceDesk', N'Maintain support teams and their members.'),
         (N'service-template.manage', N'ServiceDesk', N'Maintain reusable service request templates.'),
         (N'import.run',             N'DataImport',  N'Rehearse and commit spreadsheet imports.'),
-        (N'field-asset.view',       N'FieldAssets', N'View the field asset inventory.'),
-        (N'field-asset.manage',     N'FieldAssets', N'Create, edit and import field assets.'),
+        (N'field-asset.view',       N'Assets', N'View the register filtered to field assets.'),   -- R3
+        (N'field-asset.manage',     N'Assets', N'Create, edit and import field assets in the register.'),   -- R3
         (N'change.schedule',        N'Audit',       N'Schedule a field change to take effect on a future date.'),
         (N'change.cancel',          N'Audit',       N'Cancel a scheduled change before it is applied.'),
         (N'history.view',           N'Audit',       N'Read a record as it stood at a past date.')
@@ -2794,15 +3169,15 @@ GO
 /* ===========================================================================
    SECTION 18 - VERIFICATION (BASE DESIGN)
    ---------------------------------------------------------------------------
-   What the script has built AT THIS POINT. Expect 16 schemas and 79 module
-   tables; sys.tables shows 84 rows because system versioning adds five
+   What the script has built AT THIS POINT. Expect 15 schemas and 86 module
+   tables; sys.tables shows 91 rows because system versioning adds five
    history tables (EmployeeHistory, AssetHistory, ContractHistory,
    SlaPolicyHistory, LocationOperationalHourHistory) in their owning
    schemas.                                                            -- R2-17
 
    R2-19: this counts the BASE design only. The approval-workflow extension
    below adds 8 more ServiceDesk tables, so a completed run of this file ends
-   at 87 module tables / 92 rows in sys.tables. The extension's own Section 6
+   at 94 module tables / 99 rows in sys.tables.   -- R3 (was 87/92) The extension's own Section 6
    counts the finished database; do not read the numbers below as the total.
    =========================================================================== */
 SELECT  s.[name]                          AS [Schema],
@@ -2811,7 +3186,7 @@ FROM    sys.schemas s
         LEFT JOIN sys.tables t ON t.[schema_id] = s.[schema_id]
 WHERE   s.[name] IN (N'Identity', N'Organization', N'Assets', N'Allocations', N'Movements',
                      N'Transfers', N'ServiceDesk', N'ServiceLevel', N'Contracts', N'Verification',
-                     N'Discovery', N'SapSync', N'Notifications', N'Audit', N'DataImport', N'FieldAssets')
+                     N'Discovery', N'SapSync', N'Notifications', N'Audit', N'DataImport')
 GROUP BY s.[name]
 ORDER BY s.[name];
 GO
@@ -2838,7 +3213,8 @@ FROM    (VALUES
             (N'[Audit].[ScheduledFieldChange]'),
             (N'[DataImport].[ImportBatch]'),
             (N'[DataImport].[ImportError]'),
-            (N'[FieldAssets].[FieldAsset]')
+            (N'[Assets].[AssetFinance]'),
+            (N'[Assets].[AssetHolding]')
         ) AS v([Expected])
 WHERE   OBJECT_ID(v.[Expected], N'U') IS NULL;
 GO
@@ -3362,7 +3738,7 @@ FROM    sys.schemas s
         LEFT JOIN sys.tables t ON t.[schema_id] = s.[schema_id]
 WHERE   s.[name] IN (N'Identity', N'Organization', N'Assets', N'Allocations', N'Movements',
                      N'Transfers', N'ServiceDesk', N'ServiceLevel', N'Contracts', N'Verification',
-                     N'Discovery', N'SapSync', N'Notifications', N'Audit', N'DataImport', N'FieldAssets')
+                     N'Discovery', N'SapSync', N'Notifications', N'Audit', N'DataImport')
 GROUP BY ROLLUP (s.[name])
 ORDER BY GROUPING(s.[name]), s.[name];
 GO

@@ -23,12 +23,12 @@ public sealed class RequestEmailConfiguration : IEntityTypeConfiguration<Request
 
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.ServiceRequestId).IsRequired();
-        builder.Property(x => x.Direction).HasMaxLength(10).IsRequired().HasDefaultValueSql("N'Outbound'");
+        builder.Property(x => x.Direction).HasMaxLength(10).IsRequired().HasDefaultValueSql("N'Outbound'", "DF_RequestEmail_Direction");
         builder.Property(x => x.ToAddresses).HasMaxLength(1000).IsRequired();
         builder.Property(x => x.CcAddresses).HasMaxLength(1000);
         builder.Property(x => x.Subject).HasMaxLength(300).IsRequired();
         builder.Property(x => x.Body).HasColumnType("nvarchar(max)").IsRequired();
-        builder.Property(x => x.IsHtml).IsRequired().HasDefaultValueSql("1");
+        builder.Property(x => x.IsHtml).IsRequired().HasDefaultValueSql("1", "DF_RequestEmail_IsHtml");
         builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
         builder.Property(x => x.LastError).HasMaxLength(500);
         builder.Property(x => x.QueuedOnUtc).IsRequired();

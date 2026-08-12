@@ -112,6 +112,23 @@ FROM   sys.check_constraints cc
        JOIN sys.tables t  ON t.object_id = cc.parent_object_id
        JOIN sys.schemas s ON s.schema_id = t.schema_id
 WHERE  s.name IN (SCHEMA_LIST)
+UNION ALL
+-- DEFAULT constraints. Added after a parse_design.py bug dropped twelve of
+-- them from the EF model and this script still reported an exact match on
+-- 1,464 objects, because it compared columns, indexes, FKs and CHECKs but
+-- never defaults. A missing default is not cosmetic: a NOT NULL column with a
+-- CHECK on it and no default is a column no plain INSERT can satisfy, and the
+-- whole point of this script is that nobody has to notice that by hand.
+SELECT 'DEFAULT|' + s.name COLLATE DATABASE_DEFAULT + '.' + t.name COLLATE DATABASE_DEFAULT + '|' +
+       c.name COLLATE DATABASE_DEFAULT + '|' + dc.name COLLATE DATABASE_DEFAULT + '|' +
+       REPLACE(REPLACE(dc.definition COLLATE DATABASE_DEFAULT, ' ', ''), 'N''', '''')
+FROM   sys.default_constraints dc
+       JOIN sys.tables t   ON t.object_id = dc.parent_object_id
+       JOIN sys.columns c  ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
+       JOIN sys.schemas s  ON s.schema_id = t.schema_id
+WHERE  s.name IN (SCHEMA_LIST)
+       AND t.temporal_type <> 1
+       AND t.name <> '__EFMigrationsHistory'
 ORDER  BY Line;
 '@
 

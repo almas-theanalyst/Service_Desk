@@ -320,7 +320,10 @@ the dev migrations — no field data moves.
 1. Design script → **Revision 3**: Section 3 rewritten, **Section 16 deleted**,
    deltas to Sections 4/5/9/10, Section 17 seeds (13 classes, `Under
    Construction`/`Capitalised`/`Disposed` statuses, `Insurance` contract type),
-   module map **16 → 15 modules**, Assets **10 → 17 tables**.
+   module map **16 → 15 modules**, Assets **10 → 18 tables**. (This said 17
+   when written. The list of additions in §4 has eight entries and 10 + 8 = 18;
+   the `AssetCategory` → `AssetType` rename is not an addition. Corrected
+   against the built database, which has 18.)
 2. EF model: explicit `RenameTable`/`RenameColumn` (03 §5 — never drop-and-create
    a table with data), new entities and configurations, one delta migration each
    for Movements, Verification, Contracts, Allocations.

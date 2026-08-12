@@ -18,8 +18,7 @@ public sealed class AssetHardwareDetailConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.AssetId).ValueGeneratedNever();
 
         builder.Property(x => x.AssetId).IsRequired();
-        builder.Property(x => x.Make).HasMaxLength(100);
-        builder.Property(x => x.Model).HasMaxLength(100);
+        builder.Property(x => x.Hostname).HasMaxLength(100);
         builder.Property(x => x.ChassisType).HasMaxLength(50);
         builder.Property(x => x.Processor).HasMaxLength(150);
         builder.Property(x => x.MonitorModel).HasMaxLength(100);

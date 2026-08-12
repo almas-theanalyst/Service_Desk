@@ -7,6 +7,8 @@ public sealed class CustomerSite
 {
     public int Id { get; set; }
 
+    public string? CustomerName { get; set; }
+
     public required string SiteName { get; set; }
 
     public string? City { get; set; }

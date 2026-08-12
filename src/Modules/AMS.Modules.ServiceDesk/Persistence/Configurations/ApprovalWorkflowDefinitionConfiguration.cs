@@ -26,8 +26,8 @@ public sealed class ApprovalWorkflowDefinitionConfiguration : IEntityTypeConfigu
         builder.Property(x => x.VersionNumber).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(500);
         builder.Property(x => x.Priority).HasMaxLength(20);
-        builder.Property(x => x.IsDefault).IsRequired().HasDefaultValueSql("0");
-        builder.Property(x => x.IsPublished).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.IsDefault).IsRequired().HasDefaultValueSql("0", "DF_ApprovalWorkflowDefinition_IsDefault");
+        builder.Property(x => x.IsPublished).IsRequired().HasDefaultValueSql("0", "DF_ApprovalWorkflowDefinition_IsPublished");
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);

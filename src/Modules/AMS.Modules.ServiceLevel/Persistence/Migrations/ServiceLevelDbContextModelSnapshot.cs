@@ -63,7 +63,7 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                     b.Property<bool>("IsRecurringAnnually")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
-                        .HasDefaultValueSql("0");
+                        .HasDefaultValueSql("0", "DF_HolidayCalendar_IsRecurring");
 
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(100)
@@ -198,7 +198,9 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
 
                     b.Property<Guid>("ConcurrencyStamp")
                         .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()", "DF_LocationOperationalHour_ConcurrencyStamp");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
@@ -210,10 +212,12 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                     b.Property<int>("DeferFinalMinutes")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasDefaultValueSql("30");
+                        .HasDefaultValueSql("30", "DF_LocationOperationalHour_DeferFinalMinutes");
 
                     b.Property<bool>("DeferNewTicketsOnFriday")
-                        .HasColumnType("bit");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_LocationOperationalHour_DeferOnFriday");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -221,7 +225,7 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                     b.Property<bool>("IsRoundTheClock")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
-                        .HasDefaultValueSql("0");
+                        .HasDefaultValueSql("0", "DF_LocationOperationalHour_IsRoundTheClock");
 
                     b.Property<int>("LocationId")
                         .HasColumnType("int");
@@ -459,7 +463,9 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
 
                     b.Property<Guid>("ConcurrencyStamp")
                         .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()", "DF_SlaPolicy_ConcurrencyStamp");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
@@ -483,7 +489,9 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("NearDueWarningMinutes")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValueSql("30", "DF_SlaPolicy_NearDueWarningMinutes");
 
                     b.Property<string>("PolicyName")
                         .IsRequired()
@@ -499,15 +507,19 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("RespectHolidays")
-                        .HasColumnType("bit");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("1", "DF_SlaPolicy_RespectHolidays");
 
                     b.Property<bool>("RespectOperationalHours")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
-                        .HasDefaultValueSql("1");
+                        .HasDefaultValueSql("1", "DF_SlaPolicy_RespectOperationalHours");
 
                     b.Property<bool>("RespectWeekends")
-                        .HasColumnType("bit");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("1", "DF_SlaPolicy_RespectWeekends");
 
                     b.Property<int>("ResponseTargetMinutes")
                         .HasColumnType("int");

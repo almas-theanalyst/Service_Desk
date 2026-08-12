@@ -7,7 +7,7 @@ public sealed class CustomFieldDefinition
 {
     public int Id { get; set; }
 
-    public int AssetCategoryId { get; set; }
+    public int AssetTypeId { get; set; }
 
     public required string FieldName { get; set; }
 

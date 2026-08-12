@@ -18,9 +18,13 @@ public sealed class Asset
 
     public string? SerialNumber { get; set; }
 
-    public string? Hostname { get; set; }
+    public int AssetTypeId { get; set; }
 
-    public int AssetCategoryId { get; set; }
+    public int? AssetClassId { get; set; }
+
+    public string? Make { get; set; }
+
+    public string? Model { get; set; }
 
     public int AssetStatusId { get; set; }
 
@@ -48,13 +52,21 @@ public sealed class Asset
 
     public DateTime? LastSapSyncOnUtc { get; set; }
 
-    public DateOnly? CalibrationStartDate { get; set; }
-
-    public DateOnly? CalibrationEndDate { get; set; }
-
     public DateTime? LastPhysicalCheckOnUtc { get; set; }
 
     public string? Remarks { get; set; }
+
+    public bool IsBulk { get; set; }
+
+    public decimal Quantity { get; set; }
+
+    public string? UnitOfMeasure { get; set; }
+
+    public int? CapitalisedFromAssetId { get; set; }
+
+    public int? SplitFromAssetId { get; set; }
+
+    public int? ImportBatchId { get; set; }
 
     public bool IsDeleted { get; set; }
 

@@ -16,6 +16,121 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Revision 3 LANDED in the design script, and four things it uncovered
+
+Section 3 rewritten, Section 16 deleted, seeds added. The script runs clean on
+an empty database: **15 schemas, 86 module tables at the Section 18 checkpoint
+(91 rows in `sys.tables` with the five history tables), 94 / 99 once the
+approval-workflow extension has run.** `Compare-Schema.ps1` reports **1,665
+objects, exact match** across all fifteen schemas.
+
+Thirteen constraint probes were run against a freshly built database — the
+script is at `build/Test-DesignConstraints.sql`, re-runnable. The two that
+matter are the ones that would have caught a *wrong* design rather than a typo:
+the same bulk line counted at two branches is **accepted**, and a unit asset
+sighted twice in one cycle is **refused (2601)**.
+
+### 1. Assets is **18** tables, not 17
+
+[`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md) §9 said "10 → 17". Its
+own list has eight additions — `AssetClass`, `ChartOfAccount`, `AssetFinance`,
+`AssetDepreciationEntry`, `AssetHolding`, `AssetDisposal`,
+`AssetVehicleDetail`, `AssetInstrumentDetail` — and 10 + 8 = 18. The rename of
+`AssetCategory` to `AssetType` is not an addition and was probably counted as
+cancelling one out. The script has 18; the doc has been corrected.
+
+### 2. `Asset.ImportBatchId` — a deviation from the design doc (R3-2)
+
+§7 of the design doc maps **13 of `FieldAsset`'s 14 columns** to a richer home.
+The fourteenth, `ImportBatchId`, has none: it was the only row-level link to
+`[DataImport]` anywhere in the design, and `ImportBatch` has no per-row lineage
+table of its own. Folding the module in as written would have *lost* it.
+
+Added to `[Assets].[Asset]` as a nullable id-only column with a filtered index,
+so a 7,413-row register import can still be traced back to the batch that
+created each row. **This is an addition to Fable's Revision 3, not a reading
+of it.**
+
+### 3. `parse_design.py` was silently dropping DEFAULT constraints
+
+The default-clause regex required exactly one space between `]` and `DEFAULT`.
+The DDL aligns its DEFAULT clauses into a column, so every constraint name
+shorter than the longest one in its table is followed by padding — and only the
+longest one in each table matched. **12 of 51 defaults never reached the EF
+model.**
+
+This is not cosmetic. `[AssetType].[IsAllocatable]` is `NOT NULL` with no CLR
+default, so without its `DEFAULT (1)` an ordinary insert fails; and
+`[Asset].[Quantity]` losing `DEFAULT (1)` would have made `CK_Asset_Quantity`
+`Positive` unsatisfiable for every `new Asset { ... }` in the codebase.
+
+`generate_model.py` had a second, unrelated defect in the same area: the
+`ConcurrencyStamp` branch `continue`d before reading the column's default, so
+all five `newid()` defaults were dropped regardless of the regex.
+
+### 4. `Compare-Schema.ps1` never compared DEFAULT constraints
+
+It compared columns, indexes, foreign keys and CHECKs. It reported **"1,464
+objects, exact MATCH"** while those 12 defaults were missing, because defaults
+were not in the inventory at all. Added `sys.default_constraints`, which is how
+the twelve were found.
+
+Naming them turned out to matter too: without a name SQL Server invents one
+(`DF__AssetType__IsAll__395884C4`) that differs on every database, so the two
+sides could never be compared on equal terms. `generate_model.py` now emits
+`HasDefaultValueSql(sql, name)`.
+
+EF scaffolds a default-constraint rename as `AlterColumn`, which rewrites the
+column and **fails outright when an index depends on it** — nine columns here
+sit under a filtered index. `build/rewrite_default_migrations.py` replaces
+those migrations with `sp_rename` (or `ALTER TABLE ... ADD CONSTRAINT` where no
+default existed at all), which needs no column change.
+
+### 5. `generate_model.py` was destroying each module's composition root
+
+Re-running the generator overwrote `OrganizationModuleExtensions.cs` and took
+**24 handler registrations, 24 endpoint mappings and 8 unique-index
+`SqlErrorTranslator` entries** with it. Caught by reading the staged diff, not
+by the suite: every Organization test passed, because they call handlers
+directly rather than resolving them from DI.
+
+`ModuleExtensions` and `DbContextFactory` are **scaffolds** — every slice adds
+lines to them — while entities, configurations and the `DbContext` are
+**mirrors** of the design script and hold no hand-written decisions. The
+generator now writes the two scaffolds only when they do not already exist and
+prints `(kept: ...)` for each one it leaves alone. Verified by re-running it
+against the restored file.
+
+This is the risk the generator's own header warns about — "Regeneration is for
+the initial import only; after that the files are ordinary source" — left as a
+comment rather than enforced. It is enforced now. **The generator is safe to
+re-run, and every developer and tool in this repository should assume it will
+be re-run.**
+
+### Also fixed: an MFA test defect that was time-bombed, not flaky
+
+Seven `VerifyMfaCodeTests` and one `MyProfileTests` were failing **before any
+Revision 3 change** — verified by stashing the whole branch and re-running.
+
+`MfaChallengeTokens` stamps a token's expiry from its injected `IClock`, but
+`ITimeLimitedDataProtector.Unprotect` judges that expiry against the **real**
+system clock and offers no way to override it. The fixture handed it the frozen
+test clock, so every token expired at 09:05 on 12 Aug 2026 regardless of when
+the suite ran: the tests passed for five minutes after that instant and would
+have failed forever afterwards. The fixture now issues challenges with a real
+clock. In production both are the same clock, which is why this only ever bit
+the tests.
+
+**Full suite: 186 passed, 0 failed.**
+
+### Open, and NOT fixed here
+
+`IClock` has **no production implementation and no DI registration** anywhere
+in `src/`. Every handler takes one, so the API cannot resolve its dependencies
+today. This is outside Revision 3 and is flagged rather than fixed silently.
+
+---
+
 ## 2026-08-12 — AMENDMENT · the asset model is wider than IT
 
 **Status: the three blocking decisions are ANSWERED (below). The design in

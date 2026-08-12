@@ -14,14 +14,14 @@ public sealed class CustomFieldDefinitionConfiguration : IEntityTypeConfiguratio
     {
         builder.ToTable("CustomFieldDefinition", table =>
         {
-            table.HasCheckConstraint("CK_CustomFieldDefinition_Type", "[FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown')");
+            table.HasCheckConstraint("CK_CustomFieldDefinition_Type", "([FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown'))");
             table.HasCheckConstraint("CK_CustomFieldDefinition_Range", "([MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue])");
         });
 
         builder.HasKey(x => x.Id).HasName("PK_CustomFieldDefinition");
 
         builder.Property(x => x.Id).IsRequired();
-        builder.Property(x => x.AssetCategoryId).IsRequired();
+        builder.Property(x => x.AssetTypeId).IsRequired();
         builder.Property(x => x.FieldName).HasMaxLength(80).IsRequired();
         builder.Property(x => x.DisplayLabel).HasMaxLength(150).IsRequired();
         builder.Property(x => x.FieldType).HasMaxLength(20).IsRequired();
@@ -36,14 +36,14 @@ public sealed class CustomFieldDefinitionConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.CreatedBy).HasMaxLength(100);
         builder.Property(x => x.ModifiedBy).HasMaxLength(100);
 
-        builder.HasOne<AssetCategory>()
+        builder.HasOne<AssetType>()
             .WithMany()
-            .HasForeignKey(x => x.AssetCategoryId)
+            .HasForeignKey(x => x.AssetTypeId)
             .OnDelete(DeleteBehavior.NoAction)
-            .HasConstraintName("FK_CustomFieldDefinition_AssetCategory_AssetCategoryId");
+            .HasConstraintName("FK_CustomFieldDefinition_AssetType_AssetTypeId");
 
-        builder.HasIndex(x => new { x.AssetCategoryId, x.FieldName })
+        builder.HasIndex(x => new { x.AssetTypeId, x.FieldName })
             .IsUnique()
-            .HasDatabaseName("UX_CustomFieldDefinition_CategoryField");
+            .HasDatabaseName("UX_CustomFieldDefinition_TypeField");
     }
 }

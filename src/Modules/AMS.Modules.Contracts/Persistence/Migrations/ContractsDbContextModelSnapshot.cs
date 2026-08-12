@@ -36,7 +36,9 @@ namespace AMS.Modules.Contracts.Persistence.Migrations
 
                     b.Property<Guid>("ConcurrencyStamp")
                         .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()", "DF_Contract_ConcurrencyStamp");
 
                     b.Property<string>("ContractName")
                         .IsRequired()
@@ -230,7 +232,7 @@ namespace AMS.Modules.Contracts.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
-                        .HasDefaultValueSql("N'Queued'");
+                        .HasDefaultValueSql("N'Queued'", "DF_ContractReminderLog_Outcome");
 
                     b.Property<DateOnly>("SentOnDate")
                         .HasColumnType("date");
@@ -266,7 +268,7 @@ namespace AMS.Modules.Contracts.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
-                        .HasDefaultValueSql("N'Email'");
+                        .HasDefaultValueSql("N'Email'", "DF_ContractReminderSetting_Channel");
 
                     b.Property<int?>("ContractId")
                         .HasColumnType("int");

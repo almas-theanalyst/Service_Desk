@@ -33,7 +33,7 @@ public sealed class AssetHandoverConfiguration : IEntityTypeConfiguration<AssetH
         builder.Property(x => x.Remarks).HasMaxLength(500).IsRequired();
         builder.Property(x => x.HandedOverOnUtc).IsRequired();
         builder.Property(x => x.ReceivedByUserId).IsRequired();
-        builder.Property(x => x.IsReceivedByHo).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.IsReceivedByHo).IsRequired().HasDefaultValueSql("0", "DF_AssetHandover_IsReceivedByHo");
         builder.Property(x => x.ReceiptRemarks).HasMaxLength(500);
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);

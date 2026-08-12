@@ -26,7 +26,7 @@ public sealed class ApprovalStageApproverRuleConfiguration : IEntityTypeConfigur
         builder.Property(x => x.ResolverCapabilityName).HasMaxLength(80);
         builder.Property(x => x.ResolverEmail).HasMaxLength(256);
         builder.Property(x => x.DisplayName).HasMaxLength(150);
-        builder.Property(x => x.IsRequired).IsRequired().HasDefaultValueSql("1");
+        builder.Property(x => x.IsRequired).IsRequired().HasDefaultValueSql("1", "DF_ApprovalStageApproverRule_IsRequired");
         builder.Property(x => x.IsEnabled).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);

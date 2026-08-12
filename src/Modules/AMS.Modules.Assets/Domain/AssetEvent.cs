@@ -36,4 +36,8 @@ public sealed class AssetEvent
     public int? HandoverId { get; set; }
 
     public int? VerificationId { get; set; }
+
+    public int? DisposalId { get; set; }
+
+    public decimal? QuantityDelta { get; set; }
 }

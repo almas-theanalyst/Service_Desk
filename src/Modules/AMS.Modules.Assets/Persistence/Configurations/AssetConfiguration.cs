@@ -14,7 +14,10 @@ public sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
     {
         builder.ToTable("Asset", table =>
         {
-            table.HasCheckConstraint("CK_Asset_CalibrationWindow", "([CalibrationEndDate] IS NULL OR [CalibrationStartDate] IS NULL OR [CalibrationEndDate] >= [CalibrationStartDate])");
+            table.HasCheckConstraint("CK_Asset_QuantityPositive", "([Quantity] > 0)");
+            table.HasCheckConstraint("CK_Asset_UnitQuantityIsOne", "([IsBulk] = 1 OR [Quantity] = 1)");
+            table.HasCheckConstraint("CK_Asset_BulkHasUom", "([IsBulk] = 0 OR [UnitOfMeasure] IS NOT NULL)");
+            table.HasCheckConstraint("CK_Asset_BulkNotHeld", "([IsBulk] = 0 OR ([CurrentEmployeeId] IS NULL AND [CurrentLocationId] IS NULL))");
             table.IsTemporal(temporal =>
             {
                 temporal.HasPeriodStart("SysStartTime");
@@ -29,8 +32,9 @@ public sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
         builder.Property(x => x.AssetNumber).HasMaxLength(40).IsRequired();
         builder.Property(x => x.AssetName).HasMaxLength(200).IsRequired();
         builder.Property(x => x.SerialNumber).HasMaxLength(100);
-        builder.Property(x => x.Hostname).HasMaxLength(100);
-        builder.Property(x => x.AssetCategoryId).IsRequired();
+        builder.Property(x => x.AssetTypeId).IsRequired();
+        builder.Property(x => x.Make).HasMaxLength(100);
+        builder.Property(x => x.Model).HasMaxLength(100);
         builder.Property(x => x.AssetStatusId).IsRequired();
         builder.Property(x => x.CostCenter).HasMaxLength(40);
         builder.Property(x => x.QrCodeValue).HasMaxLength(100);
@@ -40,18 +44,39 @@ public sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
         builder.Property(x => x.SapAssetClass).HasMaxLength(50);
         builder.Property(x => x.SapPlant).HasMaxLength(20);
         builder.Property(x => x.Remarks).HasMaxLength(1000);
+        builder.Property(x => x.IsBulk).IsRequired().HasDefaultValueSql("0", "DF_Asset_IsBulk");
+        builder.Property(x => x.Quantity).HasPrecision(18, 3).IsRequired().HasDefaultValueSql("1", "DF_Asset_Quantity");
+        builder.Property(x => x.UnitOfMeasure).HasMaxLength(20);
         builder.Property(x => x.IsDeleted).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);
         builder.Property(x => x.ModifiedBy).HasMaxLength(100);
         // R2-22: the token for a system-versioned table. SysStartTime is history only.
-        builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken();
+        builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken().HasDefaultValueSql("NEWID()", "DF_Asset_ConcurrencyStamp");
 
-        builder.HasOne<AssetCategory>()
+        builder.HasOne<AssetType>()
             .WithMany()
-            .HasForeignKey(x => x.AssetCategoryId)
+            .HasForeignKey(x => x.AssetTypeId)
             .OnDelete(DeleteBehavior.NoAction)
-            .HasConstraintName("FK_Asset_AssetCategory_AssetCategoryId");
+            .HasConstraintName("FK_Asset_AssetType_AssetTypeId");
+
+        builder.HasOne<AssetClass>()
+            .WithMany()
+            .HasForeignKey(x => x.AssetClassId)
+            .OnDelete(DeleteBehavior.NoAction)
+            .HasConstraintName("FK_Asset_AssetClass_AssetClassId");
+
+        builder.HasOne<Asset>()
+            .WithMany()
+            .HasForeignKey(x => x.CapitalisedFromAssetId)
+            .OnDelete(DeleteBehavior.NoAction)
+            .HasConstraintName("FK_Asset_Asset_CapitalisedFromAssetId");
+
+        builder.HasOne<Asset>()
+            .WithMany()
+            .HasForeignKey(x => x.SplitFromAssetId)
+            .OnDelete(DeleteBehavior.NoAction)
+            .HasConstraintName("FK_Asset_Asset_SplitFromAssetId");
 
         builder.HasOne<AssetStatus>()
             .WithMany()
@@ -79,10 +104,20 @@ public sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
         builder.HasIndex(x => x.SerialNumber)
             .HasDatabaseName("IX_Asset_Serial");
 
-        builder.HasIndex(x => x.AssetCategoryId)
-            .HasDatabaseName("IX_Asset_AssetCategoryId");
+        builder.HasIndex(x => x.AssetTypeId)
+            .HasDatabaseName("IX_Asset_AssetTypeId");
 
         builder.HasIndex(x => x.AssetStatusId)
             .HasDatabaseName("IX_Asset_AssetStatusId");
+
+        builder.HasIndex(x => x.ImportBatchId)
+            .HasFilter("[ImportBatchId] IS NOT NULL")
+            .HasDatabaseName("IX_Asset_ImportBatchId");
+
+        builder.HasIndex(x => x.AssetClassId)
+            .HasDatabaseName("IX_Asset_AssetClassId");
+
+        builder.HasIndex(x => x.CapitalisedFromAssetId)
+            .HasDatabaseName("IX_Asset_CapitalisedFromAssetId");
     }
 }

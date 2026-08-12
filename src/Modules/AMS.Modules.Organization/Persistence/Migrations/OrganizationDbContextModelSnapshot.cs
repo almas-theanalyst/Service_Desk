@@ -113,7 +113,9 @@ namespace AMS.Modules.Organization.Persistence.Migrations
 
                     b.Property<Guid>("ConcurrencyStamp")
                         .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()", "DF_Employee_ConcurrencyStamp");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
@@ -294,8 +296,10 @@ namespace AMS.Modules.Organization.Persistence.Migrations
 
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .HasColumnType("nvarchar(64)")
+                        .HasDefaultValueSql("N'India Standard Time'", "DF_Location_TimeZoneId");
 
                     b.HasKey("Id")
                         .HasName("PK_Location");

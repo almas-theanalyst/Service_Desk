@@ -77,6 +77,19 @@ def clr_type(sql_type: str, nullable: bool):
     return (base + "?" if nullable else base), None, None, None
 
 
+def default_call(default: dict) -> str:
+    """The HasDefaultValueSql call for a column DEFAULT, carrying its NAME.
+
+    The name matters. Without the second argument SQL Server invents one -
+    DF__AssetType__IsAll__395884C4 - which differs on every database it is
+    created on, so the design script and the EF model can never be compared on
+    equal terms and Compare-Schema.ps1 reports 46 mismatches that are really
+    one missing argument.
+    """
+    expr = default["expression"].replace("\\", "\\\\").replace('"', '\\"')
+    return f'HasDefaultValueSql("{expr}", "{default["name"]}")'
+
+
 def safe(name: str) -> str:
     return "@" + name if name in CSHARP_KEYWORDS else name
 
@@ -191,8 +204,14 @@ def configuration_source(table, ns):
             lines.append(f"        builder.Property(x => x.{prop}).IsRowVersion();")
             continue
         if col["name"] == "ConcurrencyStamp":
-            lines.append(f"        // R2-22: the token for a system-versioned table. SysStartTime is history only.")
-            lines.append(f"        builder.Property(x => x.{prop}).IsConcurrencyToken();")
+            lines.append("        // R2-22: the token for a system-versioned table. SysStartTime is history only.")
+            stamp = ["IsConcurrencyToken()"]
+            # This used to `continue` here and drop the column's DEFAULT on the
+            # floor, so all five ConcurrencyStamp columns reached the database
+            # without their newid() default while the design script declared it.
+            if col["default"]:
+                stamp.append(default_call(col["default"]))
+            lines.append(f"        builder.Property(x => x.{prop})." + ".".join(stamp) + ";")
             continue
         if length is not None:
             parts.append(f"HasMaxLength({length})")
@@ -205,8 +224,7 @@ def configuration_source(table, ns):
         if not col["nullable"]:
             parts.append("IsRequired()")
         if col["default"]:
-            expr = col["default"]["expression"].replace("\\", "\\\\").replace('"', '\\"')
-            parts.append(f'HasDefaultValueSql("{expr}")')
+            parts.append(default_call(col["default"]))
         if parts:
             lines.append(f"        builder.Property(x => x.{prop})." + ".".join(parts) + ";")
     lines.append("")
@@ -372,6 +390,26 @@ def write(path: Path, text: str):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def write_once(path: Path, text: str) -> bool:
+    """Writes only if the file does not exist. Returns True if it was written.
+
+    ModuleExtensions and DbContextFactory are SCAFFOLDS, not mirrors of the
+    schema. Every slice adds a handler registration, an endpoint mapping and a
+    SqlErrorTranslator line to ModuleExtensions, so regenerating it silently
+    deletes the module's whole composition root - which is exactly what a
+    re-run of this script did to OrganizationModuleExtensions.cs: 24 handler
+    registrations, 24 endpoint mappings and 8 unique-index translations, gone,
+    with every test still green because the tests call handlers directly.
+
+    Entities, configurations and the DbContext stay regenerable: they mirror
+    the design script and hold no hand-written decisions.
+    """
+    if path.exists():
+        return False
+    write(path, text)
+    return True
+
+
 def main():
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     by_schema = {}
@@ -397,10 +435,15 @@ def main():
             total_configs += 1
 
         write(project / "Persistence" / f"{schema}DbContext.cs", context_source(schema, tables, ns))
-        write(project / "Persistence" / f"{schema}DbContextFactory.cs", factory_source(schema, ns))
-        write(project / f"{schema}ModuleExtensions.cs", module_extensions_source(schema, ns))
 
-        print(f"{schema:15} {len(tables):3} tables")
+        kept = []
+        if not write_once(project / "Persistence" / f"{schema}DbContextFactory.cs", factory_source(schema, ns)):
+            kept.append("DbContextFactory")
+        if not write_once(project / f"{schema}ModuleExtensions.cs", module_extensions_source(schema, ns)):
+            kept.append("ModuleExtensions")
+
+        note = f"   (kept: {', '.join(kept)})" if kept else ""
+        print(f"{schema:15} {len(tables):3} tables{note}")
 
     print(f"\nentities: {total_entities}   configurations: {total_configs}")
 

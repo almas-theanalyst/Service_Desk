@@ -26,7 +26,7 @@ public sealed class ServiceTemplateConfiguration : IEntityTypeConfiguration<Serv
         builder.Property(x => x.DefaultPriority).HasMaxLength(20).IsRequired();
         builder.Property(x => x.SubjectTemplate).HasMaxLength(300).IsRequired();
         builder.Property(x => x.DescriptionTemplate).HasMaxLength(4000);
-        builder.Property(x => x.RequiresAsset).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.RequiresAsset).IsRequired().HasDefaultValueSql("0", "DF_ServiceTemplate_RequiresAsset");
         builder.Property(x => x.DisplayOrder).IsRequired();
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();

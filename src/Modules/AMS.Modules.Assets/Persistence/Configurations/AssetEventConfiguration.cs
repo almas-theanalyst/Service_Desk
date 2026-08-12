@@ -24,6 +24,7 @@ public sealed class AssetEventConfiguration : IEntityTypeConfiguration<AssetEven
         builder.Property(x => x.PerformedBy).HasMaxLength(100).IsRequired();
         builder.Property(x => x.EmployeeNameSnapshot).HasMaxLength(150);
         builder.Property(x => x.LocationNameSnapshot).HasMaxLength(100);
+        builder.Property(x => x.QuantityDelta).HasPrecision(18, 3);
 
         builder.HasOne<Asset>()
             .WithMany()

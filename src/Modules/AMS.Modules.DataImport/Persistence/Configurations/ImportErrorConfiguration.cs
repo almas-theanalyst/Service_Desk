@@ -26,7 +26,7 @@ public sealed class ImportErrorConfiguration : IEntityTypeConfiguration<ImportEr
         builder.Property(x => x.RawValue).HasMaxLength(500);
         builder.Property(x => x.ErrorCode).HasMaxLength(60).IsRequired();
         builder.Property(x => x.ErrorMessage).HasMaxLength(500).IsRequired();
-        builder.Property(x => x.IsResolved).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.IsResolved).IsRequired().HasDefaultValueSql("0", "DF_ImportError_IsResolved");
         builder.Property(x => x.RecordedOnUtc).IsRequired();
 
         builder.HasOne<ImportBatch>()

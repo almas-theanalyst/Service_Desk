@@ -13,12 +13,15 @@ namespace AMS.ArchitectureTests;
 public sealed class ModuleBoundaryTests
 {
     [Fact]
-    public void The_solution_has_the_sixteen_modules_the_design_names()
+    public void The_solution_has_the_fifteen_modules_the_design_names()
     {
+        // R3 removed FieldAssets: a second asset register is the same mistake as
+        // a second login table, one level up. Its rows fold into Assets and its
+        // capabilities became a scoped view of the one register.
         var expected = new[]
         {
             "Allocations", "Assets", "Audit", "Contracts", "DataImport", "Discovery",
-            "FieldAssets", "Identity", "Movements", "Notifications", "Organization",
+            "Identity", "Movements", "Notifications", "Organization",
             "SapSync", "ServiceDesk", "ServiceLevel", "Transfers", "Verification",
         };
 

@@ -300,7 +300,7 @@ namespace AMS.Modules.Allocations.Persistence.Migrations
                     b.Property<bool>("IsReceivedByHo")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
-                        .HasDefaultValueSql("0");
+                        .HasDefaultValueSql("0", "DF_AssetHandover_IsReceivedByHo");
 
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(100)
@@ -439,6 +439,9 @@ namespace AMS.Modules.Allocations.Persistence.Migrations
                     b.Property<int>("AssetId")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly?>("CommissionedDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -498,6 +501,10 @@ namespace AMS.Modules.Allocations.Persistence.Migrations
 
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("CustomerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");

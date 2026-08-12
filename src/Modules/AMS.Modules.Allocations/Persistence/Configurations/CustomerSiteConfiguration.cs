@@ -17,6 +17,7 @@ public sealed class CustomerSiteConfiguration : IEntityTypeConfiguration<Custome
         builder.HasKey(x => x.Id).HasName("PK_CustomerSite");
 
         builder.Property(x => x.Id).IsRequired();
+        builder.Property(x => x.CustomerName).HasMaxLength(200);
         builder.Property(x => x.SiteName).HasMaxLength(200).IsRequired();
         builder.Property(x => x.City).HasMaxLength(100);
         builder.Property(x => x.Address).HasMaxLength(500);

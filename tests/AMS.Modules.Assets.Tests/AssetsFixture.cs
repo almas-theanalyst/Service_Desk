@@ -75,9 +75,9 @@ public sealed class AssetsFixture : IAsyncLifetime
     {
         await using var context = NewAssetsContext();
 
-        var category = new AssetCategory
+        var type = new AssetType
         {
-            CategoryName = $"Laptops {Guid.NewGuid():N}",
+            TypeName = $"Laptops {Guid.NewGuid():N}",
             IsActive = true,
             CreatedOnUtc = Clock.UtcNow,
             CreatedBy = "test",
@@ -91,15 +91,21 @@ public sealed class AssetsFixture : IAsyncLifetime
             CreatedBy = "test",
         };
 
-        context.AssetCategories.Add(category);
+        context.AssetTypes.Add(type);
         context.AssetStatuses.Add(status);
         await context.SaveChangesAsync();
 
+        // Quantity is left unset deliberately. R3 gave the column a DEFAULT of 1
+        // and the configuration a matching HasDefaultValueSql, so EF omits it
+        // from the INSERT while it holds the CLR default - which is the only
+        // reason a plain `new Asset { ... }` still satisfies
+        // CK_Asset_QuantityPositive. AddAssetAsync_defaults_a_unit_asset_to_one
+        // is the test that keeps that true.
         var asset = new Asset
         {
             AssetNumber = assetNumber,
             AssetName = "A laptop",
-            AssetCategoryId = category.Id,
+            AssetTypeId = type.Id,
             AssetStatusId = status.Id,
             IsDeleted = false,
             ConcurrencyStamp = Guid.NewGuid(),
@@ -114,7 +120,19 @@ public sealed class AssetsFixture : IAsyncLifetime
 
     public async Task ResetAsync()
     {
-        await ExecuteAsync("DELETE FROM [Assets].[AssetEvent];");
+        // R3 order: everything that points at [Asset] goes first. All of these
+        // are ON DELETE NO ACTION on purpose - financial and custody evidence
+        // must not vanish because somebody deleted the asset - so a reset that
+        // gets the order wrong fails loudly rather than quietly cascading.
+        await ExecuteAsync("""
+            DELETE FROM [Assets].[AssetEvent];
+            DELETE FROM [Assets].[AssetDepreciationEntry];
+            DELETE FROM [Assets].[AssetFinance];
+            DELETE FROM [Assets].[AssetHolding];
+            DELETE FROM [Assets].[AssetDisposal];
+            DELETE FROM [Assets].[AssetVehicleDetail];
+            DELETE FROM [Assets].[AssetInstrumentDetail];
+            """);
         await ExecuteAsync("ALTER TABLE [Assets].[Asset] SET (SYSTEM_VERSIONING = OFF);");
         await ExecuteAsync("DELETE FROM [Assets].[Asset];");
         await ExecuteAsync("DELETE FROM [Assets].[AssetHistory];");
@@ -124,7 +142,9 @@ public sealed class AssetsFixture : IAsyncLifetime
             """);
         await ExecuteAsync("""
             DELETE FROM [Assets].[AssetStatus];
-            DELETE FROM [Assets].[AssetCategory];
+            DELETE FROM [Assets].[AssetType];
+            DELETE FROM [Assets].[AssetClass];
+            DELETE FROM [Assets].[ChartOfAccount];
             """);
 
         await ExecuteAsync("ALTER TABLE [Organization].[Employee] SET (SYSTEM_VERSIONING = OFF);");

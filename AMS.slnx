@@ -13,7 +13,6 @@
     <Project Path="src/Modules/AMS.Modules.Contracts/AMS.Modules.Contracts.csproj" />
     <Project Path="src/Modules/AMS.Modules.DataImport/AMS.Modules.DataImport.csproj" />
     <Project Path="src/Modules/AMS.Modules.Discovery/AMS.Modules.Discovery.csproj" />
-    <Project Path="src/Modules/AMS.Modules.FieldAssets/AMS.Modules.FieldAssets.csproj" />
     <Project Path="src/Modules/AMS.Modules.Identity/AMS.Modules.Identity.csproj" />
     <Project Path="src/Modules/AMS.Modules.Movements/AMS.Modules.Movements.csproj" />
     <Project Path="src/Modules/AMS.Modules.Notifications/AMS.Modules.Notifications.csproj" />

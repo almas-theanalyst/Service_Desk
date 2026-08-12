@@ -13,6 +13,8 @@ public sealed class AssetMovement
 
     public int? HandoverId { get; set; }
 
+    public decimal Quantity { get; set; }
+
     public required string MovementType { get; set; }
 
     public int FromLocationId { get; set; }

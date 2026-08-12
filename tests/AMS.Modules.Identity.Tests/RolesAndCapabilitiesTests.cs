@@ -334,10 +334,12 @@ public sealed class RolesAndCapabilitiesTests(IdentityFixture fixture)
     public async Task Field_Asset_Admin_is_an_ordinary_role_holding_field_asset_capabilities()
     {
         // Catalogue feature 10, and the handbook construct deliberately NOT
-        // reproduced: there is no second login table.
+        // reproduced: there is no second login table. R3 went further and
+        // removed the second REGISTER too, so these capabilities now belong to
+        // the Assets module and scope a view of the one register.
         await fixture.ResetAsync();
-        await AddCapabilityAsync("field-asset.view", module: "FieldAssets");
-        await AddCapabilityAsync("field-asset.manage", module: "FieldAssets");
+        await AddCapabilityAsync("field-asset.view", module: "Assets");
+        await AddCapabilityAsync("field-asset.manage", module: "Assets");
 
         var role = (await CreateRoleAsync("FieldAssetAdmin")).Value;
         await SetRoleCapabilitiesAsync(role.Id, ["field-asset.view", "field-asset.manage"]);
