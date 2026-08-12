@@ -117,6 +117,8 @@ If any of them fails, do **not** work around it per-entity. Fall back to a plain
 |---|---|---|
 | 2601 / 2627 on `UX_AssetAllocation_OneActivePerAsset` | someone else allocated first | 409 `Allocation.AlreadyActive` |
 | 2601 / 2627 on `UX_RequestApprovalInstance_OnePending` | duplicate submission retry | 409 (return the existing run) |
+| 2601 / 2627 on `UX_PhysicalVerification_ClientCapture` | the phone resent its own offline capture | **200** with the existing row — not an error |
+| 2601 / 2627 on `UX_PhysicalVerification_OnePerAssetPerCycle` | another technician verified it first | 409 `Verification.AlreadyVerified`, naming who and when |
 | 547 (CHECK) | invariant violated — usually a coding bug | 500 + alert, message never parroted to user |
 | `DbUpdateConcurrencyException` | stale rowversion/SysStartTime | 412 |
 

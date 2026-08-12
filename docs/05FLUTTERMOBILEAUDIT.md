@@ -66,13 +66,16 @@ One drainer, running on connectivity regain, on app resume, and on a manual pull
 
 The device may send the same capture twice — a response lost on a dying connection is indistinguishable from a request never received.
 
-`UX_PhysicalVerification_OnePerAssetPerCycle` on `(PhysicalVerificationCycleId, AssetId)` makes the duplicate impossible at the database. So:
+The device generates a **`ClientCaptureId`** (UUID v4) when the technician records the capture, stores it with the row, and sends the *same* value on every retry for the life of that capture. Never regenerate it; a new id on retry is a new capture, and the whole mechanism is gone. This is the `ClientDecisionId` pattern `01ARCHITECTURE.md` §5 names as the house idempotency convention.
 
-> **A 409 on upload, for a capture this device has in its own outbox, is a success.** Mark it synced and move on.
+Two database indexes then separate the two cases that look identical from the client:
 
-That rule is correct today but blunt: it cannot tell "my own retry" from "another technician verified this asset first", and the two deserve different words on screen.
+| Server sees | Means | App shows |
+|---|---|---|
+| 2601 on `UX_PhysicalVerification_ClientCapture` | this phone already sent this capture | nothing — mark synced, it worked |
+| 2601 on `UX_PhysicalVerification_OnePerAssetPerCycle` | another technician verified this asset first | "Already verified by {name} on {date}" — keep the capture, mark it superseded |
 
-> **Open item — schema.** Add `[ClientCaptureId] uniqueidentifier NULL` to `Verification.PhysicalVerification` with a filtered unique index, matching the `ClientDecisionId` pattern the approval design already uses and that `01ARCHITECTURE.md` §5 names as the house idempotency convention. The client then generates the id at capture time and the server can answer "you already sent this" distinctly from "somebody else got there first". Until that exists, the blunt rule stands.
+The server answers the first case with the existing row and 200, not an error. Only the second is a real conflict.
 
 ## 5. What a capture records
 
@@ -80,8 +83,7 @@ Mapped straight onto `Verification.PhysicalVerification`:
 
 - **QR scan** → `ScannedQrValue`. If the scanned tag does not resolve to the expected asset, set `HasQrMismatch` and **let the capture proceed**. A mismatch is the single most valuable row in the audit; an app that refuses to record it converts a finding into nothing.
 - **Serial** → `SerialVerified`, confirmed against the cached register value. Shown, not typed, wherever the register has one.
-- **Working condition** → `WorkingCondition`. A smart enum, spelled exactly as the schema's vocabulary, defined once (02 §2).
-  > **Open item — schema.** `WorkingCondition` currently has no CHECK constraint, so there is no authoritative vocabulary to mirror. Fix that before this screen is built, or the app invents the list and the reports inherit it.
+- **Working condition** → `WorkingCondition`, one of `Good` · `MinorDamage` · `Damaged` · `NotWorking` · `Missing` (`CK_PhysicalVerification_Condition`). A smart enum spelled exactly as the schema spells it, defined once (02 §2). The app **mirrors** this list; it never defines or extends it. It is deliberately the same vocabulary as a return condition, so the same word means the same thing wherever an asset is judged.
 - **GPS** → `GpsLatitude` / `GpsLongitude`, `decimal(9,6)`; round to 6 dp on the device, do not send more. Capture is best-effort: indoors it may be absent, and both columns are nullable on purpose. Never block a capture on a fix.
 - **Photo** → `PhotoPath`, assigned by the server on receipt. The device holds a local path and never invents the server's.
 - **Time** → `VerifiedOnUtc` is the **device** clock at capture, because offline there is nothing else. `CreatedOnUtc` is the server's own. Both are kept; when they disagree by more than an hour the sync response says so and the Offline Queue shows it. Do not silently trust either.
@@ -97,7 +99,8 @@ Mapped straight onto `Verification.PhysicalVerification`:
 | Response | Meaning | App behaviour |
 |---|---|---|
 | 201 | recorded | mark synced |
-| 409 | already verified this asset in this cycle | mark synced (see 4); show "already recorded" if it was not ours |
+| 200 | our own `ClientCaptureId` already landed | mark synced, say nothing |
+| 409 | another technician verified this asset first | keep the capture, mark superseded, name who and when |
 | 422 / 400 | the payload is wrong | `NeedsAttention`, never retried unchanged — retrying a rejected body is a loop |
 | 401 | token expired | refresh once, then re-queue; if refresh fails, hold and prompt for sign-in |
 | 5xx / timeout | unknown | retry with backoff |
@@ -113,7 +116,8 @@ Mapped straight onto `Verification.PhysicalVerification`:
 - **Unit**: controllers and the sync drainer, with a fake API. The drainer's backoff, attempt-count and terminal-state transitions are all covered.
 - **Integration** (the ones that matter, all against a real API + SQL Server):
   - capture offline → go online → syncs exactly once;
-  - the same capture uploaded twice → one row, second is 409, both marked synced;
+  - the same capture uploaded twice → one row, second answers 200 with it, both marked synced;
+  - two technicians verify one asset → first wins, second gets 409 naming the first;
   - cycle closes mid-flight → rejected, capture preserved, message shown;
   - QR mismatch → recorded with `HasQrMismatch`, not blocked.
 - **Widget** tests for the capture screen's required-field and mismatch paths.
@@ -123,7 +127,8 @@ Mapped straight onto `Verification.PhysicalVerification`:
 
 - [ ] Capture and outbox row written in one local transaction
 - [ ] Nothing retried in parallel; backoff and attempt count persisted
-- [ ] 409 handled as success for our own captures, distinctly worded for anyone else's
+- [ ] `ClientCaptureId` generated once at capture and never regenerated on retry
+- [ ] Our own resend and somebody else's prior verification are told apart, and worded differently
 - [ ] Condition and status strings come from the smart enum, spelled as the schema spells them
 - [ ] `VerifiedOnUtc` is device time, sent as UTC, never rewritten by the server silently
 - [ ] Photo downscaled, sent with the capture, path assigned by the server

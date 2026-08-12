@@ -67,12 +67,21 @@
             reported 79/84 for a script that goes on to create 8 more tables.
             Section 18 now states it measures the base design, and the
             extension carries its own count of the finished database.
-      KNOWN, DELIBERATELY NOT FIXED HERE
-            PhysicalVerification.WorkingCondition (Sec 10) has no CHECK for
-            the same reason R2-18 existed. Its permitted vocabulary is a
-            business decision - whether it reuses the AssetHandover condition
-            list (Good|MinorDamage|Damaged|NotWorking|Missing) or has its own
-            - so it is recorded here rather than guessed at.
+      R2-20 PhysicalVerification.WorkingCondition had no CHECK, the same
+            defect as R2-18. It now reuses the AssetHandover.ReturnCondition
+            vocabulary (Good|MinorDamage|Damaged|NotWorking|Missing) rather
+            than inventing a second one: an asset judged 'Damaged' on a
+            return and 'Damaged' on an audit should read as the same word,
+            and 'Missing' is exactly what an audit needs to be able to say.
+            If the business wants a distinct audit vocabulary, change it
+            here first - the mobile app mirrors this list, it does not
+            define it.
+      R2-21 PhysicalVerification gains [ClientCaptureId] and a filtered
+            unique index. The audit is captured offline and retried, so the
+            server must be able to tell a phone resending its own capture
+            from a second technician verifying the same asset. Previously
+            only UX_PhysicalVerification_OnePerAssetPerCycle existed, which
+            reports both as the same conflict. See Sec 10 and doc 05.
 
     HYGIENE
       R2-14 All remaining [RowVersion] columns are declared NOT NULL (the
@@ -2049,9 +2058,10 @@ BEGIN
         [Id]                          int           NOT NULL IDENTITY,
         [PhysicalVerificationCycleId] int           NOT NULL,
         [AssetId]                     int           NOT NULL,
+        [ClientCaptureId]             uniqueidentifier NULL,    -- R2-21: generated on the phone at capture
         [ScannedQrValue]              nvarchar(200) NULL,
         [HasQrMismatch]               bit           NOT NULL,   -- the tag did not match the asset
-        [WorkingCondition]            nvarchar(20)  NOT NULL,
+        [WorkingCondition]            nvarchar(20)  NOT NULL,   -- R2-20
         [SerialVerified]              bit           NOT NULL,
         [GpsLatitude]                 decimal(9,6)  NULL,
         [GpsLongitude]                decimal(9,6)  NULL,
@@ -2067,6 +2077,7 @@ BEGIN
         [ModifiedOnUtc]               datetime2     NULL,
         [ModifiedBy]                  nvarchar(100) NULL,
         CONSTRAINT [PK_PhysicalVerification] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_PhysicalVerification_Condition] CHECK ([WorkingCondition] IN (N'Good', N'MinorDamage', N'Damaged', N'NotWorking', N'Missing')),   -- R2-20
         CONSTRAINT [FK_PhysicalVerification_PhysicalVerificationCycle_PhysicalVerificationCycleId] FOREIGN KEY ([PhysicalVerificationCycleId]) REFERENCES [Verification].[PhysicalVerificationCycle] ([Id]) ON DELETE NO ACTION
     );
 END
@@ -2079,6 +2090,22 @@ IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerification]'), N'UX_Physi
     CREATE UNIQUE INDEX [UX_PhysicalVerification_OnePerAssetPerCycle] ON [Verification].[PhysicalVerification] ([PhysicalVerificationCycleId], [AssetId]);
 IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerification]'), N'IX_PhysicalVerification_Exceptions', N'IndexID') IS NULL
     CREATE INDEX [IX_PhysicalVerification_Exceptions] ON [Verification].[PhysicalVerification] ([LocationId], [WorkingCondition]);
+/*  R2-21: the phone generates [ClientCaptureId] when the technician records the
+    capture, and sends the same value on every retry. Filtered, because a
+    verification recorded from the web has no capture id and many rows may
+    legitimately hold NULL.
+    This is what lets the two duplicate cases be told apart, which matters
+    because they deserve different words on a technician's screen:
+      2601 on THIS index                     - the same phone sent it twice.
+                                               The row already exists; answer
+                                               with it and let the device tick
+                                               the capture off.
+      2601 on UX_..._OnePerAssetPerCycle     - somebody else verified this
+                                               asset first. A real conflict.
+    Without this index the server sees only the second case and has to call
+    every retry a conflict, which teaches technicians to ignore conflicts. */
+IF INDEXPROPERTY(OBJECT_ID(N'[Verification].[PhysicalVerification]'), N'UX_PhysicalVerification_ClientCapture', N'IndexID') IS NULL
+    CREATE UNIQUE INDEX [UX_PhysicalVerification_ClientCapture] ON [Verification].[PhysicalVerification] ([ClientCaptureId]) WHERE [ClientCaptureId] IS NOT NULL;   -- R2-21
 GO
 /* ===========================================================================
    SECTION 11 - [Discovery]  Agent inventory, health, installed software
