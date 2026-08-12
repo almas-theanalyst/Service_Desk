@@ -18,15 +18,17 @@ The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the sourc
 ## 2. DbContext per module
 
 ```csharp
-public sealed class AllocationsDbContext(DbContextOptions<AllocationsDbContext> o) : DbContext(o)
+public sealed class AllocationsDbContext(DbContextOptions<AllocationsDbContext> options) : DbContext(options)
 {
     public DbSet<AssetAllocation> Allocations => Set<AssetAllocation>();
     public DbSet<AssetHandover>  Handovers   => Set<AssetHandover>();
 
-    protected override void OnModelCreating(ModelBuilder b)
+    // The parameter MUST be named modelBuilder: CA1725 requires an override to
+    // keep the base class's parameter names, and the build treats it as an error.
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        b.HasDefaultSchema("Allocations");
-        b.ApplyConfigurationsFromAssembly(typeof(AllocationsDbContext).Assembly);
+        modelBuilder.HasDefaultSchema("Allocations");
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AllocationsDbContext).Assembly);
     }
 }
 ```
@@ -87,14 +89,20 @@ e.Property<DateTime>("SysStartTime").ValueGeneratedOnAddOrUpdate().IsConcurrency
 - Both tokens flow to the client as an opaque base64 `etag` on responses; commands carry it back; mismatch → 412.
 - History queries use `TemporalAsOf(...)` — the `history.view` capability gates the endpoints that expose it.
 
-**This mapping is a gate, not an assumption.** EF Core manages temporal period columns itself, and a token that is not re-read after `UPDATE` leaves the tracked entity stale — the *second* save in one request then throws a false 412. Before any of the five temporal entities is built, a spike must prove all four, as committed integration tests in `Ams.Modules.Assets.Tests`:
+**This mapping was a gate, and it passed.** Proven against SQL Server 2022 Express with EF Core 10.0.11, in `tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs`. All four questions were asked before a single one of the eighty-seven entity configurations was written:
 
-1. an update against a stale `SysStartTime` throws `DbUpdateConcurrencyException`;
-2. an update against a fresh one succeeds;
-3. after `SaveChanges`, the tracked entity's `SysStartTime` reflects the value SQL Server wrote — not the one it was loaded with;
-4. two updates to the same row in one transaction both succeed (SQL Server stamps `SysStartTime` from the *transaction* start, so both rows carry the same value — this is the case most likely to fail).
+| | Question | Result |
+|---|---|---|
+| 1 | an update against a stale `SysStartTime` throws `DbUpdateConcurrencyException` | passes |
+| 2 | an update against a fresh one succeeds | passes |
+| 3 | after `SaveChanges`, the tracked `SysStartTime` is the value SQL Server wrote, not the one loaded | passes |
+| 4 | two updates to the same row inside one transaction both succeed | passes |
 
-If any of them fails, do **not** work around it per-entity. Fall back to a plain `[ConcurrencyStamp] uniqueidentifier NOT NULL` on those five tables, set by the stamping interceptor on every update and mapped `IsConcurrencyToken()` — it costs 16 bytes and a schema change, and it is a decision to take once, in the open, rather than five times in five handlers. Temporal history is unaffected either way; `SysStartTime` keeps doing what it is actually for.
+Test 4 was expected to be the difficult one: SQL Server stamps `SysStartTime` from the *transaction* start, so both updates see the same value. It works precisely because of test 3 — EF re-reads the period column after each `SaveChanges`, so the second update's `WHERE` carries the value the row actually holds, and matches.
+
+Those tests are committed and run in CI. **Do not delete them when the Assets module is built** — they are the evidence for R2-1, and the day EF Core changes how it handles period columns, this is what will say so.
+
+Had any of them failed, the fallback was a plain `[ConcurrencyStamp] uniqueidentifier NOT NULL` on those five tables. It is not needed, and should not be added.
 
 ## 5. Migrations discipline
 

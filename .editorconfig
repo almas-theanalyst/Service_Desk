@@ -94,7 +94,14 @@ dotnet_diagnostic.CA1849.severity = error          # call the async overload
 dotnet_diagnostic.CA2012.severity = error          # ValueTask used correctly
 dotnet_diagnostic.VSTHRD100.severity = error       # avoid async void
 dotnet_diagnostic.VSTHRD002.severity = error       # no .Result / .Wait()
-dotnet_diagnostic.VSTHRD103.severity = error       # call async version in async
+
+# VSTHRD103 — "call the async version in an async method". Demoted, not
+# because the idea is wrong but because it is wrong about EF Core: it flags
+# DbSet.Add and demands AddAsync, which EF's own guidance says NOT to use
+# unless you are on a value generator like HiLo. Add does not block. Left as a
+# suggestion so genuine cases still surface; VSTHRD002 above is the rule that
+# actually catches .Result and .Wait().
+dotnet_diagnostic.VSTHRD103.severity = suggestion
 
 # ----------------------------------------------------------------------------
 # Correctness the review checklist would otherwise have to catch
@@ -231,3 +238,14 @@ dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CS8618.severity = none
 dotnet_diagnostic.CA2007.severity = none
+
+# CA2100 — SQL built from a string. Test fixtures create and drop their own
+# scratch database from literal SQL; there is no user input within reach. The
+# rule stays an ERROR in src/, which is where it matters (03 §6).
+dotnet_diagnostic.CA2100.severity = none
+
+# xUnit1051 — thread TestContext.Current.CancellationToken into every awaited
+# call. Worth it for a long-running suite; here it would put a token on every
+# line of a fixture that runs in a second, and hide the thing each test is
+# actually saying. Left visible as a suggestion.
+dotnet_diagnostic.xUnit1051.severity = suggestion

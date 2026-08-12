@@ -19,8 +19,13 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <InvariantGlobalization>true</InvariantGlobalization>
     <AccelerateBuildsInVisualStudio>true</AccelerateBuildsInVisualStudio>
+
+    <!-- InvariantGlobalization is deliberately NOT set. Microsoft.Data.SqlClient
+         throws "Globalization Invariant Mode is not supported" the moment it
+         opens a connection, so a container image built that way fails on its
+         first query rather than at startup. Everything here talks to SQL Server. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 
   <PropertyGroup>

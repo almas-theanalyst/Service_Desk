@@ -25,5 +25,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AMS.ArchitectureTests/AMS.ArchitectureTests.csproj" />
+    <Project Path="tests/AMS.PersistenceGates.Tests/AMS.PersistenceGates.Tests.csproj" />
   </Folder>
 </Solution>
