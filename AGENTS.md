@@ -39,10 +39,17 @@ Do not guess a convention. One of these already decided it.
 | `docs/03DATABASEEFCORESTANDARDS.md` | EF Core mapping, migrations, concurrency, query rules |
 | `docs/04FRONTENDANGULARDEVEXTREME.md` | Angular structure, DevExtreme rules, HTTP layer |
 | `docs/05FLUTTERMOBILEAUDIT.md` | the offline audit app, sync, idempotency |
+| `docs/06ASSETMODELREVISION.md` | **proposal, OPEN** — widening the asset model beyond office IT. Read before touching `[Assets]` or `[FieldAssets]`. |
 | `docs/AMS_Module_Screen_Feature_Catalogue_v2.docx` | every screen and feature, by actor. The scope of the product. |
 
 A rule stated in one document is not repeated in another. The more specific
 document wins, except on boundaries, where 01 wins.
+
+> **The `[Assets]` and `[FieldAssets]` schemas are under an open amendment.**
+> The live register is 76% non-IT and carries depreciation, quantities and
+> chart-of-accounts that this design cannot represent. See
+> `docs/06ASSETMODELREVISION.md`. **Do not build Asset Register slices until it
+> closes** — two business decisions change what an Asset is.
 
 `AMS_Consolidated_Design_v2.sql` is the **reviewed reference** for the data
 model. The EF model is the source of truth for deployment, and migrations must

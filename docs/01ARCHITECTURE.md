@@ -6,6 +6,13 @@
 
 ---
 
+> **AMENDMENT PENDING — the asset model is wider than office IT.**
+> The live fixed asset register holds 7,415 assets of which IT is 24%; the
+> `Assets` schema, the `FieldAssets` module and this document's module map are
+> all affected. See [`06ASSETMODELREVISION.md`](06ASSETMODELREVISION.md) and the
+> open entry in [`00DESIGNDECISIONS.md`](00DESIGNDECISIONS.md). Two business
+> decisions block it. **Do not build Asset Register slices until it closes.**
+
 ## 1. The shape of the system
 
 ```
@@ -144,7 +151,7 @@ Jobs read configuration from tables, never from code (schema Section 8/9 rationa
 - **Contract tests** per module PublicApi.
 - **Architecture tests** (NetArchTest): no module→module reference, no domain→persistence reference, and every slice folder holds exactly seven files drawn from the eight allowed suffixes — `Command` **xor** `Query`, then `Request`, `Response`, `Validator`, `Handler`, `Mapper`, `Endpoint`.
 
-## 8. The five documents
+## 8. The documents
 
 | Doc | Owns |
 |---|---|
@@ -153,5 +160,7 @@ Jobs read configuration from tables, never from code (schema Section 8/9 rationa
 | `docs/03DATABASEEFCORESTANDARDS.md` | MSSQL + EF Core mapping of Revision 2, migrations, concurrency |
 | `docs/04FRONTENDANGULARDEVEXTREME.md` | Angular + DevExtreme 26.x structure and rules |
 | `docs/05FLUTTERMOBILEAUDIT.md` | the offline-first Flutter audit app |
+| `docs/06ASSETMODELREVISION.md` | **proposal, open** — widening the asset model beyond IT |
+| `docs/00DESIGNDECISIONS.md` | every deviation from the reviewed design, newest first |
 
 A rule stated in one document is not repeated in another; the more specific document wins on conflict, and this one wins on boundaries.

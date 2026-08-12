@@ -4,6 +4,13 @@ The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the sourc
 
 ---
 
+> **AMENDMENT PENDING — the asset model is wider than office IT.**
+> The live fixed asset register holds 7,415 assets of which IT is 24%; the
+> `Assets` schema, the `FieldAssets` module and this document's module map are
+> all affected. See [`06ASSETMODELREVISION.md`](06ASSETMODELREVISION.md) and the
+> open entry in [`00DESIGNDECISIONS.md`](00DESIGNDECISIONS.md). Two business
+> decisions block it. **Do not build Asset Register slices until it closes.**
+
 ## 1. Database rules (inherited from the design, restated for code)
 
 1. One schema per module; a table lives in exactly one schema.
@@ -12,7 +19,7 @@ The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the sourc
 4. Instants are `datetime2` UTC named `*OnUtc`. Local wall-clock times are `time(0)` + the location's `TimeZoneId`. The API and EF never convert; the SLA service converts once at the edge.
 5. Money/percentages are `decimal`, never float/double.
 6. Concurrency-critical business rules are **filtered unique indexes** (one active allocation per asset, one pending approval instance, one default team…). Application code catches SqlException 2601/2627 and returns 409 — it does not pre-check with a read.
-7. Concurrency tokens: `rowversion` on editable tables — **except the five system-versioned tables** (`Employee`, `Asset`, `Contract`, `SlaPolicy`, `LocationOperationalHour`), where SQL Server forbids rowversion; they use `SysStartTime` (R2-1).
+7. Concurrency tokens: `rowversion` on editable tables — **except the five system-versioned tables** (`Employee`, `Asset`, `Contract`, `SlaPolicy`, `LocationOperationalHour`), where SQL Server forbids rowversion. Those carry `ConcurrencyStamp uniqueidentifier` (R2-1 nominated `SysStartTime`; **R2-22 replaced it** — see §4).
 7a. **`RowVersion` is never nullable.** Declare it `public byte[] RowVersion { get; set; } = [];` — never `byte[]?`. R2-14 made every remaining rowversion column NOT NULL because the value is always generated and a NULL stated a falsehood; a nullable CLR property silently produces a nullable column. An architecture test fails the build on `byte[]?`, and the schema-parity check catches it again downstream.
 8. Booleans `Is/Has`; soft delete is `IsDeleted` — soft-deleted rows are filtered in queries, not by a global filter on modules where background jobs must see them.
 
@@ -74,21 +81,28 @@ Standards:
 - Sequences: `b.HasSequence<long>("RequestNumberSequence", "ServiceDesk");` and number formatting happens in the handler, not the DB.
 - Decimals: `HasPrecision(18, 2)` (money) / `(18, 4)` (custom values) / `(9, 6)` (GPS) / `(5, 2)` (health).
 
-## 4. Temporal tables & concurrency (R2-1)
+## 4. Temporal tables & concurrency (R2-1, amended by R2-22)
 
 ```csharp
-e.ToTable("Asset", tb => tb.IsTemporal(t =>
+builder.ToTable("Asset", table => table.IsTemporal(temporal =>
 {
-    t.HasPeriodStart("SysStartTime");
-    t.HasPeriodEnd("SysEndTime");
-    t.UseHistoryTable("AssetHistory", "Assets");
+    temporal.HasPeriodStart("SysStartTime");
+    temporal.HasPeriodEnd("SysEndTime");
+    temporal.UseHistoryTable("AssetHistory", "Assets");
 }));
-e.Property<DateTime>("SysStartTime").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+
+// R2-22: the token is ConcurrencyStamp. The period columns are history, and
+// NOTHING may map one as a concurrency token — an architecture test fails the
+// build if anything does. See the measurement below for why.
+builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken();
 ```
 
-- The five temporal tables have **no RowVersion property**; `SysStartTime` is the concurrency token. Everything else editable maps `IsRowVersion()`.
-- Both tokens flow to the client as an opaque base64 `etag` on responses; commands carry it back; mismatch → 412.
+- The five temporal tables have **no RowVersion property** — SQL Server forbids one — and carry `ConcurrencyStamp uniqueidentifier` instead. Everything else editable maps `IsRowVersion()`.
+- The audit interceptor re-generates `ConcurrencyStamp` on every update, so the token changes because the *application* changed the row.
+- Both tokens flow to the client as an opaque `etag` on responses; commands carry it back; mismatch → 412.
 - History queries use `TemporalAsOf(...)` — the `history.view` capability gates the endpoints that expose it.
+
+The rest of this section records why R2-1's original answer was replaced. It is kept because R2-22 is otherwise an assertion nobody can check.
 
 ### This gate FAILED. R2-1 needs revisiting.
 

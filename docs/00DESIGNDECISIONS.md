@@ -16,6 +16,44 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — AMENDMENT PENDING · the asset model is wider than IT
+
+**Status: OPEN.** Proposal in [`06ASSETMODELREVISION.md`](06ASSETMODELREVISION.md).
+Two business decisions block it (§5 of that document). **Do not build the Asset
+Register slices until it closes** — both decisions change what an `Asset` is,
+and work done against the current shape would have to be undone.
+
+**What forced it.** `docs/Fujitec India- FAR as on 18-07-2026.xlsx` is the live
+fixed asset register: 7,415 assets, 64 columns. IT is **1,834 of them — 24%**.
+Furniture & Fixtures alone is 2,181. The `Assets` schema was designed for the
+minority: `Asset.Hostname` on the core row, and 1:1 detail tables holding
+processor, memory, MAC and IP.
+
+**What the schema cannot represent at all:**
+
+- depreciation and book value — method, percentage, useful life, opening and
+  closing accumulated, charged for the year, net book value
+- quantity — `Capitalized Qty`, `Disposal Qty`, `Gross Qty`; a row is not
+  always one thing and partial disposal is normal
+- chart of accounts — three code/description pairs per asset
+- insurance policies, disposals, vouchers, GRN, useful life, project linkage
+
+**And one taxonomy where the business runs three:** Asset Category (9), Asset
+Class (13, accounting), TechnicalGroup (342 — Chairs, Dell Laptop, Tool Kit).
+
+**Blocked on:**
+
+1. Does AMS own depreciation, or does SAP remain the system of record?
+2. Is one row one thing, or one line with a quantity? This decides whether
+   allocation, movement and verification must handle partial quantities, which
+   is a far larger change than adding tables.
+
+**Unaffected and already built:** the `IAssetTimeline` write contract, and the
+Identity and Organization modules. The timeline contract is deliberately
+type-agnostic and survives any answer here.
+
+---
+
 ## 2026-08-12 — `ICurrentUser.EmployeeId`
 
 **Deviates from:** the original `ICurrentUser`, which carried only the user id.

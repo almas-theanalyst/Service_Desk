@@ -123,6 +123,23 @@
             declarations; the ticket-number comment states that the sequence
             is global and does not reset each year.
 
+    AMENDMENT PENDING - THE ASSET MODEL IS WIDER THAN OFFICE IT
+    ---------------------------------------------------------------------------
+    Section 3 [Assets] and Section 16 [FieldAssets] are under revision. The
+    live fixed asset register holds 7,415 assets and IT is 1,834 of them - 24%.
+    Furniture & Fixtures alone is 2,181. This script has no representation of
+    depreciation, book value, asset quantity, disposal, chart-of-accounts codes
+    or insurance policies, all of which that register carries; and it has one
+    taxonomy where the business runs three (Asset Category 9, Asset Class 13,
+    TechnicalGroup 342).
+
+    Proposal: docs/06ASSETMODELREVISION.md. Open decision recorded in
+    docs/00DESIGNDECISIONS.md. Two business questions block it, and both change
+    what an Asset IS, so the Asset Register slices are not being built until
+    they are answered.
+
+    Nothing else in this script is affected. Sections 1, 2 and 4-15 stand.
+
     HOW TO RUN
         sqlcmd -S <server> -d AssetManagement -i AMS_Consolidated_Design.sql
 
