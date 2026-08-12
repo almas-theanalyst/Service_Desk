@@ -157,7 +157,11 @@ def endpoint_source(spec):
         gate = f"            .RequireCapability({spec['capability']})"
     else:
         gate = "            .RequireAuthorization()"
-    return f"""using AMS.SharedKernel.Messaging;
+    # Only when the endpoint actually binds it: an unused using is IDE0005,
+    # which this build treats as an error.
+    abstractions = "using AMS.SharedKernel.Abstractions;\n" if "ICurrentUser" in binder else ""
+
+    return f"""{abstractions}using AMS.SharedKernel.Messaging;
 using AMS.SharedKernel.Web.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
