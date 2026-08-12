@@ -1,1 +1,15 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global styles. Component styles belong in the component (docs/04 §1); the
+   only things that live here are the brand tokens and the DevExtreme theme
+   import, which is one theme for the whole app (§3). */
+
+:root {
+  /* Sampled from public/fujitec-logo.png — the mark is the source of truth. */
+  --ams-brand: #ca0012;
+  --ams-brand-contrast: #ffffff;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
