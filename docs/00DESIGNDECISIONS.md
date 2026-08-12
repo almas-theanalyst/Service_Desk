@@ -16,6 +16,88 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Discovery, an endpoint with no user, and a duplicate device
+
+Nine slices, thirty-six tests. Six tables fed by software rather than by
+people.
+
+### The agent is not a user
+
+Its endpoint has **no capability**, and R3-13 says so in the seed's comment. An
+agent has no session, no branches and nobody to grant anything to; it presents
+an API key and holding a live one is the whole of the authorisation. Inventing
+a capability for it would mean a user account per machine, which is how service
+accounts multiply.
+
+That makes it the second anonymous route in the system after sign-in, and it is
+mapped outside the authorised group deliberately — requiring a bearer token
+would make the module unreachable by the software it exists to serve.
+
+### The key is hashed with SHA-256, not a password KDF
+
+An API key is 256 bits of randomness this system generated. There is no
+dictionary to attack and no user who reused it on another site, so the slow
+hashing that protects a chosen password buys nothing — and it would be paid on
+every inventory post from every machine in the company.
+
+`KeyPrefix` is stored in the clear and is what makes authentication one indexed
+read rather than a hash of every key in the table. Comparison is fixed-time
+anyway.
+
+**Every rejection says the same thing.** No key, unknown key, revoked key: one
+message. Telling an agent which would tell anybody probing the endpoint which
+of their guesses was closest. A test holds it.
+
+**Forbidden, not 401.** The kernel has no `Unauthorized` kind and `SignIn`
+already answers a bad password with `Forbidden`. Adding a kind for this one
+endpoint would leave the codebase answering the same question two ways; the
+inconsistency with HTTP convention is noted and deliberate.
+
+### A test found a duplicate device
+
+`FindDeviceAsync` matched on serial, then fell back to hostname **only where
+the stored serial was null**. So an agent that read a serial last week and
+could not read it today — a driver update, a permissions change, a virtual
+machine — created a second device row and silently split the machine's history
+in two.
+
+Now: with a serial, match the serial, else a same-hostname device that has none
+yet (and fill it in). With no serial, match the hostname alone, most recently
+seen. The test that caught it was not aimed at this; it simply reported the
+same machine twice with different fields, which is what a real agent does when
+something changes.
+
+### Rules the ingest keeps
+
+- **It decides nothing.** A new machine lands in the queue as `New` and waits
+  for a person. It may be a contractor's laptop, a test rig, or something
+  already on the register under another name — an agent that created assets
+  would fill the register with them.
+- **Silence is not a mass uninstall.** An agent that could not enumerate
+  software sends nothing, and nothing must not be read as "everything was
+  removed".
+- **Uninstalled software is marked, not deleted.** A licence audit asks what
+  was installed during a period, not what is installed today.
+- **A title is counted by DISTINCT machine.** Two versions on one laptop is one
+  seat; counting rows would make every upgrade look like a breach.
+- **Health is one current row plus history.** A screen asking "how is this
+  machine" wants one answer; a drive that has been filling for a month is a
+  different problem from one that filled yesterday, and only the trend tells
+  them apart.
+
+### Undecided is not unlicensed
+
+A title nobody has catalogued comes back as `IsInCatalogue = false`, separate
+from `IsOverLicensed`. Showing the two the same way would make every newly
+installed title look like a compliance breach — which is how a compliance
+screen stops being read.
+
+**Verified:** 817 tests, 0 failures. Parity 1,569 objects across twelve schemas.
+
+**Documents updated:** `AMS_Consolidated_Design_v2.sql` §capability seed (R3-13).
+
+---
+
 ## 2026-08-12 — Verification, and telling a retry from a conflict
 
 Five slices, thirty-three tests. Two tables, and the most interesting pair of

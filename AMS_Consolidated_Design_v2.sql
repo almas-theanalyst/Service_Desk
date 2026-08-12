@@ -3267,6 +3267,16 @@ FROM (VALUES
         (N'verification.run',       N'Verification', N'Record a sighting or a bulk count against the open cycle.'), -- R3-12
         (N'verification.view',      N'Verification', N'Read verification results and the exception report.'),       -- R3-12
         (N'verification.manage',    N'Verification', N'Open and close verification cycles.'),                       -- R3-12
+        /*  R3-13: Discovery had none. Note what is NOT here: the agent's own
+            endpoint has no capability at all. An agent is not a user - it has
+            no session, no branches and nobody to grant anything to - so it
+            authenticates with an API key and is authorised by holding one.
+            Inventing a capability for it would mean creating a user account
+            per machine, which is how service accounts multiply. */
+        (N'discovery.view',         N'Discovery',   N'Read discovered devices, health and installed software.'),  -- R3-13
+        (N'discovery.manage',       N'Discovery',   N'Link a discovered device to an asset, or ignore it.'),      -- R3-13
+        (N'agent-key.manage',       N'Discovery',   N'Issue and revoke agent API keys.'),                         -- R3-13
+        (N'software-catalog.manage', N'Discovery',  N'Maintain the software catalogue and licence counts.'),      -- R3-13
         /*  R3-4: the register's own capabilities. Revision 2 seeded field-asset.*
             and nothing else for [Assets], so every Asset screen would have
             declared a capability no administrator could grant - the failure

@@ -40,7 +40,7 @@ param(
     [string[]] $Schemas  = @(
         'Identity', 'Organization', 'Assets', 'Allocations',
         'Movements', 'Transfers', 'ServiceDesk', 'ServiceLevel', 'Notifications',
-        'Contracts', 'Verification'),
+        'Contracts', 'Verification', 'Discovery'),
     [string]   $FromScriptDb = 'AMS_FromScript',
     [string]   $FromMigrationsDb = 'AMS_FromMigrations'
 )

@@ -9,6 +9,7 @@ using AMS.Modules.Movements;
 using AMS.Modules.Organization;
 using AMS.Modules.ServiceDesk;
 using AMS.Modules.Contracts;
+using AMS.Modules.Discovery;
 using AMS.Modules.Notifications;
 using AMS.Modules.ServiceLevel;
 using AMS.Modules.Verification;
@@ -93,6 +94,7 @@ builder.Services.AddServiceLevelModule(builder.Configuration);
 builder.Services.AddNotificationsModule(builder.Configuration);
 builder.Services.AddContractsModule(builder.Configuration);
 builder.Services.AddVerificationModule(builder.Configuration);
+builder.Services.AddDiscoveryModule(builder.Configuration);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -120,6 +122,7 @@ app.MapServiceLevelModule();
 app.MapNotificationsModule();
 app.MapContractsModule();
 app.MapVerificationModule();
+app.MapDiscoveryModule();
 
 app.MapHealthEndpoints();
 
