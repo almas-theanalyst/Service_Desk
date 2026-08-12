@@ -15,6 +15,8 @@ ams/
 │  │   ├─ Program.cs
 │  │   └─ appsettings.json
 │  ├─ AMS.SharedKernel/               # Result<T>, Error, IDispatcher, base types, NO business logic
+│  ├─ AMS.SharedKernel.Web/           # ToHttpResult, RequireCapability. HTTP only, no business logic.
+│  │                                  #   Modules MAY reference this one — see docs/00DESIGNDECISIONS.md
 │  ├─ AMS.Infrastructure/             # Cross-cutting: auth, outbox drain, file storage, clock
 │  ├─ Modules/
 │  │  ├─ AMS.Modules.Identity/

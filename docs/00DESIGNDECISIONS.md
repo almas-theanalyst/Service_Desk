@@ -1,0 +1,199 @@
+# AMS — 00 Design Decisions and Deviations
+
+Every departure from the reviewed design, and every decision the standards did
+not already settle, is recorded here **on the day it is made**.
+
+The reason this file exists: `AMS_Consolidated_Design_v2.sql` is the reviewed
+reference and the five standards documents describe how it is built. When
+reality disagrees with either — because SQL Server behaves differently than
+assumed, or an analyzer rejects a documented shape — the fix is a **decision**,
+written down, never a quiet edit. Several developers on several different tools
+work here; an undocumented deviation is indistinguishable from a mistake, and
+the next person will "fix" it back.
+
+**Format.** Newest first. Each entry says what changed, why, what it cost, and
+where the evidence lives. If there is no evidence, say so.
+
+---
+
+## 2026-08-12 — `AMS.SharedKernel.Web`, a new project
+
+**Deviates from:** `01` §1, whose project list has no such project.
+
+**Why.** Every module's `*Endpoint.cs` needs `ToHttpResult` and
+`RequireCapability`. Those helpers touch ASP.NET Core, and there was nowhere
+legal to put them:
+
+- **`AMS.SharedKernel`** must reference *nothing* — the moment it takes an
+  ASP.NET dependency, all sixteen modules and every unit test inherit it.
+- **`AMS.Infrastructure`** is forbidden to modules by `01` §2 (dependencies
+  point inward), and the architecture test enforces that.
+
+**Decision.** A small `AMS.SharedKernel.Web` carrying a `FrameworkReference`
+to `Microsoft.AspNetCore.App`, which modules *are* permitted to reference. It
+holds HTTP concerns only and no business logic.
+
+**Documents updated:** `01` §1 project tree · this file · the architecture test
+carries the exception in a comment beside the rule.
+
+---
+
+## 2026-08-12 — R2-23 · Identity capabilities added to the seed
+
+**Deviates from:** Section 17.6, which seeded capabilities for **new** features
+only.
+
+**Why.** The reference slices declare `user.manage` and `user.view`, and an
+endpoint declaring a capability that is not seeded can never be granted to
+anybody — the screen is simply unreachable. The existing screens have always
+needed these names; nothing had written them down.
+
+**Watch for this in the other fifteen modules.** Every capability an endpoint
+declares must exist in the seed. `02` §10's checklist already says so; this is
+the first time it bit.
+
+**Documents updated:** design script Section 17.6.
+
+---
+
+## 2026-08-12 — R2-22 · `ConcurrencyStamp` replaces `SysStartTime` as the concurrency token
+
+**Deviates from:** R2-1, which nominated `SysStartTime` for the five
+system-versioned tables (`Employee`, `Asset`, `Contract`, `SlaPolicy`,
+`LocationOperationalHour`).
+
+**Why.** R2-1's premise was that `SysStartTime` "is regenerated on every
+UPDATE". Measured against SQL Server 2022, it is not. The period start is
+stamped from the **transaction start time**, and the Windows system clock
+advances in ticks of roughly 1–15 ms, so two updates inside one tick receive
+the same value. 20 of 20 insert-then-update pairs left it unchanged; a 50 ms
+delay changed it every time.
+
+The consequence was a **silent lost update**: the second writer's stale token
+still matched, their `UPDATE` affected one row, and no error was raised
+anywhere. Zero-duration versions are not retained either, so those edits left
+no history row to appeal to.
+
+**Decision.** Add `[ConcurrencyStamp] uniqueidentifier NOT NULL DEFAULT
+(NEWID())` to the five tables and map that as the token. The audit interceptor
+re-generates it on every update. `SysStartTime` returns to doing only what it
+is for — history and `TemporalAsOf`.
+
+**Cost.** 16 bytes per row on five tables. A schema revision before release, so
+no migration of live data.
+
+**Evidence.** `tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs`,
+particularly `Test1b`, which reproduces the lost update rather than hiding it.
+Enforced by `PersistenceConventionTests`.
+
+**Documents updated:** `03` §1 rule 7, §4 · design script header R2-22 and all
+five table declarations.
+
+---
+
+## 2026-08-12 — R2-21 · `ClientCaptureId` on `PhysicalVerification`
+
+**Deviates from:** the original Section 10, which had no client idempotency key.
+
+**Why.** The audit is captured offline and retried, so a lost response and a
+request that never arrived are indistinguishable to the phone. With only
+`UX_PhysicalVerification_OnePerAssetPerCycle`, the server had to answer every
+retry with a conflict — which teaches technicians to ignore conflicts.
+
+**Decision.** `[ClientCaptureId] uniqueidentifier NULL` plus a filtered unique
+index. A phone resending its own capture now gets the existing row and a 200;
+only a second technician verifying the same asset is a 409.
+
+**Documents updated:** `05` §4 and §7 · `03` §7 error-translation table.
+
+---
+
+## 2026-08-12 — R2-20 · `WorkingCondition` CHECK constraint
+
+**Deviates from:** Section 10, where the column had no CHECK — the same defect
+R2-18 fixed on `ServiceRequest.RequestKind`.
+
+**Decision.** Reuse the `AssetHandover.ReturnCondition` vocabulary
+(`Good | MinorDamage | Damaged | NotWorking | Missing`) rather than invent a
+second one. "Damaged" on a return and "Damaged" on an audit should be the same
+word, and an audit needs to be able to say "Missing".
+
+**Open.** If the business wants a distinct audit vocabulary, change it in the
+script first; the mobile app mirrors this list and does not define it.
+
+**Documents updated:** `05` §5 · design script header R2-20.
+
+---
+
+## 2026-08-12 — R2-18, R2-19 · Missing CHECK, and a misleading verification count
+
+`ServiceRequest.RequestKind` had its allowed values in a trailing comment only,
+on the column the entire approval extension keys off. Section 18's table count
+ran before the approval extension built its 8 tables and reported the result as
+the total.
+
+**Documents updated:** design script header.
+
+---
+
+## 2026-08-12 — Rule 4a · The transaction spans modules; the DbContext does not
+
+**Deviates from:** nothing — it *completes* rule 4, which was unimplementable as
+written. `AssetEvent` lives in `[Assets]` and `EmailOutbox` in
+`[Notifications]`, so a handler could not write either through its own module's
+context while one DbContext maps one schema.
+
+**Decision.** Every module context is built on one shared `DbConnection`;
+`UnitOfWorkBehavior` opens one transaction per command and enlists each context
+it resolves. Cross-module writes go through the owning module's `PublicApi`
+write contract. No MSDTC.
+
+**Evidence.** `tests/AMS.PersistenceGates.Tests/GateB_CrossModuleTransaction.cs`
+— two contexts commit together and roll back together.
+
+**Documents updated:** `01` §2 rule 4a and §4 · `02` §4 · `03` §2.
+
+---
+
+## 2026-08-12 — Rule 7a · `RowVersion` is never nullable
+
+Mapping it `byte[]?` produces a **nullable** column, against R2-14's NOT NULL.
+Caught by the schema-parity check on its first run against Identity.
+
+**Enforced by:** `PersistenceConventionTests.RowVersion_is_never_nullable`.
+
+**Documents updated:** `03` §1 rule 7a.
+
+---
+
+## 2026-08-12 — Analyzer decisions that overrule documented samples
+
+The build treats analyzer violations as errors, and three of them disagreed
+with shapes the standards prescribe. Each is resolved once, centrally, in
+`.editorconfig`, with the reason beside it:
+
+| Rule | Decision |
+|---|---|
+| `CA1000` | off — `Result<T>.Success()` is the documented factory shape (02 §3) |
+| `CA1716` | off — the type is named `Error` in 02 §3 and in every handler signature; the reserved keyword is VB's |
+| `VSTHRD103` | demoted — it flags `DbSet.Add` and demands `AddAsync`, which EF's own guidance says not to use |
+
+Two documented **samples** were wrong and were corrected rather than
+suppressed: `OnModelCreating(ModelBuilder b)` and
+`Configure(EntityTypeBuilder<T> e)` both violate `CA1725`, which requires an
+override to keep the base member's parameter names. A sample that fails the
+build teaches the wrong thing.
+
+**Documents updated:** `03` §2 and §3.
+
+---
+
+## 2026-08-12 — `InvariantGlobalization` must stay off
+
+Set `true` in `Directory.Build.props` for size, it makes
+`Microsoft.Data.SqlClient` throw *"Globalization Invariant Mode is not
+supported"* the moment it opens a connection. The API would have built clean,
+started clean, and failed on its first query. Everything here talks to SQL
+Server.
+
+**Found by:** the persistence gates, on their first run.

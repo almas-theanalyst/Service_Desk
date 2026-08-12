@@ -109,15 +109,30 @@ The consequence is not a flaky test. It is a **silent lost update**: the second 
 
 A second consequence follows: SQL Server does not keep a zero-duration history row, so back-to-back edits inside one tick leave **no history version** either — which matters for the `history.view` capability and "view a record as of a past date".
 
-**Recommended fix** — the fallback this section always named. Add to the five system-versioned tables:
+**Fixed in R2-22.** The five system-versioned tables now carry:
 
 ```sql
 [ConcurrencyStamp] uniqueidentifier NOT NULL CONSTRAINT [DF_<Table>_ConcurrencyStamp] DEFAULT (NEWID())
 ```
 
-mapped `IsConcurrencyToken()` and re-stamped by the audit interceptor on every update. It costs 16 bytes per row and a schema revision. `SysStartTime` then goes back to doing only what it is actually for — history — and the token becomes something that changes because *we* changed it, not because the clock happened to move.
+and **that** is the concurrency token:
 
-Until that lands, **do not rely on 412 for `Employee`, `Asset`, `Contract`, `SlaPolicy` or `LocationOperationalHour`.** The tests above are committed and pin the current behaviour, including `Test1b`, which documents the lost update rather than hiding it.
+```csharp
+builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken();
+```
+
+The audit interceptor re-generates it on every update, so the token changes because the application changed the row — not because the clock happened to move. It costs 16 bytes a row.
+
+`SysStartTime` goes back to doing only what it is actually for: history, and `TemporalAsOf` queries. **Do not map it as a concurrency token on any entity**; an architecture test fails the build if you do.
+
+So the rule across the whole model is now uniform:
+
+| Table kind | Token |
+|---|---|
+| ordinary editable table | `RowVersion` — `byte[]`, never `byte[]?` (rule 7a) |
+| the five system-versioned tables | `ConcurrencyStamp` — `Guid` |
+
+`GateA_TemporalConcurrency.cs` stays committed. It no longer guards a decision we rely on, but `Test1b` is the reproduction of why the decision changed, and deleting it would leave R2-22 as an assertion nobody can check.
 
 ## 5. Migrations discipline
 

@@ -56,6 +56,12 @@ public sealed class ModuleBoundaryTests
     {
         // Dependencies point inward. A module that knows about the host cannot
         // be tested without one.
+        //
+        // AMS.SharedKernel.Web is deliberately NOT on this list: every module's
+        // *Endpoint.cs needs the ToHttpResult and RequireCapability helpers,
+        // they cannot live in SharedKernel (which must reference nothing) and
+        // they cannot live in Infrastructure (which modules may not reference).
+        // See docs/00DESIGNDECISIONS.md.
         var forbidden = new[] { "AMS.Api", "AMS.Infrastructure", "AMS.Reporting" };
         var violations = new List<string>();
 

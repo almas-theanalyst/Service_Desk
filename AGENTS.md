@@ -33,6 +33,7 @@ Do not guess a convention. One of these already decided it.
 
 | Document | Owns |
 |---|---|
+| `docs/00DESIGNDECISIONS.md` | every deviation from the reviewed design, why it was made, and the evidence. **Read this before concluding something is a bug.** |
 | `docs/01ARCHITECTURE.md` | module boundaries, vertical slices, the request pipeline. **Wins on conflict about boundaries.** |
 | `docs/02BACKENDCODINGSTANDARDS.md` | C#, naming, `Result<T>`, validation, endpoints, DI |
 | `docs/03DATABASEEFCORESTANDARDS.md` | EF Core mapping, migrations, concurrency, query rules |
@@ -146,6 +147,10 @@ What the build cannot check is in section 3, and that is where review looks.
   constraint and index *names*.
 - **When you change a standard, change the document too.** A rule enforced in
   `.editorconfig` but absent from `docs/` will be undone by the next person.
+- **Every deviation from the design gets an entry in `docs/00DESIGNDECISIONS.md`
+  on the day it is made** — what changed, why, what it cost, where the evidence
+  is. An undocumented deviation is indistinguishable from a mistake, and the
+  next person will "fix" it back.
 
 ## 7. Commits
 

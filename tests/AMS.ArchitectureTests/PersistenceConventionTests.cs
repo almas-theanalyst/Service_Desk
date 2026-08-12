@@ -58,20 +58,22 @@ public sealed class PersistenceConventionTests
         type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), inherit: false)
         || type.Name.StartsWith('<');
 
+    /// <summary>The five system-versioned tables (R2-1).</summary>
+    private static readonly string[] TemporalEntities =
+        ["Employee", "Asset", "Contract", "SlaPolicy", "LocationOperationalHour"];
+
     /// <summary>
     /// R2-1: SQL Server forbids a rowversion column on a system-versioned
-    /// table, so the five temporal entities use SysStartTime instead. An entity
-    /// carrying both would not deploy.
+    /// table. An entity carrying both would simply not deploy.
     /// </summary>
     [Fact]
     public void The_five_temporal_entities_have_no_RowVersion_property()
     {
-        var temporal = new[] { "Employee", "Asset", "Contract", "SlaPolicy", "LocationOperationalHour" };
         var violations = new List<string>();
 
         foreach (var module in Solution.ModuleAssemblies)
         {
-            foreach (var type in module.GetTypes().Where(t => temporal.Contains(t.Name, StringComparer.Ordinal)))
+            foreach (var type in module.GetTypes().Where(t => TemporalEntities.Contains(t.Name, StringComparer.Ordinal)))
             {
                 if (type.GetProperty(RowVersion, BindingFlags.Public | BindingFlags.Instance) is not null)
                 {
@@ -82,7 +84,59 @@ public sealed class PersistenceConventionTests
 
         violations.ShouldBeEmpty(
             "A system-versioned entity declared RowVersion. SQL Server forbids it (R2-1); "
-            + "SysStartTime is the concurrency token on those five tables.");
+            + "ConcurrencyStamp is the token on those five tables (R2-22).");
+    }
+
+    /// <summary>
+    /// R2-22. The five temporal entities carry a <c>ConcurrencyStamp</c>
+    /// instead, because SysStartTime turned out not to change on every update.
+    /// </summary>
+    [Fact]
+    public void The_five_temporal_entities_carry_a_ConcurrencyStamp()
+    {
+        var violations = new List<string>();
+
+        foreach (var module in Solution.ModuleAssemblies)
+        {
+            foreach (var type in module.GetTypes().Where(t => TemporalEntities.Contains(t.Name, StringComparer.Ordinal)))
+            {
+                var stamp = type.GetProperty("ConcurrencyStamp", BindingFlags.Public | BindingFlags.Instance);
+
+                if (stamp is null)
+                {
+                    violations.Add($"{type.FullName} has no ConcurrencyStamp");
+                }
+                else if (stamp.PropertyType != typeof(Guid))
+                {
+                    violations.Add($"{type.FullName}.ConcurrencyStamp is {stamp.PropertyType.Name}, expected Guid");
+                }
+            }
+        }
+
+        violations.ShouldBeEmpty(
+            "A system-versioned entity is missing its ConcurrencyStamp (R2-22). SysStartTime is "
+            + "stamped from the transaction start time and does not move inside a clock tick, so it "
+            + "cannot detect a concurrent write.");
+    }
+
+    /// <summary>
+    /// R2-22 again, from the other side: nothing may nominate a period column
+    /// as a concurrency token any more.
+    /// </summary>
+    [Fact]
+    public void No_entity_maps_SysStartTime_as_a_concurrency_token()
+    {
+        var offenders = Solution.SourceProjects
+            .Where(p => p.Key.StartsWith("AMS.Modules.", StringComparison.Ordinal))
+            .SelectMany(p => p.Value.Directory!.GetFiles("*.cs", SearchOption.AllDirectories))
+            .Where(f => File.ReadAllText(f.FullName) is var text
+                        && text.Contains("SysStartTime", StringComparison.Ordinal)
+                        && text.Contains("IsConcurrencyToken", StringComparison.Ordinal))
+            .Select(f => f.Name)
+            .ToArray();
+
+        offenders.ShouldBeEmpty(
+            "SysStartTime is history, not concurrency (R2-22). Use ConcurrencyStamp.");
     }
 
     /// <summary>
