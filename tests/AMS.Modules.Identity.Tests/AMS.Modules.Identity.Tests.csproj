@@ -22,6 +22,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\AMS.Modules.Identity\AMS.Modules.Identity.csproj" />
+    <!-- For the real JWT issuer. A sign-in test that stubs the token proves
+         nothing about the claims every other module reads. -->
+    <ProjectReference Include="..\..\src\AMS.Infrastructure\AMS.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

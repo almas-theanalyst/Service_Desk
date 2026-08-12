@@ -2,6 +2,7 @@ using AMS.Modules.Identity.Authentication;
 using AMS.Modules.Identity.Domain;
 using AMS.Modules.Identity.Persistence;
 using AMS.Modules.Identity.PublicApi;
+using AMS.Infrastructure.Security;
 using AMS.SharedKernel.Abstractions;
 using AMS.SharedKernel.Persistence;
 using Microsoft.AspNetCore.DataProtection;
@@ -77,6 +78,26 @@ public sealed class IdentityFixture : IAsyncLifetime
     public ISecretProtector Secrets { get; private set; } = null!;
 
     public IMfaChallengeTokens Challenges { get; private set; } = null!;
+
+    /// <summary>
+    /// The real JWT issuer, with a throwaway key.
+    /// </summary>
+    /// <remarks>
+    /// Not a stub. A sign-in that returns an unusable token is a sign-in that
+    /// looks fine in tests and fails at the first request, and the claims it
+    /// writes are what every other module's authorisation reads.
+    /// </remarks>
+    public IAccessTokens AccessTokens { get; } = new JwtAccessTokens(
+        Microsoft.Extensions.Options.Options.Create(new JwtOptions
+        {
+            Issuer = "ams-tests",
+            Audience = "ams-tests",
+            SigningKey = "test-signing-key-that-is-long-enough-32",
+        }),
+        new WallClock());
+
+    /// <summary>Resolves capabilities the way the sign-in path does.</summary>
+    public static EffectiveAccess NewEffectiveAccess(IdentityDbContext context) => new(context);
 
     public SqlErrorTranslator SqlErrors { get; } = new SqlErrorTranslator()
         .Register("UX_User_Username", "User.UsernameTaken", "That username is already in use.")

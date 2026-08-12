@@ -25,10 +25,12 @@ using AMS.Modules.Assets.Persistence;
 using AMS.Modules.Assets.PublicApi;
 using AMS.SharedKernel.Messaging;
 using AMS.SharedKernel.Persistence;
+using AMS.SharedKernel.Persistence.Transactions;
+using AMS.SharedKernel.Web.Http;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -47,12 +49,10 @@ public static class AssetsModuleExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var connectionString = configuration.GetConnectionString("Ams")
-            ?? throw new InvalidOperationException("Connection string 'Ams' is not configured.");
-
-        services.AddDbContext<AssetsDbContext>(options =>
-            options.UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable(
-                "__EFMigrationsHistory", AssetsDbContext.SchemaName)));
+        // Not AddDbContext with a connection string: the context is built on the
+        // REQUEST'S connection so one transaction can span modules (rule 4a).
+        // A context that opened its own connection could not take part.
+        services.AddModuleDbContext<AssetsDbContext>(AssetsDbContext.SchemaName);
 
         // The rule 4a write contract. Other modules append to an asset's
         // timeline through this and never touch [Assets] tables directly.
@@ -120,7 +120,11 @@ public static class AssetsModuleExtensions
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var group = endpoints.MapGroup("/api/v1/assets").RequireAuthorization();
+        var group = endpoints.MapGroup("/api/v1/assets")
+            .RequireAuthorization()
+            // Shape checks run before the endpoint, so no endpoint has to
+            // remember to ask (02 §6).
+            .AddEndpointFilter<ValidationEndpointFilter>();
 
         // The register itself. Mapped first because its routes are the bare
         // group root and /{id}, and a later /{id:int} would otherwise be

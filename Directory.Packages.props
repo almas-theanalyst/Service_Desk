@@ -39,6 +39,25 @@
   <ItemGroup Label="API">
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.11" />
+    <!--
+      Bearer tokens. The capability set travels IN the token, which is what
+      keeps [Identity] out of the path of every request in every other module
+      (01 §2 rule 2).
+    -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.11" />
+    <!-- 8.19.2, matching what JwtBearer 10.0.11 pulls in. Anything lower is a
+         downgrade NuGet refuses, and pinning it here keeps the two in step. -->
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Composition — used by the persistence kernel">
+    <!--
+      The dispatcher lives in AMS.SharedKernel.Persistence and needs to resolve
+      handlers and log a rollback. Abstractions only: that project must not
+      drag a container implementation into every module that references it.
+    -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.11" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.11" />
   </ItemGroup>
 
   <ItemGroup Label="Transitive pins — security">
@@ -82,6 +101,9 @@
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.13.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.11" />
+    <!-- Boots the real host over HTTP. The composition root is the one
+         thing a handler test cannot reach. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.11" />
   </ItemGroup>
 
 </Project>

@@ -200,7 +200,9 @@ public sealed class SignInTests(IdentityFixture fixture)
     private async Task<SharedKernel.Results.Result<SignInResponse>> HandleAsync(string username, string password)
     {
         await using var context = fixture.NewContext();
-        var handler = new SignInHandler(context, fixture.Hasher, fixture.Challenges, fixture.Clock);
+        var handler = new SignInHandler(
+            context, fixture.Hasher, fixture.Challenges,
+            IdentityFixture.NewEffectiveAccess(context), fixture.AccessTokens, fixture.Clock);
         return await handler.HandleAsync(new SignInCommand(username, password), TestContext.Current.CancellationToken);
     }
 }

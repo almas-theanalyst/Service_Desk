@@ -26,10 +26,12 @@ using AMS.Modules.Identity.Persistence;
 using AMS.Modules.Identity.PublicApi;
 using AMS.SharedKernel.Messaging;
 using AMS.SharedKernel.Persistence;
+using AMS.SharedKernel.Persistence.Transactions;
+using AMS.SharedKernel.Web.Http;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -48,17 +50,20 @@ public static class IdentityModuleExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var connectionString = configuration.GetConnectionString("Ams")
-            ?? throw new InvalidOperationException("Connection string 'Ams' is not configured.");
-
-        services.AddDbContext<IdentityDbContext>(options =>
-            options.UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable(
-                "__EFMigrationsHistory", IdentityDbContext.SchemaName)));
+        // Not AddDbContext with a connection string: the context is built on the
+        // REQUEST'S connection so one transaction can span modules (rule 4a).
+        // A context that opened its own connection could not take part.
+        services.AddModuleDbContext<IdentityDbContext>(IdentityDbContext.SchemaName);
 
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddScoped<ISecretProtector, DataProtectionSecretProtector>();
         services.AddScoped<IMfaChallengeTokens, MfaChallengeTokens>();
         services.AddScoped<ITotpCodes, TotpCodes>();
+
+        // Shared by the sign-in slices and GetUserCapabilities, so the screen
+        // that shows somebody's access and the token that grants it cannot
+        // disagree.
+        services.AddScoped<EffectiveAccess>();
 
         AddHandlers(services);
 
@@ -90,7 +95,11 @@ public static class IdentityModuleExtensions
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var group = endpoints.MapGroup("/api/v1/identity").RequireAuthorization();
+        var group = endpoints.MapGroup("/api/v1/identity")
+            .RequireAuthorization()
+            // Shape checks run before the endpoint, so no endpoint has to
+            // remember to ask (02 §6).
+            .AddEndpointFilter<ValidationEndpointFilter>();
 
         // Sign In screen. Both are anonymous: there is nobody to authorise yet.
         SignInEndpoint.Map(group);

@@ -36,6 +36,16 @@ public static class ResultExtensions
             : Failure(result.Error!);
     }
 
+    /// <summary>
+    /// The same mapping, for a failure produced before any handler ran — the
+    /// validation filter is the only caller.
+    /// </summary>
+    public static IResult ToHttpResult(this Error error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        return Failure(error);
+    }
+
     private static ProblemHttpResult Failure(Error error) => error.Kind switch
     {
         ErrorKind.NotFound => TypedResults.Problem(error.Message, statusCode: StatusCodes.Status404NotFound, title: error.Code),

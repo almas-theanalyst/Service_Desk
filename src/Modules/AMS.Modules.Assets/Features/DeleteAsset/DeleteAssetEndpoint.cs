@@ -16,13 +16,17 @@ public static class DeleteAssetEndpoint
     {
         ArgumentNullException.ThrowIfNull(group);
 
+        // The reason is a query parameter, not a body. Minimal API refuses to
+        // infer a body on DELETE - the host returns 500 for every route in the
+        // application, not just this one, because endpoint building fails as a
+        // whole. Only booting the host finds it; a handler test cannot.
         group.MapDelete("/{id:int}", async (
                 int id,
-                DeleteAssetRequest request,
+                string? reason,
                 IDispatcher dispatcher,
                 CancellationToken ct) =>
             {
-                var message = DeleteAssetMapper.ToCommand(request, id);
+                var message = DeleteAssetMapper.ToCommand(new DeleteAssetRequest(reason), id);
                 var result = await dispatcher.SendAsync(message, ct);
 
                 return result.ToHttpResult();

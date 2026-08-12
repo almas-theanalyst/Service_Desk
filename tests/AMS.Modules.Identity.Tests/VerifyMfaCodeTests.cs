@@ -179,7 +179,9 @@ public sealed class VerifyMfaCodeTests(IdentityFixture fixture)
     {
         await using var context = fixture.NewContext();
         var handler = new VerifyMfaCodeHandler(
-            context, fixture.Challenges, fixture.Totp, fixture.Secrets, fixture.Hasher, fixture.Clock);
+            context, fixture.Challenges, fixture.Totp, fixture.Secrets,
+            IdentityFixture.NewEffectiveAccess(context), fixture.AccessTokens,
+            fixture.Hasher, fixture.Clock);
         return await handler.HandleAsync(
             new VerifyMfaCodeCommand(token, code), TestContext.Current.CancellationToken);
     }

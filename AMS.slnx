@@ -4,6 +4,7 @@
     <Project Path="src/AMS.Infrastructure/AMS.Infrastructure.csproj" />
     <Project Path="src/AMS.Reporting/AMS.Reporting.csproj" />
     <Project Path="src/AMS.SharedKernel.Web/AMS.SharedKernel.Web.csproj" />
+    <Project Path="src/AMS.SharedKernel.Persistence/AMS.SharedKernel.Persistence.csproj" />
     <Project Path="src/AMS.SharedKernel/AMS.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
@@ -25,6 +26,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AMS.ArchitectureTests/AMS.ArchitectureTests.csproj" />
+    <Project Path="tests/AMS.Api.Tests/AMS.Api.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Assets.Tests/AMS.Modules.Assets.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Identity.Tests/AMS.Modules.Identity.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Organization.Tests/AMS.Modules.Organization.Tests.csproj" />

@@ -16,6 +16,79 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — The API composition root: the slices are now reachable
+
+`Program.cs` was four lines returning "Hello World!". Seventy tested slices,
+none of them served. This wires them: `SystemClock`, `ICurrentUser` from claims,
+a dispatcher with one transaction per command, capability policies, JWT
+issuing and validation, and health endpoints.
+
+**315 tests, 12 of them booting the real host over HTTP.** Parity unchanged at
+1,665 objects.
+
+### A fourth kernel project, for the same reason there was a third
+
+`AMS.SharedKernel` says in its own `.csproj` that it must reference **nothing**.
+The unit of work needs `DbContext` and `DbConnection`; the web kernel has
+ASP.NET but not EF; and modules may not reference the host or infrastructure.
+So `AMS.SharedKernel.Persistence` exists — the same split, for the same reason,
+as `AMS.SharedKernel.Web`.
+
+### Rule 4a is now a mechanism, not a note
+
+`UnitOfWork` holds **one `SqlConnection` per request**; every module context is
+built on it via `AddModuleDbContext` instead of a connection string. The
+dispatcher opens one transaction per command. GateB proved this works; this is
+it wired into every request.
+
+Enlistment is an interceptor, not a line in each handler, because a handler
+that forgets does not throw — it commits half a command while the rest rolls
+back, which is the exact failure the design is arranged to prevent.
+
+### `IPersistsOnFailure`, and why the exception is explicit
+
+Commands roll back on failure. `SignIn` increments the failed-attempt counter
+and *then* refuses, and its own remarks say a rollback there "would hand an
+attacker unlimited guesses". Rather than weaken the rule for everybody, the
+command declares itself: `IPersistsOnFailure`, one implementation, and a test
+that five wrong passwords still lock the account.
+
+### Three defects only booting the host could find
+
+1. **`DELETE /assets/{id}` inferred a request body.** Minimal API refuses that,
+   and endpoint building fails *for the whole application* — every route
+   returned 500, including `/health/live`. The reason is a query parameter now.
+2. **`UnitOfWork` implemented only `IAsyncDisposable`.** The container throws
+   when anything disposes its scope synchronously, which is what every
+   background job and EF tooling entry point does.
+3. **The enlistment interceptor only hooked `SavingChanges`.** A handler's first
+   statement is a read, and a read on a connection with a pending transaction
+   is refused outright — so every request died before reaching a save. It hooks
+   commands as well now.
+
+None of these was reachable from a handler test. That is the argument for
+`AMS.Api.Tests` existing at all.
+
+### Validation moved to the HTTP edge
+
+The dispatcher validated the **Command**; every validator in this solution
+targets the **Request**. So validation silently never ran — a 400 case
+returned 201. It is an endpoint filter on each module's group now, which is
+also the only place the Request exists.
+
+### Consequence worth knowing
+
+Capabilities travel **in the token**, resolved once at sign-in. That is what
+keeps `[Identity]` out of the path of every request in every other module
+(rule 2). The cost: a capability change reaches somebody when their next token
+is issued, not instantly. Locking an account is the case that cannot wait, and
+lockout is checked at sign-in, so a locked user cannot get a new token.
+
+`EffectiveAccess` is shared by the sign-in path and `GetUserCapabilities` on
+purpose: the query is what an administrator reads off the screen to check
+somebody's access, and two copies of "a deny beats a role grant" is two chances
+for that screen to be a lie.
+
 ## 2026-08-12 — The Assets master-data screens, and a silent write bug they found
 
 Fifteen slices: asset types (with the seven behaviour flags), asset classes,

@@ -425,7 +425,7 @@ public sealed class RolesAndCapabilitiesTests(IdentityFixture fixture)
     private async Task<Result<GetUserCapabilitiesResponse>> ResolveAsync(int userId)
     {
         await using var context = fixture.NewContext();
-        return await new GetUserCapabilitiesHandler(context)
+        return await new GetUserCapabilitiesHandler(context, IdentityFixture.NewEffectiveAccess(context))
             .HandleAsync(new GetUserCapabilitiesQuery(userId), TestContext.Current.CancellationToken);
     }
 
