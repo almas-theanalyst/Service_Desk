@@ -1,3 +1,4 @@
+using AMS.Modules.Notifications.PublicApi.Notifications;
 using AMS.Modules.ServiceDesk.Domain;
 using AMS.Modules.ServiceDesk.Persistence;
 using AMS.SharedKernel.Abstractions;
@@ -11,17 +12,28 @@ namespace AMS.Modules.ServiceDesk.Features.SendRequestEmail;
 /// Send e-mail from a ticket. Catalogue: Send e-mail on Request Detail.
 /// </summary>
 /// <remarks>
-/// This slice writes the message down and stops. Delivery belongs to the
-/// Notifications module through EmailOutbox, so a dead SMTP host retries
-/// instead of losing what somebody wrote; EmailOutboxId is the link back to
-/// that attempt and is filled in when the outbox picks the message up.
-///
+/// <para>
+/// This slice writes the message down and hands it to the Notifications
+/// module's outbox, which is the only thing in this system that talks to a
+/// mail server. A dead SMTP host retries instead of losing what somebody
+/// wrote.
+/// </para>
+/// <para>
+/// The row this module keeps is the ticket's copy of the conversation; the
+/// outbox row is the delivery attempt, and <c>EmailOutboxId</c> joins them. Two
+/// rows rather than one because they answer different questions — "what was
+/// said on this ticket" and "what did we manage to send" — and a ticket whose
+/// history disappeared when a queue was tidied would be the wrong trade.
+/// </para>
+/// <para>
 /// Status is Queued and not Sent, because sending has not happened yet — and
-/// even when it has, SMTP acceptance is not inbox placement. The column
-/// records what we know rather than what we hope.
+/// even when it has, SMTP acceptance is not inbox placement. The column records
+/// what we know rather than what we hope.
+/// </para>
 /// </remarks>
 public sealed class SendRequestEmailHandler(
     ServiceDeskDbContext db,
+    INotifier notifier,
     IClock clock,
     ICurrentUser currentUser)
     : IRequestHandler<SendRequestEmailCommand, SendRequestEmailResponse>
@@ -72,6 +84,21 @@ public sealed class SendRequestEmailHandler(
         // Both saves are inside the command's one transaction, so a failure
         // here leaves neither row.
         await db.SaveChangesAsync(ct);
+
+        // Queued inside the same transaction (rule 4a). A ticket that failed to
+        // save having already e-mailed the requester about it is exactly what
+        // an outbox is for, and it only holds if the insert rolls back with
+        // everything else.
+        message.EmailOutboxId = await notifier.QueueEmailAsync(
+            new OutboundEmail(
+                request.ToAddresses,
+                request.CcAddresses,
+                request.Subject,
+                request.Body,
+                request.IsHtml,
+                EmailSource.ServiceRequest,
+                ticket.Id),
+            ct);
 
         TicketGuards.StampFirstResponse(ticket, now);
         ticket.ModifiedOnUtc = now;

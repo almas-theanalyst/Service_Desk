@@ -1,4 +1,4 @@
-/*
+﻿/*
     ============================================================================
     AssetManagement (AMS) - CONSOLIDATED MODULE-WISE DATABASE DESIGN
     REVISION 2
@@ -3228,6 +3228,23 @@ FROM (VALUES
         (N'support-team.manage',    N'ServiceDesk', N'Maintain support teams and their members.'),
         (N'service-template.manage', N'ServiceDesk', N'Maintain reusable service request templates.'),
         (N'import.run',             N'DataImport',  N'Rehearse and commit spreadsheet imports.'),
+        /*  R3-10: Notifications had NO capabilities at all. Every e-mail in
+            the system goes through this module's outbox, and until now nothing
+            could be granted to look at it - so a message that failed to send
+            was invisible to everybody, which defeats the point of having an
+            outbox rather than sending inline.
+
+            Sixth module in a row. The pattern is settled and written down in
+            docs/00DESIGNDECISIONS.md: the seed is written when the SCREENS
+            are, not when the tables are, because until a screen exists nobody
+            knows what it needs permission to do.
+
+            There is no capability for reading your own notifications. Every
+            signed-in user reads their own, and a capability would be a lie:
+            withdrawing it would stop somebody being told things about their
+            own work. */
+        (N'email-setting.manage',   N'Notifications', N'Configure SMTP profiles and the sending address.'),   -- R3-10
+        (N'outbox.manage',          N'Notifications', N'Read the e-mail queue and requeue a failed message.'), -- R3-10
         /*  R3-4: the register's own capabilities. Revision 2 seeded field-asset.*
             and nothing else for [Assets], so every Asset screen would have
             declared a capability no administrator could grant - the failure

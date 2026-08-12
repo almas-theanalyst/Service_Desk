@@ -12,6 +12,7 @@ using AMS.Modules.ServiceDesk.Features.RaiseServiceRequest;
 using AMS.Modules.ServiceDesk.Features.SearchMyRequests;
 using AMS.Modules.ServiceDesk.Features.SearchRequestQueue;
 using AMS.Modules.ServiceDesk.Features.SendRequestEmail;
+using AMS.Modules.Notifications.PublicApi.Notifications;
 using AMS.Modules.ServiceLevel.PublicApi.ServiceLevel;
 using AMS.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
@@ -831,6 +832,30 @@ public sealed class TicketTests(ServiceDeskFixture fixture)
     }
 
     [Fact]
+    public async Task An_e_mail_is_handed_to_the_outbox()
+    {
+        // The only thing in this system that talks to a mail server. Sending
+        // inline would lose the message when SMTP is down, and nobody would
+        // find out.
+        await fixture.ResetAsync();
+        var raised = await RaiseAsync("Cannot print");
+
+        var sent = await SendEmailAsync(raised.Value.Id, "user@fujitec.co.in");
+
+        var queued = fixture.Notifier.Queued.Single();
+        queued.ToAddress.ShouldBe("user@fujitec.co.in");
+        queued.SourceType.ShouldBe(EmailSource.ServiceRequest);
+        queued.SourceId.ShouldBe(raised.Value.Id);
+
+        await using var db = fixture.NewContext();
+        var message = await db.RequestEmails.SingleAsync(
+            e => e.Id == sent.Value.Id, TestContext.Current.CancellationToken);
+        // The join between the ticket's copy of the conversation and the
+        // delivery attempt.
+        message.EmailOutboxId.ShouldNotBeNull();
+    }
+
+    [Fact]
     public async Task An_outbound_e_mail_records_who_sent_it()
     {
         // CK_RequestEmail_SentBy demands it, and it is the honest answer.
@@ -993,7 +1018,7 @@ public sealed class TicketTests(ServiceDeskFixture fixture)
     private Task<Result<SendRequestEmailResponse>> SendEmailAsync(int id, string to)
     {
         var handler = new SendRequestEmailHandler(
-            fixture.NewContext(), fixture.Clock, fixture.CurrentUser);
+            fixture.NewContext(), fixture.Notifier, fixture.Clock, fixture.CurrentUser);
 
         return handler.HandleAsync(
             new SendRequestEmailCommand(id, to, null, "Your ticket", "We are on it.", true),

@@ -16,6 +16,108 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Notifications, the thing that actually sends, and R3-10
+
+Three tables, seven slices, a contract and a dispatcher. Thirty-five tests.
+**Notifications is complete**, and it is the module every other one has been
+queuing against without anything draining the queue.
+
+### The outbox now has a second half
+
+`EmailDispatcher` takes messages out, oldest first, sends them, counts the
+attempts and gives up after enough of them. Until now `EmailOutbox` was a table
+that grew.
+
+`ServiceDesk.SendRequestEmail` was already writing a `RequestEmail` row and
+leaving `EmailOutboxId` null. It now queues through `INotifier` inside the same
+transaction (rule 4a) and keeps the id. Two rows rather than one, deliberately:
+the `RequestEmail` row is the ticket's copy of the conversation, the outbox row
+is the delivery attempt, and they answer different questions. A ticket whose
+history vanished when somebody tidied a queue would be the wrong trade.
+
+### R3-10 · Notifications had no capabilities at all
+
+Not a gap in one screen — the module had none. Every e-mail in the system goes
+through its outbox, and nothing could be granted to look at it, so a message
+that failed to send was invisible to everybody. That defeats the entire point
+of queuing rather than sending inline.
+
+`email-setting.manage` and `outbox.manage` are seeded. **Sixth module in a
+row** (R3-4 Assets, R3-5 Allocations, R3-6 Movements, R3-8 Transfers, R3-9
+ServiceDesk, R3-10 Notifications).
+
+There is deliberately no capability for reading your own notifications. Every
+signed-in user reads their own, and a capability would be a lie: withdrawing it
+would stop somebody being told things about their own work.
+
+### The transport is a seam, and it earns its keep three times
+
+`IEmailTransport` sits between the dispatcher and the mail server. The
+dispatcher is testable without one, a site moving to a hosted mail API replaces
+one class, and a development environment can log instead of sending to real
+people. The tests use a transport that can be told to fail a set number of
+times, which is the only reliable way to test the part that matters: what
+happens when sending does **not** work.
+
+Nine of the thirty-five tests are about failure.
+
+### Rules the dispatcher keeps
+
+- **No profile configured means nothing sent and nothing failed.** A site that
+  has not set up SMTP yet has a queue that will send the moment it does;
+  burning the attempt counter meanwhile would exhaust it before the first real
+  try.
+- **Every failure is the same failure.** A refused address and a host that is
+  down both mean "not sent", and guessing which from an exception type is how a
+  transient outage becomes a permanent one.
+- **Requeue resets the attempt count to zero.** Somebody presses it because
+  they have fixed what stopped the message; giving it one last try before it
+  fails again would make the button useless in exactly the case it exists for.
+- **A sent message cannot be requeued.** It would send twice and the person
+  pressing the button would have no way of knowing.
+- **A full batch skips the sleep.** Otherwise a backlog of a thousand drains at
+  twenty every fifteen seconds — a quarter of an hour to say something that was
+  urgent when it was queued.
+- **The hosted service never throws.** A faulting `BackgroundService` takes the
+  host with it by default, and losing the API because a mail server is
+  unreachable would be a spectacular trade.
+
+### Its own protector, not Identity's
+
+`SmtpPasswordProtector` has purpose `AMS.Notifications.SmtpPassword`. docs/03
+§8 says the purpose is part of the contract, and a purpose shared between two
+kinds of secret means rotating a key for one breaks the other — an MFA
+re-enrolment for every user because somebody changed an SMTP password would be
+a memorable way to learn that. Each module storing a secret owns its protector.
+
+A test writes a password through the settings slice and reads it back through
+the dispatcher, over a real ephemeral key ring. A pass-through fake would have
+proved nothing about that.
+
+### The first logging in this codebase
+
+`DispatcherLog` is source-generated `[LoggerMessage]` methods, because CA1873
+objects to `logger.LogWarning(...)` with computed arguments and is right to:
+the call evaluates and boxes them whether or not the level is enabled, and this
+runs every fifteen seconds for the life of the process.
+
+The pattern for anything else that logs: messages in one place per component,
+with their levels and ids, so a reader can see everything a thing can say
+without reading what it does.
+
+### Still not built
+
+The two workers this module was meant to unblock — approval reminders and SLA
+escalation — are **not** in this change. `INotifier` is what they were waiting
+for and it now exists; each belongs in its own module, next to the rules it
+fires on, and each is a piece of work with its own tests.
+
+**Verified:** 660 tests, 0 failures. Parity 1,371 objects across nine schemas.
+
+**Documents updated:** `AMS_Consolidated_Design_v2.sql` §capability seed (R3-10).
+
+---
+
 ## 2026-08-12 — ServiceLevel pass 2, and the null due dates finally filled in
 
 Five slices, a calculator, and the contract that closes a loop opened two

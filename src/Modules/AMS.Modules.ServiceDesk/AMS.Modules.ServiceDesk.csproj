@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\AMS.SharedKernel\AMS.SharedKernel.csproj" />
     <ProjectReference Include="..\AMS.Modules.Identity.PublicApi\AMS.Modules.Identity.PublicApi.csproj" />
+    <ProjectReference Include="..\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
     <ProjectReference Include="..\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
     <ProjectReference Include="..\AMS.Modules.ServiceLevel.PublicApi\AMS.Modules.ServiceLevel.PublicApi.csproj" />
     <ProjectReference Include="..\..\AMS.SharedKernel.Persistence\AMS.SharedKernel.Persistence.csproj" />

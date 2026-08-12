@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\src\Modules\AMS.Modules.Identity.PublicApi\AMS.Modules.Identity.PublicApi.csproj" />
     <ProjectReference Include="..\..\src\Modules\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
     <ProjectReference Include="..\..\src\Modules\AMS.Modules.ServiceLevel.PublicApi\AMS.Modules.ServiceLevel.PublicApi.csproj" />
+    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

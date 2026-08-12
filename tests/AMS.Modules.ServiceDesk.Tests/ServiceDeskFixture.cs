@@ -50,6 +50,9 @@ public sealed class ServiceDeskFixture : IAsyncLifetime
     /// </summary>
     public FakeSlaCalculator Sla { get; } = new();
 
+    /// <summary>The outbox: what this module asked to have sent.</summary>
+    public FakeNotifier Notifier { get; } = new();
+
     /// <summary>
     /// Identity and Organization, as far as approval routing is concerned.
     /// </summary>
@@ -157,6 +160,7 @@ public sealed class ServiceDeskFixture : IAsyncLifetime
     public async Task ResetAsync()
     {
         Sla.Reset();
+        Notifier.Reset();
         await EmptyAsync();
     }
 
