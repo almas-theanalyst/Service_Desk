@@ -94,6 +94,15 @@
             so the token changes because the application changed the row, not
             because the clock happened to move.
             Evidence: tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs
+      R2-26 CustomFieldDefinition.FieldType had no CHECK - the allowed values
+            lived in a trailing comment only, the third instance of the defect
+            R2-7 first fixed (see also R2-18, R2-20). The column decides how
+            every value of that field is read: which of [Value], [ValueNumber],
+            [ValueDate] and [OptionId] carries the answer. A typo would produce
+            a field the write path stores in one column and the read path looks
+            for in another, and the asset would simply appear to have no value.
+            CK_CustomFieldDefinition_Type now enforces
+            Text|Number|Percentage|Date|Boolean|Dropdown.
       R2-21 PhysicalVerification gains [ClientCaptureId] and a filtered
             unique index. The audit is captured offline and retried, so the
             server must be able to tell a phone resending its own capture
@@ -768,7 +777,7 @@ BEGIN
         [AssetCategoryId] int            NOT NULL,
         [FieldName]       nvarchar(80)   NOT NULL,
         [DisplayLabel]    nvarchar(150)  NOT NULL,
-        [FieldType]       nvarchar(20)   NOT NULL,   -- Text|Number|Percentage|Date|Boolean|Dropdown
+        [FieldType]       nvarchar(20)   NOT NULL,   -- enforced by CK_CustomFieldDefinition_Type (R2-26)
         [IsRequired]      bit            NOT NULL,
         [MinValue]        decimal(18,4)  NULL,
         [MaxValue]        decimal(18,4)  NULL,
@@ -781,6 +790,7 @@ BEGIN
         [ModifiedOnUtc]         datetime2     NULL,   -- A
         [ModifiedBy]            nvarchar(100) NULL,   -- A
         CONSTRAINT [PK_CustomFieldDefinition] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_CustomFieldDefinition_Type] CHECK ([FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown')),   -- R2-26
         CONSTRAINT [CK_CustomFieldDefinition_Range] CHECK ([MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue]),
         CONSTRAINT [FK_CustomFieldDefinition_AssetCategory_AssetCategoryId] FOREIGN KEY ([AssetCategoryId]) REFERENCES [Assets].[AssetCategory] ([Id]) ON DELETE NO ACTION
     );

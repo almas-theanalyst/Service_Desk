@@ -1,0 +1,261 @@
+"""
+Slice specifications for the Assets module's Categories, Custom Fields and
+Statuses screens.
+
+Catalogue features 6 and 7 (Define custom fields, Fill custom fields) plus the
+asset status lookup that feature 16's standby statuses are seeded into.
+
+    python build/assets_slices_taxonomy.py
+"""
+from slices import main
+
+NS = "AMS.Modules.Assets"
+PROJECT = "AMS.Modules.Assets"
+MANAGE = "Capabilities.Assets.Manage"
+VIEW = "Capabilities.Assets.View"
+
+SPECS = [
+    # ------------------------------------------------------------ categories
+    {
+        "name": "SearchAssetCategories", "kind": "query", "ns": NS, "project": PROJECT,
+        "summary": "The category tree. Catalogue screen: Categories and Custom Fields.",
+        "capability": VIEW,
+        "verb": "Get", "route": "/categories",
+        "command": [("bool?", "IsActive")],
+        "request": [("bool?", "IsActive")],
+        "response": [("IReadOnlyList<SearchAssetCategoriesResponse.Row>", "Rows")],
+        "responseSummary": "Every category, flat, with its parent id. The client builds the tree.",
+        "responseDocs": {"Rows": "The categories."},
+        "rules": [],
+        "mapArgs": ["request.IsActive"],
+        "mapCall": "request",
+        "bind": "                [AsParameters] SearchAssetCategoriesRequest request,\n",
+    },
+    {
+        "name": "CreateAssetCategory", "kind": "command", "ns": NS, "project": PROJECT,
+        "summary": "Add a category. Catalogue: the category tree.",
+        "capability": MANAGE,
+        "verb": "Post", "route": "/categories",
+        "command": [("string", "CategoryName"), ("int?", "ParentCategoryId")],
+        "request": [("string", "CategoryName"), ("int?", "ParentCategoryId")],
+        "response": [("int", "Id"), ("string", "CategoryName")],
+        "responseSummary": "The new category.",
+        "responseDocs": {"Id": "The new category.", "CategoryName": "Unique, trimmed."},
+        "rules": [
+            "RuleFor(x => x.CategoryName).NotEmpty().MaximumLength(100);",
+            "RuleFor(x => x.ParentCategoryId).GreaterThan(0).When(x => x.ParentCategoryId.HasValue);",
+        ],
+        "mapArgs": ["request.CategoryName.Trim()", "request.ParentCategoryId"],
+        "mapCall": "request",
+        "bind": "                CreateAssetCategoryRequest request,\n",
+        "successStatus": "Status201Created",
+        "result": "ToCreatedResult(response => $\"/api/v1/assets/categories/{response.Id}\")",
+        "otherStatuses": ["Status409Conflict"],
+    },
+    {
+        "name": "UpdateAssetCategory", "kind": "command", "ns": NS, "project": PROJECT,
+        "summary": "Rename a category, move it in the tree, or retire it.",
+        "capability": MANAGE,
+        "verb": "Put", "route": "/categories/{id:int}",
+        "command": [("int", "Id"), ("string", "CategoryName"), ("int?", "ParentCategoryId"),
+                    ("bool", "IsActive")],
+        "request": [("string", "CategoryName"), ("int?", "ParentCategoryId"), ("bool", "IsActive")],
+        "response": [("int", "Id"), ("string", "CategoryName"), ("bool", "IsActive")],
+        "responseSummary": "The updated category.",
+        "responseDocs": {
+            "Id": "The category edited.",
+            "CategoryName": "Unique, trimmed.",
+            "IsActive": "Retiring is deactivation: assets and custom fields point here.",
+        },
+        "rules": [
+            "RuleFor(x => x.CategoryName).NotEmpty().MaximumLength(100);",
+            "RuleFor(x => x.ParentCategoryId).GreaterThan(0).When(x => x.ParentCategoryId.HasValue);",
+        ],
+        "mapArgs": ["id", "request.CategoryName.Trim()", "request.ParentCategoryId", "request.IsActive"],
+        "mapCall": "request, id",
+        "mapExtra": [("int", "id")],
+        "bind": "                int id,\n                UpdateAssetCategoryRequest request,\n",
+        "otherStatuses": ["Status404NotFound", "Status409Conflict"],
+    },
+
+    # -------------------------------------------------------------- statuses
+    {
+        "name": "SearchAssetStatuses", "kind": "query", "ns": NS, "project": PROJECT,
+        "summary": "The asset status lookup. Catalogue screen: Asset Statuses.",
+        "capability": VIEW,
+        "verb": "Get", "route": "/statuses",
+        "command": [("bool?", "IsActive")],
+        "request": [("bool?", "IsActive")],
+        "response": [("IReadOnlyList<SearchAssetStatusesResponse.Row>", "Rows")],
+        "responseSummary": "Every status, in display order.",
+        "responseDocs": {"Rows": "The statuses."},
+        "rules": [],
+        "mapArgs": ["request.IsActive"],
+        "mapCall": "request",
+        "bind": "                [AsParameters] SearchAssetStatusesRequest request,\n",
+    },
+    {
+        "name": "CreateAssetStatus", "kind": "command", "ns": NS, "project": PROJECT,
+        "summary": "Add an asset status. Catalogue: Status lookup maintenance.",
+        "capability": MANAGE,
+        "verb": "Post", "route": "/statuses",
+        "command": [("string", "StatusName"), ("bool", "IsTerminal"), ("int", "DisplayOrder")],
+        "request": [("string", "StatusName"), ("bool", "IsTerminal"), ("int?", "DisplayOrder")],
+        "response": [("int", "Id"), ("string", "StatusName"), ("bool", "IsTerminal")],
+        "responseSummary": "The new status.",
+        "responseDocs": {
+            "Id": "The new status.",
+            "StatusName": "Unique, trimmed.",
+            "IsTerminal": "A terminal status ends the asset's working life - Scrapped is one. "
+                          "An asset in a terminal status cannot be allocated again.",
+        },
+        "rules": [
+            "RuleFor(x => x.StatusName).NotEmpty().MaximumLength(50);",
+            "RuleFor(x => x.DisplayOrder).GreaterThanOrEqualTo(0).When(x => x.DisplayOrder.HasValue);",
+        ],
+        "mapArgs": ["request.StatusName.Trim()", "request.IsTerminal", "request.DisplayOrder ?? 0"],
+        "mapCall": "request",
+        "bind": "                CreateAssetStatusRequest request,\n",
+        "successStatus": "Status201Created",
+        "result": "ToCreatedResult(response => $\"/api/v1/assets/statuses/{response.Id}\")",
+        "otherStatuses": ["Status409Conflict"],
+    },
+    {
+        "name": "UpdateAssetStatus", "kind": "command", "ns": NS, "project": PROJECT,
+        "summary": "Rename a status, reorder it, or retire it.",
+        "capability": MANAGE,
+        "verb": "Put", "route": "/statuses/{id:int}",
+        "command": [("int", "Id"), ("string", "StatusName"), ("bool", "IsTerminal"),
+                    ("int", "DisplayOrder"), ("bool", "IsActive")],
+        "request": [("string", "StatusName"), ("bool", "IsTerminal"), ("int?", "DisplayOrder"),
+                    ("bool", "IsActive")],
+        "response": [("int", "Id"), ("string", "StatusName"), ("bool", "IsActive")],
+        "responseSummary": "The updated status.",
+        "responseDocs": {
+            "Id": "The status edited.",
+            "StatusName": "Unique, trimmed.",
+            "IsActive": "Retiring is deactivation: assets currently in this status keep it.",
+        },
+        "rules": [
+            "RuleFor(x => x.StatusName).NotEmpty().MaximumLength(50);",
+            "RuleFor(x => x.DisplayOrder).GreaterThanOrEqualTo(0).When(x => x.DisplayOrder.HasValue);",
+        ],
+        "mapArgs": ["id", "request.StatusName.Trim()", "request.IsTerminal",
+                    "request.DisplayOrder ?? 0", "request.IsActive"],
+        "mapCall": "request, id",
+        "mapExtra": [("int", "id")],
+        "bind": "                int id,\n                UpdateAssetStatusRequest request,\n",
+        "otherStatuses": ["Status404NotFound", "Status409Conflict"],
+    },
+
+    # --------------------------------------------------------- custom fields
+    {
+        "name": "GetCategoryCustomFields", "kind": "query", "ns": NS, "project": PROJECT,
+        "summary": "The custom fields defined for one category, with their dropdown "
+                   "options. Catalogue: Define custom fields.",
+        "capability": VIEW,
+        "verb": "Get", "route": "/categories/{categoryId:int}/custom-fields",
+        "command": [("int", "AssetCategoryId"), ("bool", "IncludeInactive")],
+        "request": [("int", "AssetCategoryId"), ("bool?", "IncludeInactive")],
+        "response": [("int", "AssetCategoryId"),
+                     ("IReadOnlyList<GetCategoryCustomFieldsResponse.Row>", "Rows")],
+        "responseSummary": "What the asset form must render for this category.",
+        "responseDocs": {
+            "AssetCategoryId": "The category asked about.",
+            "Rows": "Its fields, in display order.",
+        },
+        "rules": ["RuleFor(x => x.AssetCategoryId).GreaterThan(0);"],
+        "mapArgs": ["request.AssetCategoryId", "request.IncludeInactive ?? false"],
+        "mapCall": "new GetCategoryCustomFieldsRequest(categoryId, includeInactive)",
+        "bind": "                int categoryId,\n                bool? includeInactive,\n",
+        "otherStatuses": ["Status404NotFound"],
+    },
+    {
+        "name": "DefineCustomField", "kind": "command", "ns": NS, "project": PROJECT,
+        "summary": "Add a custom field to a category. Catalogue: Define custom fields - "
+                   "type, required flag, range and dropdown options.",
+        "capability": MANAGE,
+        "verb": "Post", "route": "/categories/{categoryId:int}/custom-fields",
+        "command": [("int", "AssetCategoryId"), ("string", "FieldName"), ("string", "DisplayLabel"),
+                    ("string", "FieldType"), ("bool", "IsRequired"), ("decimal?", "MinValue"),
+                    ("decimal?", "MaxValue"), ("string?", "ValidationRegex"), ("string?", "DefaultValue"),
+                    ("int", "DisplayOrder"), ("IReadOnlyList<string>", "Options")],
+        "request": [("string", "FieldName"), ("string", "DisplayLabel"), ("string", "FieldType"),
+                    ("bool", "IsRequired"), ("decimal?", "MinValue"), ("decimal?", "MaxValue"),
+                    ("string?", "ValidationRegex"), ("string?", "DefaultValue"), ("int?", "DisplayOrder"),
+                    ("IReadOnlyList<string>?", "Options")],
+        "response": [("int", "Id"), ("string", "FieldName"), ("string", "FieldType"),
+                     ("IReadOnlyList<string>", "Options")],
+        "responseSummary": "The new field definition.",
+        "responseDocs": {
+            "Id": "The new field.",
+            "FieldName": "Unique within the category.",
+            "FieldType": "One of Text, Number, Percentage, Date, Boolean, Dropdown (R2-26).",
+            "Options": "The dropdown values, empty for every other type.",
+        },
+        "rules": [
+            "RuleFor(x => x.FieldName).NotEmpty().MaximumLength(80);",
+            "RuleFor(x => x.DisplayLabel).NotEmpty().MaximumLength(150);",
+            "RuleFor(x => x.FieldType).NotEmpty().MaximumLength(20);",
+            "RuleFor(x => x.ValidationRegex).MaximumLength(300);",
+            "RuleFor(x => x.DefaultValue).MaximumLength(300);",
+            "// CK_CustomFieldDefinition_Range says the same thing in the database.",
+            "// Saying it here too turns a 500 into a message beside the field.",
+            "RuleFor(x => x.MaxValue)",
+            "    .GreaterThanOrEqualTo(x => x.MinValue!.Value)",
+            "    .When(x => x.MinValue.HasValue && x.MaxValue.HasValue);",
+        ],
+        "mapArgs": ["categoryId", "request.FieldName.Trim()", "request.DisplayLabel.Trim()",
+                    "request.FieldType.Trim()", "request.IsRequired", "request.MinValue",
+                    "request.MaxValue",
+                    "string.IsNullOrWhiteSpace(request.ValidationRegex) ? null : request.ValidationRegex.Trim()",
+                    "string.IsNullOrWhiteSpace(request.DefaultValue) ? null : request.DefaultValue.Trim()",
+                    "request.DisplayOrder ?? 0", "request.Options ?? []"],
+        "mapCall": "request, categoryId",
+        "mapExtra": [("int", "categoryId")],
+        "bind": "                int categoryId,\n                DefineCustomFieldRequest request,\n",
+        "successStatus": "Status201Created",
+        "result": "ToCreatedResult(response => "
+                  "$\"/api/v1/assets/categories/{categoryId}/custom-fields/{response.Id}\")",
+        "otherStatuses": ["Status404NotFound", "Status409Conflict"],
+    },
+    {
+        "name": "UpdateCustomField", "kind": "command", "ns": NS, "project": PROJECT,
+        "summary": "Edit a custom field definition or retire it.",
+        "capability": MANAGE,
+        "verb": "Put", "route": "/custom-fields/{id:int}",
+        "command": [("int", "Id"), ("string", "DisplayLabel"), ("bool", "IsRequired"),
+                    ("decimal?", "MinValue"), ("decimal?", "MaxValue"), ("string?", "ValidationRegex"),
+                    ("string?", "DefaultValue"), ("int", "DisplayOrder"), ("bool", "IsActive")],
+        "request": [("string", "DisplayLabel"), ("bool", "IsRequired"), ("decimal?", "MinValue"),
+                    ("decimal?", "MaxValue"), ("string?", "ValidationRegex"), ("string?", "DefaultValue"),
+                    ("int?", "DisplayOrder"), ("bool", "IsActive")],
+        "response": [("int", "Id"), ("string", "DisplayLabel"), ("bool", "IsActive")],
+        "responseSummary": "The updated field definition.",
+        "responseDocs": {
+            "Id": "The field edited.",
+            "DisplayLabel": "What the form shows beside the editor.",
+            "IsActive": "Retiring hides the field from new assets; values already captured stay.",
+        },
+        "rules": [
+            "RuleFor(x => x.DisplayLabel).NotEmpty().MaximumLength(150);",
+            "RuleFor(x => x.ValidationRegex).MaximumLength(300);",
+            "RuleFor(x => x.DefaultValue).MaximumLength(300);",
+            "RuleFor(x => x.MaxValue)",
+            "    .GreaterThanOrEqualTo(x => x.MinValue!.Value)",
+            "    .When(x => x.MinValue.HasValue && x.MaxValue.HasValue);",
+        ],
+        "mapArgs": ["id", "request.DisplayLabel.Trim()", "request.IsRequired", "request.MinValue",
+                    "request.MaxValue",
+                    "string.IsNullOrWhiteSpace(request.ValidationRegex) ? null : request.ValidationRegex.Trim()",
+                    "string.IsNullOrWhiteSpace(request.DefaultValue) ? null : request.DefaultValue.Trim()",
+                    "request.DisplayOrder ?? 0", "request.IsActive"],
+        "mapCall": "request, id",
+        "mapExtra": [("int", "id")],
+        "bind": "                int id,\n                UpdateCustomFieldRequest request,\n",
+        "otherStatuses": ["Status404NotFound"],
+    },
+]
+
+if __name__ == "__main__":
+    main(SPECS)

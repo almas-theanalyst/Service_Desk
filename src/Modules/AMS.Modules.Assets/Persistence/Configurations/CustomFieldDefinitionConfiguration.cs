@@ -14,6 +14,7 @@ public sealed class CustomFieldDefinitionConfiguration : IEntityTypeConfiguratio
     {
         builder.ToTable("CustomFieldDefinition", table =>
         {
+            table.HasCheckConstraint("CK_CustomFieldDefinition_Type", "[FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown')");
             table.HasCheckConstraint("CK_CustomFieldDefinition_Range", "([MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue])");
         });
 

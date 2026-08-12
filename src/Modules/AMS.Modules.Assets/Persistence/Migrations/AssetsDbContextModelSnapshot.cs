@@ -639,6 +639,8 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.ToTable("CustomFieldDefinition", "Assets", t =>
                         {
                             t.HasCheckConstraint("CK_CustomFieldDefinition_Range", "([MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue])");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinition_Type", "[FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown')");
                         });
                 });
 

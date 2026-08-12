@@ -2468,6 +2468,10 @@
     "primaryKeyName": "PK_CustomFieldDefinition",
     "checks": [
       {
+        "name": "CK_CustomFieldDefinition_Type",
+        "expression": "([FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown'))"
+      },
+      {
         "name": "CK_CustomFieldDefinition_Range",
         "expression": "([MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue])"
       }
