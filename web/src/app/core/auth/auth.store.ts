@@ -120,6 +120,39 @@ export class AuthStore {
     return response;
   }
 
+  /**
+   * Confirms a restored session against the server, and takes the server's word
+   * for the display name and the password flag.
+   *
+   * A token in localStorage proves only that a sign-in once succeeded. It says
+   * nothing about whether the account has since been locked, or the password
+   * reset, or the token revoked — and the client's own expiry check cannot know
+   * any of that. A 401 here is handled by the interceptor, which ends the
+   * session, so the failure path is deliberately empty.
+   */
+  async refreshProfile(): Promise<void> {
+    if (!this.isSignedIn()) {
+      return;
+    }
+
+    try {
+      const profile = await firstValueFrom(this.api.myProfile());
+      this.sessionState.update((current) =>
+        current === null
+          ? null
+          : {
+              ...current,
+              displayName: profile.displayName,
+              mustChangePassword: profile.mustChangePassword,
+            },
+      );
+      save(this.sessionState());
+    } catch {
+      // A 401 already signed us out. Anything else is a server that is down,
+      // and a stored session is the only reason the app is usable at all then.
+    }
+  }
+
   /** Abandon a half-finished sign-in and go back to the credentials step. */
   cancelMfa(): void {
     this.challengeToken.set(null);

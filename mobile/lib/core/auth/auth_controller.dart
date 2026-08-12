@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth_api.dart';
 import 'auth_models.dart';
+import 'auth_token_holder.dart';
 import 'session_store.dart';
 
 /// What the sign-in screen is currently asking for.
@@ -68,6 +69,11 @@ class AuthState {
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
+    // The API client reads the token from here rather than from this
+    // controller, which would be a cycle. Setting the callback in build means
+    // it is in place before any request can be made.
+    ref.read(authTokenHolderProvider).onUnauthorized = () => unawaited(signOut());
+
     // Fire and forget: the screen renders a spinner while restoring is true.
     unawaited(_restore());
     return const AuthState();
@@ -83,6 +89,7 @@ class AuthController extends Notifier<AuthState> {
       return;
     }
 
+    ref.read(authTokenHolderProvider).token = stored?.accessToken;
     state = state.copyWith(session: stored, restoring: false);
   }
 
@@ -163,11 +170,13 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> signOut() async {
+    ref.read(authTokenHolderProvider).token = null;
     await ref.read(sessionStoreProvider).clear();
     state = const AuthState(restoring: false);
   }
 
   Future<void> _begin(Session session, {String? notice}) async {
+    ref.read(authTokenHolderProvider).token = session.accessToken;
     await ref.read(sessionStoreProvider).write(session);
     state = state.copyWith(
       session: session,

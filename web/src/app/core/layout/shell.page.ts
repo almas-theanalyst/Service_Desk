@@ -111,6 +111,10 @@ export class ShellPage {
        for it, closed when there is not. Only fires at the boundary, so it does
        not fight the user's toggle at a given width. */
     effect(() => this.navOpened.set(!this.isCompact()));
+
+    /* The shell is the first thing a signed-in user reaches, so it is where a
+       session restored from localStorage gets checked against the server. */
+    void this.auth.refreshProfile();
   }
 
   protected toggleNav(): void {
