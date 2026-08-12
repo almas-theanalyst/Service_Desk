@@ -29,6 +29,7 @@ namespace AMS.Modules.ServiceDesk.Features.DecideApproval;
 public sealed class DecideApprovalHandler(
     ServiceDeskDbContext db,
     ApproverResolver resolver,
+    ApprovalNotifications notifications,
     IClock clock,
     ICurrentUser currentUser,
     SqlErrorTranslator sqlErrors)
@@ -153,9 +154,62 @@ public sealed class DecideApprovalHandler(
 
         await db.SaveChangesAsync(ct);
 
+        if (settled is not null)
+        {
+            // After the save, so a notification is never sent for a decision
+            // that did not stick. The outbox insert is in the same transaction,
+            // so nothing escapes if the commit fails either.
+            await AnnounceAsync(instance, step, settled, ct);
+        }
+
         return new DecideApprovalResponse(
             participant.Id, outcome, step.Status, instance.Status,
             instance.CurrentStageNumber, WasAlreadyDecided: false);
+    }
+
+    /// <summary>Tells whoever needs to know what the decision did.</summary>
+    private async Task AnnounceAsync(
+        RequestApprovalInstance instance,
+        RequestApprovalStep step,
+        string settled,
+        CancellationToken ct)
+    {
+        var ticket = await db.ServiceRequests.SingleAsync(
+            r => r.Id == instance.ServiceRequestId, ct);
+
+        // Whoever was asked and never answered, first and in every case. On a
+        // one-level route the run finishes in the same breath, and an earlier
+        // shape returned before telling them - leaving an approval sitting in
+        // their list asking for a decision that could no longer change
+        // anything.
+        if (settled == ApprovalStepStatus.Approved)
+        {
+            await notifications.AnnounceStepApprovedAsync(instance, step, ticket, ct);
+        }
+
+        if (instance.Status != ApprovalInstanceStatus.Pending)
+        {
+            await notifications.AnnounceAsync(
+                instance,
+                ticket,
+                instance.Status == ApprovalInstanceStatus.Approved
+                    ? ApprovalNotificationType.RequestApproved
+                    : ApprovalNotificationType.RequestRejected,
+                ct);
+
+            return;
+        }
+
+        if (settled == ApprovalStepStatus.Approved)
+        {
+            // The run moved on, so the next level's approvers are waiting and
+            // do not know it yet.
+            var next = await db.RequestApprovalSteps.SingleAsync(
+                s => s.RequestApprovalInstanceId == instance.Id
+                    && s.Status == ApprovalStepStatus.Pending, ct);
+
+            await notifications.AskAsync(instance, next, ticket, ct);
+        }
     }
 
     /// <summary>Closes a level and does to the run whatever that implies.</summary>

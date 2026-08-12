@@ -847,9 +847,11 @@ public sealed class ApprovalTests(ServiceDeskFixture fixture)
 
     private Task<Result<SubmitForApprovalResponse>> SubmitAsync(int ticketId)
     {
+        var context = fixture.NewContext();
+
         var handler = new SubmitForApprovalHandler(
-            fixture.NewContext(), NewResolver(), fixture.Clock, fixture.CurrentUser,
-            fixture.SqlErrors);
+            context, NewResolver(), NewNotifications(context), fixture.Clock,
+            fixture.CurrentUser, fixture.SqlErrors);
 
         return handler.HandleAsync(
             new SubmitForApprovalCommand(ticketId, null), TestContext.Current.CancellationToken);
@@ -877,8 +879,11 @@ public sealed class ApprovalTests(ServiceDeskFixture fixture)
         // checks the participant is theirs, so this has to be settable.
         var caller = new TestCurrentUser { Id = asUser, Username = $"user-{asUser}" };
 
+        var context = fixture.NewContext();
+
         var handler = new DecideApprovalHandler(
-            fixture.NewContext(), NewResolver(), fixture.Clock, caller, fixture.SqlErrors);
+            context, NewResolver(), NewNotifications(context), fixture.Clock, caller,
+            fixture.SqlErrors);
 
         return handler.HandleAsync(
             new DecideApprovalCommand(
@@ -898,12 +903,21 @@ public sealed class ApprovalTests(ServiceDeskFixture fixture)
 
     private Task<Result<CancelApprovalResponse>> CancelAsync(int ticketId, string reason)
     {
+        var context = fixture.NewContext();
+
         var handler = new CancelApprovalHandler(
-            fixture.NewContext(), fixture.Clock, fixture.CurrentUser);
+            context, NewNotifications(context), fixture.Clock, fixture.CurrentUser);
 
         return handler.HandleAsync(
             new CancelApprovalCommand(ticketId, reason), TestContext.Current.CancellationToken);
     }
 
     private ApproverResolver NewResolver() => new(fixture.Users, fixture.Employees);
+
+    /// <summary>
+    /// Shares the caller's context, so the log rows it writes land in the same
+    /// change tracker as the run they describe.
+    /// </summary>
+    private ApprovalNotifications NewNotifications(Persistence.ServiceDeskDbContext context) =>
+        new(context, fixture.Notifier, fixture.Users, fixture.Clock);
 }

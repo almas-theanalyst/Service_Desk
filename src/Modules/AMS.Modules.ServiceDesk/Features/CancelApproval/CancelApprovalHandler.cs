@@ -1,3 +1,4 @@
+using AMS.Modules.ServiceDesk.Approvals;
 using AMS.Modules.ServiceDesk.Domain;
 using AMS.Modules.ServiceDesk.Persistence;
 using AMS.SharedKernel.Abstractions;
@@ -19,6 +20,7 @@ namespace AMS.Modules.ServiceDesk.Features.CancelApproval;
 /// </remarks>
 public sealed class CancelApprovalHandler(
     ServiceDeskDbContext db,
+    ApprovalNotifications notifications,
     IClock clock,
     ICurrentUser currentUser)
     : IRequestHandler<CancelApprovalCommand, CancelApprovalResponse>
@@ -91,6 +93,24 @@ public sealed class CancelApprovalHandler(
         });
 
         await db.SaveChangesAsync(ct);
+
+        var ticket = await db.ServiceRequests.SingleAsync(
+            r => r.Id == instance.ServiceRequestId, ct);
+
+        await notifications.AnnounceAsync(
+            instance, ticket, ApprovalNotificationType.RequestCancelled, ct);
+
+        // Everybody who was waiting on it, so it stops sitting in their list
+        // asking for a decision that can no longer change anything.
+        var waitingUsers = waiting
+            .Where(p => p.ApproverUserId is not null)
+            .Select(p => p.ApproverUserId!.Value)
+            .ToList();
+
+        if (waitingUsers.Count > 0)
+        {
+            await notifications.NotifyCancelledAsync(waitingUsers, ticket, ct);
+        }
 
         return new CancelApprovalResponse(
             instance.Id, instance.ServiceRequestId, instance.Status, now);

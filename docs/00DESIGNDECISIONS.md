@@ -16,6 +16,85 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Approvals that reach people, and two things a test found
+
+Twenty-four tests. `ApprovalNotificationLog` and the stage timer columns have
+existed since the schema was written; both are now used.
+
+### The gap
+
+`SubmitForApproval` resolved approvers, snapshotted them, activated the level —
+and nothing ever told them. An approval waiting on somebody who does not know
+is an approval that waits for ever. It could not be closed until Notifications
+existed to ask through, and now it is: on submit, on each advance, on approval,
+rejection and cancellation.
+
+Every message goes through the outbox and leaves a row in
+`ApprovalNotificationLog` saying why it was queued and what became of it. That
+table is the answer to "nobody told me", which is the only question anybody
+asks about an approval that went wrong.
+
+### The reminder worker
+
+`ApprovalReminderWorker` reads `IX_RequestApprovalStep_Due` — filtered on
+Pending, precisely so this query stays small as finished runs accumulate — and
+chases what has gone quiet. `ApprovalSchedule` holds the arithmetic on its own,
+so the rules can be checked without a database, a clock or an approval.
+
+**Occurrences are counted, not tracked.** A counter is state that can drift;
+this is arithmetic that cannot. It also means a worker switched off for a day
+comes back and sends the reminder due *now*, not the four it missed.
+
+**Escalation goes up, not sideways.** The stage timer says when but not to whom
+— unlike `SlaEscalation`, the approval schema has no recipient rule — so it
+goes to whoever submitted the request. They asked for it, they are waiting on
+it, and they are the one person certain to care that it has stalled. It happens
+once: telling somebody hourly that a thing is still stuck is how they stop
+reading it.
+
+**Escalation suppresses the reminder in the same pass.** Somebody being
+escalated over has already been reminded, and both in one minute is noise.
+
+### Idempotency is derived, not random
+
+`UX_ApprovalNotificationLog_Idempotency` only helps if the key is the same on
+the second attempt. A random `Guid` would make every retry a new message —
+exactly what the index exists to prevent — so `DeterministicGuid` derives it
+from what the message IS: kind, instance, step, participant, occurrence. A
+worker that restarts mid-pass collides instead of sending everybody their
+approval request again.
+
+### Two things the tests found
+
+**A one-level route never told the sidelined approvers.** The handler announced
+the outcome and returned, so on a route with a single stage the other approvers
+of that stage were left with an approval in their list asking for a decision
+that could no longer change anything. The step-approved notice now goes out
+first and in every case, before the branch that ends the run.
+
+**A participant can never lack an address**, so the `Skipped` path I had written
+for one was unreachable. The resolver drops anybody without an e-mail at
+submission — deliberately, so a level cannot end up waiting on somebody who
+could not be asked — and `CK_RequestApprovalParticipant_Identity` requires the
+snapshot to be non-empty. `Skipped` is real, but for the people looked up at
+the time: the submitter. The test now exercises that, and the comment claiming
+otherwise is corrected.
+
+The second is the more useful kind of failure: the test did not find a bug in
+the code, it found a sentence in a comment that was not true.
+
+### Still not built
+
+The SLA escalation monitor. It needs ticket data ServiceDesk owns and rules
+ServiceLevel owns, so it needs a `ServiceDesk.PublicApi` contract first — a
+piece of work of its own rather than a tail on this one.
+
+**Verified:** 684 tests, 0 failures. Parity 1,371 objects across nine schemas.
+
+**Documents updated:** none — no schema change.
+
+---
+
 ## 2026-08-12 — Notifications, the thing that actually sends, and R3-10
 
 Three tables, seven slices, a contract and a dispatcher. Thirty-five tests.

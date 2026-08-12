@@ -30,6 +30,7 @@ namespace AMS.Modules.ServiceDesk.Features.SubmitForApproval;
 public sealed class SubmitForApprovalHandler(
     ServiceDeskDbContext db,
     ApproverResolver resolver,
+    ApprovalNotifications notifications,
     IClock clock,
     ICurrentUser currentUser,
     SqlErrorTranslator sqlErrors)
@@ -202,6 +203,11 @@ public sealed class SubmitForApprovalHandler(
         ticket.ModifiedBy = currentUser.Username;
 
         await db.SaveChangesAsync(ct);
+
+        // And now tell them. Resolving approvers and never asking them is an
+        // approval that waits for ever, which is what this did until the
+        // Notifications module existed to ask through.
+        await notifications.AskAsync(instance, first, ticket, ct);
 
         return new SubmitForApprovalResponse(
             instance.Id, ticket.Id, instance.WorkflowNameSnapshot, instance.WorkflowVersion,

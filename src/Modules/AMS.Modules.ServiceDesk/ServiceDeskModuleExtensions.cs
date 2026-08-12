@@ -67,6 +67,12 @@ public static class ServiceDeskModuleExtensions
         // Identity's and Organization's PublicApi contracts (rule 3).
         services.AddScoped<ApproverResolver>();
 
+        // Telling people, and recording that we did. Every approval message
+        // goes through the Notifications outbox and leaves a row in
+        // ApprovalNotificationLog, which is the answer to "nobody told me".
+        services.AddScoped<ApprovalNotifications>();
+        services.AddScoped<ApprovalReminderWorker>();
+
         AddHandlers(services);
 
         services.AddValidatorsFromAssemblyContaining<CreateRequestCategoryValidator>(
