@@ -4,6 +4,8 @@
        Directory.Build.props. Nothing module-specific belongs here. -->
 
   <ItemGroup>
+    <!-- Its own contracts. The implementation lives here; the shape does not. -->
+    <ProjectReference Include="..\AMS.Modules.Assets.PublicApi\AMS.Modules.Assets.PublicApi.csproj" />
     <ProjectReference Include="..\..\AMS.SharedKernel\AMS.SharedKernel.csproj" />
     <ProjectReference Include="..\..\AMS.SharedKernel.Web\AMS.SharedKernel.Web.csproj" />
     <ProjectReference Include="..\..\AMS.SharedKernel.Persistence\AMS.SharedKernel.Persistence.csproj" />

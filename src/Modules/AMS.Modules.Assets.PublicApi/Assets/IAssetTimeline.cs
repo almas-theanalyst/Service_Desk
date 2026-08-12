@@ -27,8 +27,9 @@ namespace AMS.Modules.Assets.PublicApi;
 public interface IAssetTimeline
 {
     /// <summary>
-    /// Stages one timeline entry. It becomes real when the calling handler's
-    /// transaction commits.
+    /// Writes one timeline entry. It becomes permanent when the calling
+    /// command's transaction commits, and disappears with it if that command
+    /// fails.
     /// </summary>
     Task AppendAsync(AssetTimelineEntry entry, CancellationToken ct);
 }

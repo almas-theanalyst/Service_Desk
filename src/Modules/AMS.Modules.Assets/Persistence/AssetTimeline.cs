@@ -9,7 +9,7 @@ namespace AMS.Modules.Assets.Persistence;
 /// </summary>
 public sealed class AssetTimeline(AssetsDbContext db) : IAssetTimeline
 {
-    public Task AppendAsync(AssetTimelineEntry entry, CancellationToken ct)
+    public async Task AppendAsync(AssetTimelineEntry entry, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
@@ -32,10 +32,19 @@ public sealed class AssetTimeline(AssetsDbContext db) : IAssetTimeline
             VerificationId = entry.VerificationId,
         });
 
-        // NO SaveChanges. The calling handler's transaction commits this
-        // alongside the change it describes (01 rule 4a). Saving here would
-        // make the timeline able to survive a rolled-back change, which is the
-        // failure the design calls worse than having no timeline at all.
-        return Task.CompletedTask;
+        // Saves its OWN context, and must.
+        //
+        // It used to stage the row and leave saving to "the calling handler's
+        // transaction". That works only while the caller is inside this module
+        // and holds the same AssetsDbContext. From any other module - which is
+        // the entire point of this contract - the caller saves a DIFFERENT
+        // context and the row is silently dropped: the allocation succeeds and
+        // its history never existed.
+        //
+        // Saving is not committing. Rule 4a puts every module context in a
+        // request on one transaction owned by the dispatcher, so a command that
+        // fails still takes this row with it. That is what
+        // A_failed_change_takes_its_timeline_row_with_it proves.
+        await db.SaveChangesAsync(ct);
     }
 }

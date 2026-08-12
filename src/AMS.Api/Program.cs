@@ -2,6 +2,7 @@ using System.Text;
 using AMS.Api;
 using AMS.Infrastructure.Security;
 using AMS.Infrastructure.Time;
+using AMS.Modules.Allocations;
 using AMS.Modules.Assets;
 using AMS.Modules.Identity;
 using AMS.Modules.Organization;
@@ -77,6 +78,7 @@ builder.Services.AddSingleton<IAuthorizationPolicyProvider, CapabilityPolicyProv
 builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddOrganizationModule(builder.Configuration);
 builder.Services.AddAssetsModule(builder.Configuration);
+builder.Services.AddAllocationsModule(builder.Configuration);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -96,6 +98,7 @@ app.UseAuthorization();
 app.MapIdentityModule();
 app.MapOrganizationModule();
 app.MapAssetsModule();
+app.MapAllocationsModule();
 
 app.MapHealthEndpoints();
 

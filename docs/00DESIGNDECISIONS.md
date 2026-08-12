@@ -16,6 +16,90 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Contract assemblies, and the silent bug the first consumer found
+
+Allocations is the first module to call another module's contract, and it
+exposed that the mechanism did not exist.
+
+**344 tests, 0 failures.** Parity unchanged at 1,665 objects.
+
+### The rule contradicted itself
+
+Rule 2 forbids a module referencing another module, and the architecture test
+enforces it from `.csproj` files. Rule 3 says to *"depend on its PublicApi
+contract instead"*. But `IAssetTimeline` lived inside
+`src/Modules/AMS.Modules.Assets/PublicApi/` — inside the project nobody may
+reference. **The two rules could not both be obeyed.** It had not bitten
+because Assets was the only module with slices and it used its own contract.
+
+### Decided: one contract assembly per publishing module
+
+`AMS.Modules.Assets.PublicApi` — the interface and its DTOs, referencing
+`AMS.SharedKernel` and nothing else. The implementation stays in the module.
+
+**Rejected: a single shared `AMS.Contracts`.** Simpler today, worse at fifteen
+modules. Everything would reference one assembly holding every contract, so
+*"which modules does this one depend on"* stops being answerable from the build
+— the exact question schema-per-module exists to keep answerable — and a
+project everyone already references becomes where the next awkward thing goes.
+`AMS.SharedKernel`'s own `.csproj` warns about that failure mode by name.
+
+Per-module assemblies keep the dependency graph readable in one file, and are
+the seam if a module ever becomes a service.
+
+**Named `.PublicApi`, not `.Contracts`** — because there is already a business
+module called **Contracts** (maintenance and AMC), so that suffix could not
+tell `AMS.Modules.Contracts` from a contract assembly. *The architecture test
+written minutes earlier caught it on its first run.* `.PublicApi` is also the
+word doc 01 rule 3 already used.
+
+### The boundary rules, updated
+
+- `No_module_references_another_module` → `No_module_references_another_modules_implementation`. Contract assemblies are permitted; module projects are not.
+- New: `A_contract_assembly_carries_no_implementation`. A contract assembly may reference `AMS.SharedKernel` and nothing else — no EF, no ASP.NET, no FluentValidation. One that grew an EF dependency would drag it into every consumer and quietly rebuild the coupling the split removes.
+- The fifteen-modules test now excludes `.PublicApi` projects from the count.
+
+### The silent bug: `IAssetTimeline` never wrote anything
+
+Three Allocations tests failed, and they were right to.
+
+`AppendAsync` staged the row and left saving to *"the calling handler's
+transaction"*. That works **only** while the caller is inside Assets and holds
+the same `AssetsDbContext`. From any other module — the entire point of the
+contract — the caller saves a *different* context and **the timeline row is
+silently dropped**. The allocation commits; its history never existed.
+
+That is the failure the design calls worse than no timeline, reached from the
+opposite direction, and it was written into the contract's own comment as a
+virtue.
+
+`AppendAsync` saves its own context now. Saving is not committing: rule 4a puts
+every module context on one transaction owned by the dispatcher, so a failed
+command still takes its timeline row with it —
+`A_failed_change_takes_its_timeline_row_with_it` still passes and is the proof.
+
+The original reasoning was written before the unit of work existed. It was
+correct then and wrong afterwards, and nothing re-read it.
+
+### R3-5 — Allocations had no capabilities of its own
+
+Revision 2 seeded `handover.record` and `allocation.revert-return` and nothing
+else, so every Allocations screen would have declared a capability no
+administrator could grant. Same gap as R3-4 in `[Assets]`. Added
+`allocation.view/manage/request/approve`, `acknowledgement.approve` and
+`customer-site.manage`, split by audience — `allocation.approve` is separate
+from `.manage` because the point of raising a request rather than allocating
+directly is that *somebody else* decides it.
+
+### Also: two status columns had no CHECK
+
+`AssetAllocationApproval.Status` and `AssetAcknowledgement.Status` carried
+their vocabulary in a comment only, unlike Handover and ServiceRequest which
+R2-7 gave CHECKs. The C# constants in `AllocationVocabulary` spell what the
+database allows, and `CA1720` (which objects to `Signed`) is disabled centrally
+with the reason: renaming a constant to satisfy an analyzer would make the C#
+and the CHECK disagree.
+
 ## 2026-08-12 — The API composition root: the slices are now reachable
 
 `Program.cs` was four lines returning "Hello World!". Seventy tested slices,

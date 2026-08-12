@@ -10,6 +10,7 @@
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/AMS.Modules.Allocations/AMS.Modules.Allocations.csproj" />
     <Project Path="src/Modules/AMS.Modules.Assets/AMS.Modules.Assets.csproj" />
+    <Project Path="src/Modules/AMS.Modules.Assets.PublicApi/AMS.Modules.Assets.PublicApi.csproj" />
     <Project Path="src/Modules/AMS.Modules.Audit/AMS.Modules.Audit.csproj" />
     <Project Path="src/Modules/AMS.Modules.Contracts/AMS.Modules.Contracts.csproj" />
     <Project Path="src/Modules/AMS.Modules.DataImport/AMS.Modules.DataImport.csproj" />
@@ -27,6 +28,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/AMS.ArchitectureTests/AMS.ArchitectureTests.csproj" />
     <Project Path="tests/AMS.Api.Tests/AMS.Api.Tests.csproj" />
+    <Project Path="tests/AMS.Modules.Allocations.Tests/AMS.Modules.Allocations.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Assets.Tests/AMS.Modules.Assets.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Identity.Tests/AMS.Modules.Identity.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Organization.Tests/AMS.Modules.Organization.Tests.csproj" />

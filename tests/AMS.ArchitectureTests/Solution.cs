@@ -15,6 +15,29 @@ internal static class Solution
 {
     private const string ModulePrefix = "AMS.Modules.";
 
+    /// <summary>
+    /// What marks a project as a module's CONTRACT rather than the module.
+    /// </summary>
+    /// <remarks>
+    /// A module may reference another module's contracts and may not reference
+    /// the module. The two are told apart by this suffix, which is why it is a
+    /// convention with a test behind it rather than a naming preference.
+    ///
+    /// ".PublicApi" and not ".Contracts": there is already a business module
+    /// called Contracts, so that suffix could not tell AMS.Modules.Contracts
+    /// from a contract assembly. The test below caught it on the first run.
+    /// </remarks>
+    public const string ContractsSuffix = ".PublicApi";
+
+    /// <summary>Whether a project name names a contract assembly.</summary>
+    public static bool IsContracts(string projectName) =>
+        projectName.EndsWith(ContractsSuffix, StringComparison.Ordinal);
+
+    /// <summary>Whether a project name names a module IMPLEMENTATION.</summary>
+    public static bool IsModuleImplementation(string projectName) =>
+        projectName.StartsWith(ModulePrefix, StringComparison.Ordinal)
+        && !IsContracts(projectName);
+
     /// <summary>The repository root, found by walking up to the solution file.</summary>
     public static DirectoryInfo Root { get; } = FindRoot();
 
@@ -53,6 +76,19 @@ internal static class Solution
     /// project references.
     /// </remarks>
     public static IReadOnlyDictionary<string, FileInfo> SourceProjects { get; } = LoadProjects();
+
+    /// <summary>The package names a .csproj references via PackageReference.</summary>
+    public static IReadOnlyList<string> PackageReferencesOf(FileInfo csproj)
+    {
+        var doc = XDocument.Load(csproj.FullName);
+
+        return doc.Descendants()
+            .Where(e => e.Name.LocalName == "PackageReference")
+            .Select(e => e.Attribute("Include")?.Value)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v!)
+            .ToList();
+    }
 
     /// <summary>The project names a .csproj references via ProjectReference.</summary>
     public static IReadOnlyList<string> ProjectReferencesOf(FileInfo csproj)

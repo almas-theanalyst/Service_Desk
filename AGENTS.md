@@ -20,6 +20,10 @@ physical verification on a phone, discovery agents, SAP sync.
 **Modular monolith.** One deployable API, fifteen modules, one database,
 fifteen schemas. A module maps 1:1 to a schema and owns it alone.
 
+A module may reference another module's `.PublicApi` assembly. It may never
+reference the module itself, and the architecture tests read `.csproj` files
+to make sure.
+
 | Layer | Where | Stack |
 |---|---|---|
 | API | `src/` | .NET 10, Minimal API, CQRS vertical slices, EF Core |
@@ -65,10 +69,11 @@ wrong *by decision* — never by drift.
 
 These are the ones most often broken, usually with good intentions.
 
-1. **A module never references another module.** No project reference, no EF
-   navigation across schemas, no `using` of another module's types.
-   Cross-module links hold the **id only**. Talk through the other module's
-   `PublicApi/` contract.
+1. **A module never references another module's implementation.** No project
+   reference to `AMS.Modules.X`, no EF navigation across schemas, no `using` of
+   another module's entities. Cross-module links hold the **id only**. Talk
+   through the other module's **`AMS.Modules.X.PublicApi`** assembly — that one
+   you may reference, and it is the only one.
 2. **A handler never injects another module's `DbContext`.** If you need to
    write to another module's table, you want its write contract
    (`IAssetTimeline`, `IEmailOutbox`). `UnitOfWorkBehavior` already puts both

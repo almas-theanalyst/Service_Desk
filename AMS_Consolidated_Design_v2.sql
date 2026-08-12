@@ -3133,6 +3133,30 @@ FROM (VALUES
         (N'organization.manage',    N'Organization', N'Maintain branches, regions, departments, vendors and applications.'),  -- R2-25
         (N'organization.view',      N'Organization', N'Read the organisation master data.'),                                  -- R2-25
         (N'application-access.manage', N'Organization', N'Grant and revoke an employee''s access to an application.'),        -- R2-25
+        /*  R3-5: the allocation lifecycle's own capabilities. Revision 2 seeded
+            handover.record and allocation.revert-return and nothing else, so
+            every Allocations screen would have declared a capability no
+            administrator could grant - the same gap R3-4 found in [Assets].
+
+            Split by AUDIENCE, as the catalogue splits it:
+              allocation.view / .manage   Branch Admin runs allocation day to day.
+              allocation.approve          Super Admin decides a request. Separate
+                                          because the point of raising a request
+                                          rather than allocating directly is that
+                                          somebody ELSE decides it - one person
+                                          holding both makes the approval a
+                                          formality.
+              acknowledgement.approve     The reporting manager countersigns. Not
+                                          an administrator's job at all.
+              customer-site.manage        Site master data. A different screen and
+                                          a different kind of change from issuing
+                                          an asset to a person. */
+        (N'allocation.view',        N'Allocations', N'Read allocations, expected returns and the overdue list.'),        -- R3-5
+        (N'allocation.manage',      N'Allocations', N'Allocate an asset to an employee and receive it back.'),           -- R3-5
+        (N'allocation.request',     N'Allocations', N'Raise a request for an asset to be allocated to an employee.'),    -- R3-5
+        (N'allocation.approve',     N'Allocations', N'Approve or reject an allocation request.'),                        -- R3-5
+        (N'acknowledgement.approve', N'Allocations', N'Countersign an employee''s acknowledgement of an asset.'),        -- R3-5
+        (N'customer-site.manage',   N'Allocations', N'Maintain customer sites and map assets to them.'),                 -- R3-5
         (N'handover.record',        N'Allocations', N'Accept an asset back from an employee into the branch store.'),
         (N'handover.dispatch',      N'Movements',   N'Despatch branch standby stock to head office.'),
         (N'handover.receive',       N'Movements',   N'Record GRN receipt of assets arriving at head office.'),

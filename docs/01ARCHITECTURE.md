@@ -52,13 +52,21 @@ ams/
 
 One deployable API, fifteen module projects. A module maps 1:1 to a database schema.
 `FieldAssets` was the sixteenth until Revision 3 folded it into `Assets`.
+
+A module that publishes a cross-module contract also has an
+`AMS.Modules.<Name>.PublicApi` assembly beside it — the interface and its
+DTOs, referencing `AMS.SharedKernel` and nothing else. **A module may
+reference another module's `.PublicApi`; it may never reference the module.**
+That is what makes rule 3 possible at all, and both halves are enforced by
+`ModuleBoundaryTests`. One assembly per publishing module, not one shared
+contracts project — see `00DESIGNDECISIONS.md` for why.
 **Deleting a module project must not break the build of any other module** — that is the test of the boundary.
 
 ## 2. Module rules (non-negotiable)
 
 1. **Schema per module.** `AMS.Modules.Assets` owns schema `[Assets]` and nothing else.
-2. **No cross-module references.** No project reference from one module to another. No EF navigation across schemas. Cross-module links hold the **id only** — exactly as the SQL design does (rule 2 of the schema).
-3. **Modules talk through contracts.** Each module exposes a small `PublicApi/` folder of interfaces + DTOs registered in DI (e.g. `IAssetLookup.GetSnapshotAsync(assetId)`). Consumers depend on the contract, never the module.
+2. **No cross-module references.** No project reference from one module to another module's *implementation*. No EF navigation across schemas. Cross-module links hold the **id only** — exactly as the SQL design does (rule 2 of the schema). Referencing another module's `.PublicApi` assembly is permitted, and is how rule 3 is obeyed.
+3. **Modules talk through contracts.** A module that publishes one ships an `AMS.Modules.<Name>.PublicApi` **assembly** of interfaces + DTOs, implemented in the module and registered in DI (e.g. `IAssetTimeline.AppendAsync(...)`). Consumers reference that assembly, never the module. A `PublicApi/` *folder* inside a module is not referenceable by anyone and was the reason this rule could not be obeyed until 12 Aug 2026.
 4. **Same-transaction side effects use the timeline/outbox tables**, not events over the network. An `AssetEvent` or `EmailOutbox` row commits or rolls back with the change it describes (schema Section 3 / 13 rationale) — see rule 4a for how, because those tables belong to other modules.
 4a. **The transaction spans modules; the DbContext never does.** *(Proven — `tests/AMS.PersistenceGates.Tests/GateB_CrossModuleTransaction.cs`: two module contexts on one connection commit together, roll back together when the second fails, and no MSDTC is involved.)* `AssetEvent` lives in `[Assets]` and `EmailOutbox` in `[Notifications]`, so a handler in Allocations cannot write either through its own context — one DbContext maps one schema (03 §2). Instead: every module context is built on **one shared `DbConnection`**, and `UnitOfWorkBehavior` opens **one transaction per command** and enlists each context the handler touches (`ctx.Database.UseTransaction(tx)`). The handler reaches the other module only through a **write contract** on that module's `PublicApi` — `IAssetTimeline.Append(...)`, `IEmailOutbox.Queue(...)` — whose implementation lives in the owning module and uses the owning module's context. Rule 2 holds (no project reference, no navigation, id only); atomicity holds; nobody writes another module's tables.
 5. **Reporting is read-only.** `AMS.Reporting` may query views across schemas but never writes and never holds business rules.

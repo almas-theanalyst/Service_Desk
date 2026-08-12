@@ -211,6 +211,14 @@ dotnet_diagnostic.CA1000.severity = none
 # wrong trade.
 dotnet_diagnostic.CA1716.severity = none
 
+# CA1720 - "identifier contains a type name". AcknowledgementStatus.Signed is
+# flagged because "signed" is also a C# numeric modifier. It is not being used
+# as one: these constants spell the vocabulary CK_AssetAcknowledgement_Status
+# allows, and the database is the authority on that spelling. Renaming the
+# constant to satisfy an analyzer would make the C# and the CHECK disagree,
+# which is the one thing this design will not tolerate.
+dotnet_diagnostic.CA1720.severity = none
+
 # CA1848 / CA1727 — LoggerMessage source generators and logging conventions
 # are good practice, not a build gate. 02 §7's actual rule (message templates,
 # never interpolation) is CA2254, which IS an error above.

@@ -25,7 +25,12 @@ public sealed class ModuleBoundaryTests
             "SapSync", "ServiceDesk", "ServiceLevel", "Transfers", "Verification",
         };
 
-        var actual = Solution.ModuleAssemblies.Select(Solution.ModuleName).ToArray();
+        // Contract assemblies are not modules. AMS.Modules.Assets.Contracts
+        // holds the shape other modules call; the module holds the behaviour.
+        var actual = Solution.ModuleAssemblies
+            .Select(Solution.ModuleName)
+            .Where(name => !name.EndsWith(Solution.ContractsSuffix, StringComparison.Ordinal))
+            .ToArray();
 
         // One schema per module, one module per schema. If this fails, either a
         // module was added without a schema or the module map in the design
@@ -34,24 +39,61 @@ public sealed class ModuleBoundaryTests
     }
 
     [Fact]
-    public void No_module_references_another_module()
+    public void No_module_references_another_modules_implementation()
     {
         // docs/01 §2 rule 2, and the test 01 §1 sets for the boundary:
         // "Deleting a module project must not break the build of any other module."
+        //
+        // Rule 3 says to depend on the other module's CONTRACT instead, and
+        // that is now possible: contracts live in their own assembly, so this
+        // permits AMS.Modules.Assets.Contracts and still refuses
+        // AMS.Modules.Assets.
         var violations = new List<string>();
 
         foreach (var (name, csproj) in Solution.SourceProjects
-                     .Where(p => p.Key.StartsWith("AMS.Modules.", StringComparison.Ordinal)))
+                     .Where(p => Solution.IsModuleImplementation(p.Key)))
         {
             violations.AddRange(
                 Solution.ProjectReferencesOf(csproj)
-                    .Where(r => r.StartsWith("AMS.Modules.", StringComparison.Ordinal) && r != name)
+                    .Where(r => Solution.IsModuleImplementation(r) && r != name)
                     .Select(r => $"{name} -> {r}"));
         }
 
         violations.ShouldBeEmpty(
-            "A module referenced another module. Depend on its PublicApi contract instead "
-            + "(01 §2 rule 3); if you need its tables, you want a write contract, not a reference.");
+            "A module referenced another module's implementation. Reference its "
+            + ".Contracts assembly instead (01 §2 rule 3); if you need its tables, you "
+            + "want a write contract, not a reference.");
+    }
+
+    [Fact]
+    public void A_contract_assembly_carries_no_implementation()
+    {
+        // The whole point of a contract assembly is that referencing it costs
+        // the consumer nothing. One that grew an EF Core dependency would drag
+        // it into every module that reads the contract, and quietly rebuild the
+        // coupling the split exists to remove.
+        var violations = new List<string>();
+
+        foreach (var (name, csproj) in Solution.SourceProjects.Where(p => Solution.IsContracts(p.Key)))
+        {
+            violations.AddRange(
+                Solution.PackageReferencesOf(csproj)
+                    .Where(package =>
+                        package.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
+                        || package.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+                        || package.StartsWith("FluentValidation", StringComparison.Ordinal))
+                    .Select(package => $"{name} -> {package}"));
+
+            violations.AddRange(
+                Solution.ProjectReferencesOf(csproj)
+                    .Where(r => r != "AMS.SharedKernel")
+                    .Select(r => $"{name} -> {r}"));
+        }
+
+        violations.ShouldBeEmpty(
+            "A contract assembly took a dependency. It may reference AMS.SharedKernel "
+            + "and nothing else: an interface and its DTOs, no EF, no ASP.NET, no "
+            + "validation. Anything more belongs in the module that implements it.");
     }
 
     [Fact]

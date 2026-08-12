@@ -21,11 +21,13 @@ public sealed class AssetTimelineTests(AssetsFixture fixture)
     // ------------------------------------------------------------- positive
 
     [Fact]
-    public async Task Appending_stages_the_row_and_does_not_save_it()
+    public async Task Appending_writes_the_row_without_the_caller_saving()
     {
-        // The contract does NOT save. If it did, a timeline entry could outlive
-        // a rolled-back change - the failure the design calls worse than having
-        // no timeline at all.
+        // It saves its own context, and it must. A caller in another module
+        // saves a DIFFERENT context, so a staged-but-unsaved row would be
+        // dropped and the change would commit with no history. That is not a
+        // weaker guarantee: atomicity comes from the transaction the dispatcher
+        // owns, which A_failed_change_takes_its_timeline_row_with_it proves.
         await fixture.ResetAsync();
         var assetId = await fixture.AddAssetAsync();
 
@@ -34,11 +36,7 @@ public sealed class AssetTimelineTests(AssetsFixture fixture)
 
         await timeline.AppendAsync(Entry(assetId, "Allocated"), TestContext.Current.CancellationToken);
 
-        (await CountEventsAsync()).ShouldBe(0, "nothing is written until the caller saves");
-
-        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        (await CountEventsAsync()).ShouldBe(1);
+        (await CountEventsAsync()).ShouldBe(1, "the contract does not depend on the caller saving");
     }
 
     [Fact]
@@ -154,14 +152,17 @@ public sealed class AssetTimelineTests(AssetsFixture fixture)
     {
         // FK_AssetEvent_Asset_AssetId. A timeline entry hanging off nothing is
         // a row nobody will ever read and nobody can explain.
+        //
+        // It throws from AppendAsync now rather than from the caller's save,
+        // because the contract writes its own row. The guarantee is the same;
+        // it just surfaces one line earlier, at the module that caused it.
         await fixture.ResetAsync();
 
         await using var context = fixture.NewAssetsContext();
-        await new AssetTimeline(context).AppendAsync(
-            Entry(999_999, "Allocated"), TestContext.Current.CancellationToken);
 
         await Should.ThrowAsync<DbUpdateException>(() =>
-            context.SaveChangesAsync(TestContext.Current.CancellationToken));
+            new AssetTimeline(context).AppendAsync(
+                Entry(999_999, "Allocated"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
