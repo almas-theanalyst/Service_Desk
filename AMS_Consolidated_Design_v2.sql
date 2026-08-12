@@ -55,6 +55,25 @@
       R2-13 Approval extension: one-active-default filtered unique index on
             ApprovalWorkflowDefinition (two live defaults meant the submission
             path picked whichever sorted first).
+    REVISION 2 ADDENDUM (12 August 2026) - second design review
+      R2-18 ServiceRequest.RequestKind had no CHECK - the allowed values lived
+            in a trailing comment only, exactly the defect R2-7 fixed on
+            AssetMovement. CK_ServiceRequest_Kind now enforces
+            SupportTicket|AssetIssue|NewService, matching the CHECK that
+            ServiceTemplate.RequestKind already carried. This is the column
+            the whole approval extension keys off (RequestKind='NewService'),
+            so an unconstrained typo silently routed a request past approval.
+      R2-19 Section 18's table count ran BEFORE the approval extension and
+            reported 79/84 for a script that goes on to create 8 more tables.
+            Section 18 now states it measures the base design, and the
+            extension carries its own count of the finished database.
+      KNOWN, DELIBERATELY NOT FIXED HERE
+            PhysicalVerification.WorkingCondition (Sec 10) has no CHECK for
+            the same reason R2-18 existed. Its permitted vocabulary is a
+            business decision - whether it reuses the AssetHandover condition
+            list (Good|MinorDamage|Damaged|NotWorking|Missing) or has its own
+            - so it is recorded here rather than guessed at.
+
     HYGIENE
       R2-14 All remaining [RowVersion] columns are declared NOT NULL (the
             value is always generated; NULL stated a falsehood).
@@ -1364,7 +1383,7 @@ BEGIN
     CREATE TABLE [ServiceDesk].[ServiceRequest] (
         [Id]                        int            NOT NULL IDENTITY,
         [RequestNumber]             nvarchar(30)   NOT NULL,   -- TKT-2026-000123, from the sequence (global, no yearly reset - R2-17)
-        [RequestKind]               nvarchar(20)   NOT NULL,
+        [RequestKind]               nvarchar(20)   NOT NULL,   -- SupportTicket|AssetIssue|NewService, enforced by CK_ServiceRequest_Kind (R2-18)
         [Subject]                   nvarchar(300)  NOT NULL,
         [Description]               nvarchar(4000) NULL,
         [Priority]                  nvarchar(20)   NOT NULL,
@@ -1406,6 +1425,7 @@ BEGIN
         [ModifiedBy]                nvarchar(100)  NULL,
         [RowVersion]                rowversion     NOT NULL,   -- R2-14
         CONSTRAINT [PK_ServiceRequest] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_ServiceRequest_Kind] CHECK ([RequestKind] IN (N'SupportTicket', N'AssetIssue', N'NewService')),   -- R2-18
         CONSTRAINT [CK_ServiceRequest_Priority] CHECK ([Priority] IN (N'Low', N'Medium', N'High', N'Critical')),
         CONSTRAINT [CK_ServiceRequest_SlaMinutes] CHECK ([ResolutionConsumedMinutes] >= 0 AND [TechnicianWorkingMinutes] >= 0 AND [SlaPausedMinutes] >= 0 AND ([ResponseElapsedMinutes] IS NULL OR [ResponseElapsedMinutes] >= 0)),
         CONSTRAINT [CK_ServiceRequest_ScheduledHold] CHECK ([IsScheduledHold] = 0 OR [NextOperationalStartUtc] IS NOT NULL),
@@ -2664,13 +2684,18 @@ GO
         measurement taken afterwards.
 */
 /* ===========================================================================
-   SECTION 18 - VERIFICATION
+   SECTION 18 - VERIFICATION (BASE DESIGN)
    ---------------------------------------------------------------------------
-   What the script built. Expect 16 schemas and 79 module tables on a fresh
-   install; sys.tables shows 84 rows because system versioning adds five
+   What the script has built AT THIS POINT. Expect 16 schemas and 79 module
+   tables; sys.tables shows 84 rows because system versioning adds five
    history tables (EmployeeHistory, AssetHistory, ContractHistory,
    SlaPolicyHistory, LocationOperationalHourHistory) in their owning
    schemas.                                                            -- R2-17
+
+   R2-19: this counts the BASE design only. The approval-workflow extension
+   below adds 8 more ServiceDesk tables, so a completed run of this file ends
+   at 87 module tables / 92 rows in sys.tables. The extension's own Section 6
+   counts the finished database; do not read the numbers below as the total.
    =========================================================================== */
 SELECT  s.[name]                          AS [Schema],
         COUNT(t.[object_id])              AS [TablesInclHistory]
@@ -3217,6 +3242,21 @@ FROM (VALUES
         (N'[ServiceDesk].[ApprovalNotificationLog]')
      ) AS v([Expected])
 WHERE OBJECT_ID(v.[Expected], N'U') IS NULL;
+GO
+/*  R2-19: the count of the FINISHED database, base design plus this
+    extension. Expect 87 module tables across 16 schemas, and 92 rows in
+    sys.tables once the five temporal history tables are included.
+    ServiceDesk is 20: 12 from Section 7 and 8 from this extension. */
+SELECT  s.[name]                                                  AS [Schema],
+        COUNT(t.[object_id])                                      AS [TablesInclHistory],
+        SUM(CASE WHEN t.[temporal_type] = 1 THEN 1 ELSE 0 END)    AS [HistoryTables]
+FROM    sys.schemas s
+        LEFT JOIN sys.tables t ON t.[schema_id] = s.[schema_id]
+WHERE   s.[name] IN (N'Identity', N'Organization', N'Assets', N'Allocations', N'Movements',
+                     N'Transfers', N'ServiceDesk', N'ServiceLevel', N'Contracts', N'Verification',
+                     N'Discovery', N'SapSync', N'Notifications', N'Audit', N'DataImport', N'FieldAssets')
+GROUP BY ROLLUP (s.[name])
+ORDER BY GROUPING(s.[name]), s.[name];
 GO
 PRINT N'AMS New Service approval workflow extension applied.';
 GO

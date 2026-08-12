@@ -32,8 +32,9 @@ public sealed class AllocationsDbContext(DbContextOptions<AllocationsDbContext> 
 ```
 
 - One DbContext per module, `HasDefaultSchema` set, configurations discovered from the module assembly only.
-- All contexts share one connection string and one migrations history table **per module**: `__EFMigrationsHistory_Allocations` in the module schema (`MigrationsHistoryTable("__EFMigrationsHistory", "Allocations")`) so modules migrate independently.
+- All contexts share one connection string and one migrations history table **per module**, so modules migrate independently. The table is named `__EFMigrationsHistory` in every module and separated by **schema**, not by suffix: `MigrationsHistoryTable("__EFMigrationsHistory", "Allocations")` produces `[Allocations].[__EFMigrationsHistory]`.
 - `SaveChanges` interceptors registered centrally: audit field interceptor (with the secrets exclusion set), `CreatedOnUtc/ModifiedOnUtc/CreatedBy/ModifiedBy` stamping interceptor.
+- **All module contexts in a request share one `DbConnection`**, registered scoped, so a command that touches two modules commits atomically without MSDTC (01 rule 4a). Register the connection, not just the connection string, and build every context with `UseSqlServer(sharedConnection)`. `UnitOfWorkBehavior` calls `ctx.Database.UseTransaction(tx)` on each context it resolves. A context that opens its own connection breaks atomicity silently — the architecture test asserts every module registration takes the shared connection.
 
 ## 3. Entity configuration — one file per entity, mirrors the script
 
@@ -86,6 +87,15 @@ e.Property<DateTime>("SysStartTime").ValueGeneratedOnAddOrUpdate().IsConcurrency
 - Both tokens flow to the client as an opaque base64 `etag` on responses; commands carry it back; mismatch → 412.
 - History queries use `TemporalAsOf(...)` — the `history.view` capability gates the endpoints that expose it.
 
+**This mapping is a gate, not an assumption.** EF Core manages temporal period columns itself, and a token that is not re-read after `UPDATE` leaves the tracked entity stale — the *second* save in one request then throws a false 412. Before any of the five temporal entities is built, a spike must prove all four, as committed integration tests in `Ams.Modules.Assets.Tests`:
+
+1. an update against a stale `SysStartTime` throws `DbUpdateConcurrencyException`;
+2. an update against a fresh one succeeds;
+3. after `SaveChanges`, the tracked entity's `SysStartTime` reflects the value SQL Server wrote — not the one it was loaded with;
+4. two updates to the same row in one transaction both succeed (SQL Server stamps `SysStartTime` from the *transaction* start, so both rows carry the same value — this is the case most likely to fail).
+
+If any of them fails, do **not** work around it per-entity. Fall back to a plain `[ConcurrencyStamp] uniqueidentifier NOT NULL` on those five tables, set by the stamping interceptor on every update and mapped `IsConcurrencyToken()` — it costs 16 bytes and a schema change, and it is a decision to take once, in the open, rather than five times in five handlers. Temporal history is unaffected either way; `SysStartTime` keeps doing what it is actually for.
+
 ## 5. Migrations discipline
 
 - One migration per PR, named `{yyyyMMdd}_{Module}_{WhatChanged}`; never edit an applied migration.
@@ -97,7 +107,7 @@ e.Property<DateTime>("SysStartTime").ValueGeneratedOnAddOrUpdate().IsConcurrency
 
 - Reads: `AsNoTracking()` + `Select` projection into the Response type. No entity ever crosses a module or wire boundary.
 - Writes: load the aggregate tracked, mutate via domain methods, one `SaveChangesAsync`.
-- **No `FromSqlRaw` with interpolated user input**; parameterised always. Raw SQL is allowed only in `Ams.Reporting` and in SLA/calendar computations where set-based SQL beats LINQ — each raw query lives in its own file with a test.
+- **No `FromSqlRaw` with interpolated user input**; parameterised always. Raw SQL is allowed only in `AMS.Reporting` and in SLA/calendar computations where set-based SQL beats LINQ — each raw query lives in its own file with a test.
 - N+1 is a review-blocker; cross-schema "joins" in reporting go through views created in a dedicated `Reporting` migration set.
 - Pagination hits the filtered indexes the script provides (e.g. the SLA queue reads `IX_ServiceRequest_SlaQueue`); if a new list screen needs an index, the index goes in the script AND a migration — not just one.
 

@@ -1,6 +1,6 @@
 # AMS — 02 Backend Coding Standards (.NET 10, C#, Minimal API, CQRS)
 
-Applies to everything under `src/`. Boundaries and slice layout are defined in 01-ARCHITECTURE.md; this document is how the code inside them is written.
+Applies to everything under `src/`. Boundaries and slice layout are defined in `01ARCHITECTURE.md`; this document is how the code inside them is written.
 
 ---
 
@@ -25,7 +25,9 @@ Applies to everything under `src/`. Boundaries and slice layout are defined in 0
 | Interface | `I{Noun}` in `PublicApi/` | `IAssetLookup` |
 | Async methods | suffix `Async`, always take `CancellationToken ct` | `HandleAsync(cmd, ct)` |
 | Booleans | `Is/Has/Can` prefix (matches DB rule 8) | `IsReceivedByHo` |
-| Constants for capability names | `Capabilities.Allocations.RevertReturn` | maps to `allocation.revert-return` |
+| Constants for capability names | `Capabilities.{Module}.{Name}` | `Capabilities.Allocations.RevertReturn` → `allocation.revert-return` |
+
+The constant is grouped by the **owning module** — the `Module` column of `Identity.Capability` — while the string keeps the prefix the schema seeded it with. The two do not always agree: `handover.dispatch` and `handover.receive` are owned by Movements, so they live at `Capabilities.Movements.HandoverDispatch`. Follow the seed; never rename a capability string to make the constant tidier, because roles are already mapped to the string.
 
 Strings that exist in the database CHECK constraints (statuses, kinds, conditions) are **smart enums / value objects**, defined once per module, with the literal spelled exactly as the schema spells it. Never retype `"HandedOver"` at a call site.
 
@@ -44,13 +46,15 @@ public sealed class Result<T> { /* IsSuccess, Value, Error; Bind/Map helpers */ 
 
 - Handlers return `Result<TResponse>`. **Never throw for an expected outcome** (not found, already allocated, SLA policy missing). Throw only for genuine bugs and let the global exception handler produce a ProblemDetails 500.
 - Error codes are stable, dot-separated, and documented in the slice: `Allocation.AlreadyActive`, `Handover.AssetNotInBranchStore`.
-- Endpoint mapping is mechanical: `NotFound→404`, `Validation→400`, `Conflict→409`, `Concurrency→412`, success → 200/201 with `Response`.
+- Endpoint mapping is mechanical: `NotFound→404`, `Validation→400`, `Conflict→409`, `Concurrency→412`.
+- Success is **201 with a `Location` header when the command created a row**, 200 with the `Response` in every other case. The slice decides once, in its `*Endpoint.cs` (`Results.Created(...)` vs `Results.Ok(...)`); `ToHttpResult()` cannot infer it and must not guess.
 
 ## 4. Handlers
 
 ```csharp
 public sealed class HandoverToBranchStoreHandler(
     AllocationsDbContext db,
+    IAssetTimeline timeline,                                  // Assets PublicApi — NOT its DbContext
     IClock clock,
     ICurrentUser user) : IRequestHandler<HandoverToBranchStoreCommand, Result<HandoverToBranchStoreResponse>>
 {
@@ -66,9 +70,11 @@ public sealed class HandoverToBranchStoreHandler(
             cmd.Condition, cmd.Remarks, cmd.BranchLocationId, user.Id, clock.UtcNow);
 
         db.Handovers.Add(handover);
-        // Timeline entry in the SAME transaction — architecture rule 4
-        db.AddAssetEvent(handover.ToTimelineEvent());
         await db.SaveChangesAsync(ct);                        // 2601 → Conflict via behavior
+
+        // [Assets] is another module's schema, so the timeline goes through its
+        // write contract. Same transaction, opened by UnitOfWorkBehavior — 01 rule 4a.
+        await timeline.AppendAsync(handover.ToTimelineEvent(), ct);
 
         return HandoverToBranchStoreMapper.ToResponse(handover);
     }
@@ -78,7 +84,8 @@ public sealed class HandoverToBranchStoreHandler(
 Rules:
 
 - Constructor injection via primary constructors; **no service locator, no static state**.
-- One `SaveChangesAsync` per command handler — the handler IS the unit of work. Multi-aggregate writes that must be atomic stay inside one module; cross-module effects go through outbox tables.
+- One `SaveChangesAsync` per command handler **per module context**. The *transaction* is the unit of work and `UnitOfWorkBehavior` owns it (01 rule 4a), so a handler that also appends a timeline or queues mail calls `SaveChanges` on its own context and lets the write contract save on its own — both inside the one transaction. Multi-aggregate writes within a module stay in a single `SaveChanges`.
+- A handler **never** injects another module's `DbContext`. If you need one, you want that module's `PublicApi` write contract instead; the architecture test fails the build otherwise.
 - Query handlers use `AsNoTracking()`, project straight to the `Response` with `Select`, and never call `SaveChanges`.
 - No `AutoMapper`. Mapping is explicit in `{Slice}Mapper.cs` static methods — boring, greppable, compile-checked.
 - `DateTime.UtcNow` is forbidden; inject `IClock`. `Guid.NewGuid()` in domain logic is forbidden; ids come from the DB or the client (idempotency GUIDs).
@@ -137,5 +144,5 @@ public static class HandoverToBranchStoreEndpoint
 - [ ] Timeline/outbox rows written in the same SaveChanges as the change
 - [ ] No cross-module project reference introduced (architecture test green)
 - [ ] Strings matching DB CHECK values come from the smart enum
-- [ ] New capability added to schema Section 17 seed AND `Capabilities` constants
+- [ ] New capability added to the schema seed AND `Capabilities` constants — Section 17.6 for the base design, the approval extension's own Section 5 for anything under `new-service.*`
 - [ ] Integration test covers the DB-enforced rule the slice relies on

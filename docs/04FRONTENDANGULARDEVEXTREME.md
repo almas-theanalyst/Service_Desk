@@ -41,8 +41,9 @@ web/src/app/
    │     │  └─ condition-photos.component.ts
    │     └─ customer-sites/
    ├─ movements/  ├─ transfers/  ├─ service-desk/  ├─ service-level/
-   ├─ contracts/  ├─ verification/  ├─ discovery/  ├─ notifications/
-   ├─ audit/      ├─ data-import/   ├─ field-assets/ └─ reports/
+   ├─ contracts/  ├─ verification/  ├─ discovery/   ├─ sap-sync/
+   ├─ notifications/ ├─ audit/      ├─ data-import/ ├─ field-assets/
+   └─ reports/
 ```
 
 - **Standalone components + signals**; no NgModules. Change detection `OnPush` everywhere (zoneless when the DevExtreme integration allows).
