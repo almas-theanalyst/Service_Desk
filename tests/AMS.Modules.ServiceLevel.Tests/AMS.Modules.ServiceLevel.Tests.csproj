@@ -32,6 +32,9 @@
       answers, and ServiceLevel should be testable without its database.
     -->
     <ProjectReference Include="..\..\src\Modules\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
+    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Identity.PublicApi\AMS.Modules.Identity.PublicApi.csproj" />
+    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
+    <ProjectReference Include="..\..\src\Modules\AMS.Modules.ServiceDesk.PublicApi\AMS.Modules.ServiceDesk.PublicApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

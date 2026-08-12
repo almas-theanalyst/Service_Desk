@@ -16,6 +16,85 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — The SLA escalation monitor, and a shared clock nobody reset
+
+Twenty-three tests. **Both workers now exist**; nothing in the schema is
+written-but-unused any more.
+
+### Two modules, one job
+
+The rule about when a target is missed is ServiceLevel's; the tickets are
+ServiceDesk's. Neither can do the job alone, and either reading the other's
+tables is the coupling schema-per-module exists to remove. So
+`AMS.Modules.ServiceDesk.PublicApi` is the fifth contract assembly, and the
+monitor lives in ServiceLevel, next to the ladder and the calendar.
+
+`ISlaWatchList` is a **generous read and a single narrow write**. Letting the
+monitor ask for "tickets past their due date" would put the rule about what
+late MEANS in two modules; letting it write anything but a timeline entry would
+let a notification job change a ticket.
+
+ServiceDesk and ServiceLevel now each reference the other's PublicApi. That is
+a cycle between the modules and not between the assemblies, which is precisely
+what the contract assemblies are for — and `ModuleBoundaryTests` still passes,
+because it checks implementation references, not contract ones.
+
+### The grace period is measured in operational minutes
+
+`ThresholdPercent` is additive — 150 means half the target again past the due
+time — and that extra is measured in the branch's working hours, like the
+target it is a percentage of. Measuring the target in working hours and the
+grace period in wall clock would make a Friday-afternoon breach escalate over
+the weekend, which is the failure the whole calendar exists to prevent.
+
+`SlaCalendar` was extracted for this: the three `Respect*` flags now have two
+callers — the calculator that sets due dates and the monitor that decides when
+a missed one escalates — and two copies of "ignoring weekends also means
+ignoring the Saturday rules" would be two chances for a due date and its
+escalation to disagree.
+
+### Rules the monitor keeps
+
+- **A paused ticket is not late.** It is waiting on somebody who is not us, and
+  escalating it would be telling a technician off for a delay the requester is
+  causing.
+- **A response escalation is dropped once somebody has replied** — a complaint
+  about a thing that did not happen.
+- **A rung that reaches nobody gets a `Skipped` row**, not silence. The rung is
+  configured and did not fire, which somebody has to see; the row also stops
+  the monitor rediscovering the same empty rung every minute.
+- **Failed rows can be retried.** R2-3 excludes them from
+  `UX_SlaEscalationLog_OncePerLevel` deliberately, and a test drives that path.
+- **The index is a backstop, not the mechanism.** The monitor asks before it
+  fires, because a 409 raised inside a background pass is a 409 nobody sees.
+
+### BranchAdmin has no capability column, so the module picks one
+
+`SlaEscalation.RecipientType` allows `BranchAdmin` but carries no capability to
+say which one makes somebody a branch administrator — unlike the approval
+workflow's `LocationBranchAdmin` rule, which has its own. The monitor uses
+`request.manage`, narrowed to the ticket's branch: whoever may work tickets
+there is who an unworked ticket escalates to. Written down here because it is a
+choice the schema left open, not one it made.
+
+### A shared clock nobody reset
+
+`Later_rungs_still_fire_after_an_earlier_one_has` passed alone and failed in
+the suite. The fixture is shared across every test class in the collection, so
+a test that moves the clock leaves it moved; a test computing a due date from
+"now" stays self-consistent, but one setting an absolute date does not. They
+only fail together, in an order that depends on how the runner feels.
+
+`TestClock.Reset()` now runs with the rest of the fixture reset. Worth
+recording because the same shape exists in every fixture that carries mutable
+state, and the failure it produces looks like flakiness rather than a bug.
+
+**Verified:** 707 tests, 0 failures. Parity 1,371 objects across nine schemas.
+
+**Documents updated:** none — no schema change.
+
+---
+
 ## 2026-08-12 — Approvals that reach people, and two things a test found
 
 Twenty-four tests. `ApprovalNotificationLog` and the stage timer columns have

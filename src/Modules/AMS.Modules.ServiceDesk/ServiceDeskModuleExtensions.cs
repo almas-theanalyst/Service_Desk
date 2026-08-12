@@ -1,3 +1,5 @@
+using AMS.Modules.ServiceDesk.PublicApi;
+using AMS.Modules.ServiceDesk.PublicApi.ServiceDesk;
 using AMS.Modules.ServiceDesk.Approvals;
 using AMS.Modules.ServiceDesk.Features.CancelApproval;
 using AMS.Modules.ServiceDesk.Features.CreateApprovalWorkflow;
@@ -65,6 +67,11 @@ public static class ServiceDeskModuleExtensions
 
         // Turns a stage's approver RULES into the people who must decide, using
         // Identity's and Organization's PublicApi contracts (rule 3).
+        // Rule 3: what ServiceLevel may ask this module. A generous read and
+        // a single narrow write - escalating is telling people, not
+        // reassigning work.
+        services.AddScoped<ISlaWatchList, SlaWatchList>();
+
         services.AddScoped<ApproverResolver>();
 
         // Telling people, and recording that we did. Every approval message

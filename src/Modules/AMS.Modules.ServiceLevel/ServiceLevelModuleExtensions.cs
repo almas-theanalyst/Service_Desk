@@ -1,3 +1,4 @@
+using AMS.Modules.ServiceLevel.Escalation;
 using AMS.Modules.ServiceLevel.PublicApi;
 using AMS.Modules.ServiceLevel.PublicApi.ServiceLevel;
 using AMS.Modules.ServiceLevel.Features.CreateSlaPolicy;
@@ -55,6 +56,10 @@ public static class ServiceLevelModuleExtensions
         // ask it. Read-only - a target quietly changed by the module it judges
         // is not a target.
         services.AddScoped<ISlaCalculator, SlaCalculator>();
+
+        // The last thing the schema was written for: SlaEscalation holds the
+        // ladder, SlaEscalationLog holds the evidence, and this fires it.
+        services.AddScoped<SlaEscalationMonitor>();
 
         AddHandlers(services);
 

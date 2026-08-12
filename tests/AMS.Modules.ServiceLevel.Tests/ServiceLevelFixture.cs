@@ -10,9 +10,22 @@ namespace AMS.Modules.ServiceLevel.Tests;
 /// <summary>A clock the tests own.</summary>
 public sealed class TestClock : IClock
 {
-    public DateTime UtcNow { get; set; } = new(2026, 8, 12, 9, 0, 0, DateTimeKind.Utc);
+    /// <summary>A Wednesday morning, well inside a working week.</summary>
+    public static readonly DateTime Default = new(2026, 8, 12, 9, 0, 0, DateTimeKind.Utc);
+
+    public DateTime UtcNow { get; set; } = Default;
 
     public void Advance(TimeSpan by) => UtcNow = UtcNow.Add(by);
+
+    /// <summary>Back to the start.</summary>
+    /// <remarks>
+    /// The fixture is shared across every test class in the collection, so a
+    /// test that moves the clock leaves it moved. One that then computes a due
+    /// date from "now" is still self-consistent, but one that sets an absolute
+    /// date is not — and the pair only fail together, in an order that depends
+    /// on how the runner feels.
+    /// </remarks>
+    public void Reset() => UtcNow = Default;
 }
 
 /// <summary>A caller the tests own.</summary>
@@ -78,6 +91,28 @@ public sealed class ServiceLevelFixture : IAsyncLifetime
 
     public FakeLocationDirectory Locations { get; } = new();
 
+    /// <summary>ServiceDesk's tickets, as far as the escalation monitor sees them.</summary>
+    public FakeSlaWatchList Tickets { get; } = new();
+
+    /// <summary>The outbox: what the monitor asked to have sent.</summary>
+    public FakeNotifier Notifier { get; } = new();
+
+    /// <summary>
+    /// The people an escalation can reach.
+    /// </summary>
+    /// <remarks>
+    /// Reset does not clear them: they stand for records in two other modules'
+    /// databases, which this module's tests do not own and cannot empty.
+    /// </remarks>
+    public FakeUserDirectory Users { get; } = new FakeUserDirectory()
+        .With(11, "T Raj", "tech@fujitec.co.in")
+        .With(12, "L Menon", "lead@fujitec.co.in")
+        .With(13, "B Rao", "branch@fujitec.co.in", capability: "request.manage", branchId: 2)
+        .With(14, "M Nair", "manager@fujitec.co.in", employeeId: 600);
+
+    public FakeEmployeeDirectory Employees { get; } = new FakeEmployeeDirectory()
+        .Reports(500, 600);
+
     /// <summary>The same registrations the module makes.</summary>
     public SqlErrorTranslator SqlErrors { get; } = new SqlErrorTranslator()
         .Register("UX_SlaPolicy_Name", "SlaPolicy.NameTaken",
@@ -117,7 +152,16 @@ public sealed class ServiceLevelFixture : IAsyncLifetime
     /// escalations it points at — that foreign key is NO ACTION, because an
     /// escalation that fired is evidence.
     /// </summary>
-    public async Task ResetAsync() => await ExecuteAsync("""
+    public async Task ResetAsync()
+    {
+        Clock.Reset();
+        Tickets.Reset();
+        Notifier.Reset();
+
+        await EmptyAsync();
+    }
+
+    private async Task EmptyAsync() => await ExecuteAsync("""
         DELETE FROM [ServiceLevel].[SlaEscalationLog];
         DELETE FROM [ServiceLevel].[SlaEscalation];
         DELETE FROM [ServiceLevel].[SlaPolicy];
