@@ -4,7 +4,11 @@ using AMS.Modules.Assets.Features.CreateAssetType;
 using AMS.Modules.Assets.Features.CreateChartOfAccount;
 using AMS.Modules.Assets.Features.DefineCustomField;
 using AMS.Modules.Assets.Features.DeleteAsset;
+using AMS.Modules.Assets.Features.GetAsset;
+using AMS.Modules.Assets.Features.GetAssetTimeline;
 using AMS.Modules.Assets.Features.GetAssetTypeCustomFields;
+using AMS.Modules.Assets.Features.SaveAssetDetails;
+using AMS.Modules.Assets.Features.SetAssetCustomValues;
 using AMS.Modules.Assets.Features.RegisterAsset;
 using AMS.Modules.Assets.Features.SearchAssetClasses;
 using AMS.Modules.Assets.Features.SearchAssets;
@@ -126,6 +130,12 @@ public static class AssetsModuleExtensions
         UpdateAssetEndpoint.Map(group);
         DeleteAssetEndpoint.Map(group);
 
+        // The detail screen and its timeline.
+        GetAssetEndpoint.Map(group);
+        GetAssetTimelineEndpoint.Map(group);
+        SaveAssetDetailsEndpoint.Map(group);
+        SetAssetCustomValuesEndpoint.Map(group);
+
         // Asset types, and the custom fields that hang off them.
         SearchAssetTypesEndpoint.Map(group);
         CreateAssetTypeEndpoint.Map(group);
@@ -156,6 +166,10 @@ public static class AssetsModuleExtensions
         services.AddScoped<IRequestHandler<RegisterAssetCommand, RegisterAssetResponse>, RegisterAssetHandler>();
         services.AddScoped<IRequestHandler<UpdateAssetCommand, UpdateAssetResponse>, UpdateAssetHandler>();
         services.AddScoped<IRequestHandler<DeleteAssetCommand, DeleteAssetResponse>, DeleteAssetHandler>();
+        services.AddScoped<IRequestHandler<GetAssetQuery, GetAssetResponse>, GetAssetHandler>();
+        services.AddScoped<IRequestHandler<GetAssetTimelineQuery, GetAssetTimelineResponse>, GetAssetTimelineHandler>();
+        services.AddScoped<IRequestHandler<SaveAssetDetailsCommand, SaveAssetDetailsResponse>, SaveAssetDetailsHandler>();
+        services.AddScoped<IRequestHandler<SetAssetCustomValuesCommand, SetAssetCustomValuesResponse>, SetAssetCustomValuesHandler>();
 
         services.AddScoped<IRequestHandler<SearchAssetTypesQuery, SearchAssetTypesResponse>, SearchAssetTypesHandler>();
         services.AddScoped<IRequestHandler<CreateAssetTypeCommand, CreateAssetTypeResponse>, CreateAssetTypeHandler>();
