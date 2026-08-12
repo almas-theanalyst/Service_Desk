@@ -16,6 +16,101 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — ServiceDesk pass 2, the SLA clock, and reference data no migration ships
+
+Nine slices: raise, My Requests, the queue, detail, assign, change status, note,
+e-mail, attachment. Fifty-nine tests.
+
+### Reference data lives in the design script, and the migrations do not carry it
+
+The ticket statuses are seeded by section 17.2 of `AMS_Consolidated_Design_v2.sql`.
+The EF migrations create `RequestStatus` and leave it empty — there is no
+`HasData` anywhere in this codebase, by choice.
+
+The test fixture had to seed the ten statuses itself before a single ticket
+could be raised, and that is the finding: **a database built from migrations
+alone cannot run the application.** No statuses, no capabilities, no asset
+classes, no first admin user. Every one of those lives in the design script.
+
+Nothing is broken today, because the design script is what builds a real
+database and the parity check proves the two agree on *schema*. But schema
+parity says nothing about data, and "run migrations" is what a deployment
+guide would naturally say. This is now on the pre-live list beside the missing
+first admin user.
+
+### The clock is charged on the way out of a status, not on the way in
+
+The design script says the `*Minutes` columns are operational minutes — "a
+ticket held over a weekend consumes nothing". That is only true if something
+charges time as it passes, and the only moments we reliably have are the
+moments the ticket moves. So `SlaClock.Charge` closes the books on the interval
+that just ended before opening the next one, and the bucket it lands in is
+decided by the status being **left**, not the one being entered. Time spent On
+Hold is paused time even though the move out of it is what discovers that.
+
+Three consequences, each with a test:
+
+- **A stopped clock is never overdue.** A ticket resolved yesterday does not
+  become late tonight because its due date passed.
+- **Time after resolution belongs to nobody.** Charging it would make reopening
+  a ticket retrospectively blow an SLA it met.
+- **The interval is clamped at zero.** `CK_ServiceRequest_SlaMinutes` rejects
+  negatives, so a corrected system time shows up as a gap in the record rather
+  than a failed status change.
+
+### There is no transition table
+
+Statuses are data — a site adds "Awaiting Vendor" without a release — so a
+matrix of which may follow which would have to be maintained alongside them or
+silently stop matching. What is enforced instead is what stays true whatever
+the statuses are called: a ticket cannot move to where it already is, anything
+that stops the clock needs its resolution written down, and the clock is
+charged on every move.
+
+For the same reason, **nothing is looked up by name**. "New" is the first
+active status that is not a closed state, by display order; assigning a ticket
+moves it to the next one after that. A site that renames Open to Logged keeps
+both behaviours.
+
+### A closed ticket takes nothing new
+
+No note, no e-mail, no file, no reassignment. Reopen it first.
+
+The closure is what the SLA report reads. A ticket that keeps accumulating
+activity after it closed has a life outside its own recorded lifetime, and two
+runs of the same monthly report then disagree depending on when they were run.
+Reopening is one click and it appears in the history, which is the point.
+
+### Smaller decisions
+
+- **My Requests means raised BY me or FOR me.** A manager raises the joiner
+  request and the joiner appears in the other column; both need to see it, and
+  neither should have to know which column they are in.
+- **A ticket with no due date sorts last.** SQL Server puts NULL first, which
+  would float every ticket with no policy to the top of a queue ordered by
+  urgency.
+- **The overdue count is over the filter, not the page.** "3 of 50 overdue" on
+  a page holding none is a number nobody acts on.
+- **The template loses to the form.** A template fills in what was left blank
+  and nothing else; one that overrode what the requester typed would be a form
+  that argues.
+- **An asset issue may name an asset that is not on the register.** The
+  requester reads a sticker; refusing the ticket would lose the fault as well
+  as the asset.
+- **First response is stamped once**, by whichever of a public note, an
+  outbound e-mail or a status change happens first. An internal note is not a
+  response — that is the technician talking to the technician.
+- **E-mail is written down, not sent.** Delivery is the Notifications module's
+  through `EmailOutbox`, so a dead SMTP host retries instead of losing what
+  somebody wrote. Status is `Queued`, and even `Sent` will only ever mean an
+  SMTP server accepted it.
+
+**Verified:** 476 tests, 0 failures. Parity 1,180 objects across seven schemas.
+
+**Documents updated:** none — pass 2 changed no schema.
+
+---
+
 ## 2026-08-12 — ServiceDesk pass 1, and a parity check that compared one schema
 
 ServiceDesk is 20 tables — more than Allocations, Movements and Transfers

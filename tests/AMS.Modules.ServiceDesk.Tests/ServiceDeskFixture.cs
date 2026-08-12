@@ -68,6 +68,52 @@ public sealed class ServiceDeskFixture : IAsyncLifetime
 
         await using var context = NewContext();
         await context.Database.MigrateAsync();
+
+        await SeedStatusesAsync();
+    }
+
+    /// <summary>
+    /// The ten ticket statuses, exactly as section 17.2 of the design script
+    /// seeds them.
+    /// </summary>
+    /// <remarks>
+    /// The migrations create the table and nothing else — reference data lives
+    /// in the design script, not in <c>HasData</c>. A database built purely
+    /// from migrations therefore has no statuses at all, and no ticket can be
+    /// raised in it. That is a real deployment gap, recorded in
+    /// docs/00DESIGNDECISIONS.md; here it is enough that the tests stand up
+    /// the same ten rows production gets.
+    ///
+    /// Seeded once, in <see cref="InitializeAsync"/> rather than in
+    /// <see cref="ResetAsync"/>: statuses are the vocabulary, not the data
+    /// under test, and their ids stay stable across every test in the class.
+    /// </remarks>
+    private async Task SeedStatusesAsync() => await ExecuteAsync("""
+        INSERT INTO [ServiceDesk].[RequestStatus]
+            ([StatusName], [IsClosedState], [DisplayOrder], [IsActive],
+             [SlaClockBehaviour], [CountsTechnicianTime], [CreatedOnUtc], [CreatedBy])
+        VALUES
+            (N'Open',              0,  1, 1, N'Running', 0, SYSUTCDATETIME(), N'test'),
+            (N'Assigned',          0,  2, 1, N'Running', 0, SYSUTCDATETIME(), N'test'),
+            (N'In Progress',       0,  3, 1, N'Running', 1, SYSUTCDATETIME(), N'test'),
+            (N'On Hold',           0,  4, 1, N'Paused',  0, SYSUTCDATETIME(), N'test'),
+            (N'Waiting for User',  0,  5, 1, N'Paused',  0, SYSUTCDATETIME(), N'test'),
+            (N'Waiting for Spare', 0,  6, 1, N'Paused',  0, SYSUTCDATETIME(), N'test'),
+            (N'Standby Provided',  0,  7, 1, N'Running', 0, SYSUTCDATETIME(), N'test'),
+            (N'Resolved',          0,  8, 1, N'Stopped', 0, SYSUTCDATETIME(), N'test'),
+            (N'Closed',            1,  9, 1, N'Stopped', 0, SYSUTCDATETIME(), N'test'),
+            (N'Rejected',          1, 10, 1, N'Stopped', 0, SYSUTCDATETIME(), N'test');
+        """);
+
+    /// <summary>The id of a seeded status, by the name section 17.2 gives it.</summary>
+    public async Task<int> StatusIdAsync(string statusName)
+    {
+        await using var context = NewContext();
+
+        return await context.RequestStatuses
+            .Where(s => s.StatusName == statusName)
+            .Select(s => s.Id)
+            .SingleAsync(TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync() => await DropDatabaseAsync();
@@ -78,7 +124,19 @@ public sealed class ServiceDeskFixture : IAsyncLifetime
                 "__EFMigrationsHistory", ServiceDeskDbContext.SchemaName))
             .Options);
 
+    /// <summary>
+    /// Empties everything except the statuses. Children first: the ticket
+    /// tables cascade, but the e-mail rows history points at do not (R2-6 gave
+    /// RequestHistory.RequestEmailId a real NO ACTION foreign key precisely so
+    /// an e-mail cannot vanish out from under the entry describing it).
+    /// </summary>
     public async Task ResetAsync() => await ExecuteAsync("""
+        DELETE FROM [ServiceDesk].[RequestAttachment];
+        DELETE FROM [ServiceDesk].[RequestHistory];
+        DELETE FROM [ServiceDesk].[RequestEmail];
+        DELETE FROM [ServiceDesk].[NewServiceRequestItem];
+        DELETE FROM [ServiceDesk].[NewServiceRequestDetail];
+        DELETE FROM [ServiceDesk].[ServiceRequest];
         DELETE FROM [ServiceDesk].[ServiceTemplate];
         DELETE FROM [ServiceDesk].[SupportTeamMember];
         DELETE FROM [ServiceDesk].[SupportTeam];

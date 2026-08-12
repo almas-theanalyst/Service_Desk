@@ -1,3 +1,12 @@
+using AMS.Modules.ServiceDesk.Features.AddRequestAttachment;
+using AMS.Modules.ServiceDesk.Features.AddRequestNote;
+using AMS.Modules.ServiceDesk.Features.AssignServiceRequest;
+using AMS.Modules.ServiceDesk.Features.ChangeRequestStatus;
+using AMS.Modules.ServiceDesk.Features.GetServiceRequest;
+using AMS.Modules.ServiceDesk.Features.RaiseServiceRequest;
+using AMS.Modules.ServiceDesk.Features.SearchMyRequests;
+using AMS.Modules.ServiceDesk.Features.SearchRequestQueue;
+using AMS.Modules.ServiceDesk.Features.SendRequestEmail;
 using AMS.Modules.ServiceDesk.Features.CreateRequestCategory;
 using AMS.Modules.ServiceDesk.Features.CreateRequestSubCategory;
 using AMS.Modules.ServiceDesk.Features.CreateServiceTemplate;
@@ -31,7 +40,8 @@ namespace AMS.Modules.ServiceDesk;
 /// <remarks>
 /// Being built in three passes, because this module is 20 tables — more than
 /// Allocations, Movements and Transfers together. Pass one is the master data
-/// a ticket refers to; the tickets and the approval workflow follow.
+/// a ticket refers to; pass two is the tickets themselves; the approval
+/// workflow follows.
 /// </remarks>
 public static class ServiceDeskModuleExtensions
 {
@@ -104,6 +114,17 @@ public static class ServiceDeskModuleExtensions
         CreateServiceTemplateEndpoint.Map(group);
         UpdateServiceTemplateEndpoint.Map(group);
 
+        // Tickets: raising, reading, and working one.
+        RaiseServiceRequestEndpoint.Map(group);
+        SearchMyRequestsEndpoint.Map(group);
+        SearchRequestQueueEndpoint.Map(group);
+        GetServiceRequestEndpoint.Map(group);
+        AssignServiceRequestEndpoint.Map(group);
+        ChangeRequestStatusEndpoint.Map(group);
+        AddRequestNoteEndpoint.Map(group);
+        SendRequestEmailEndpoint.Map(group);
+        AddRequestAttachmentEndpoint.Map(group);
+
         return endpoints;
     }
 
@@ -123,5 +144,15 @@ public static class ServiceDeskModuleExtensions
         services.AddScoped<IRequestHandler<SearchServiceTemplatesQuery, SearchServiceTemplatesResponse>, SearchServiceTemplatesHandler>();
         services.AddScoped<IRequestHandler<CreateServiceTemplateCommand, CreateServiceTemplateResponse>, CreateServiceTemplateHandler>();
         services.AddScoped<IRequestHandler<UpdateServiceTemplateCommand, UpdateServiceTemplateResponse>, UpdateServiceTemplateHandler>();
+
+        services.AddScoped<IRequestHandler<RaiseServiceRequestCommand, RaiseServiceRequestResponse>, RaiseServiceRequestHandler>();
+        services.AddScoped<IRequestHandler<SearchMyRequestsQuery, SearchMyRequestsResponse>, SearchMyRequestsHandler>();
+        services.AddScoped<IRequestHandler<SearchRequestQueueQuery, SearchRequestQueueResponse>, SearchRequestQueueHandler>();
+        services.AddScoped<IRequestHandler<GetServiceRequestQuery, GetServiceRequestResponse>, GetServiceRequestHandler>();
+        services.AddScoped<IRequestHandler<AssignServiceRequestCommand, AssignServiceRequestResponse>, AssignServiceRequestHandler>();
+        services.AddScoped<IRequestHandler<ChangeRequestStatusCommand, ChangeRequestStatusResponse>, ChangeRequestStatusHandler>();
+        services.AddScoped<IRequestHandler<AddRequestNoteCommand, AddRequestNoteResponse>, AddRequestNoteHandler>();
+        services.AddScoped<IRequestHandler<SendRequestEmailCommand, SendRequestEmailResponse>, SendRequestEmailHandler>();
+        services.AddScoped<IRequestHandler<AddRequestAttachmentCommand, AddRequestAttachmentResponse>, AddRequestAttachmentHandler>();
     }
 }
