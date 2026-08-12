@@ -294,26 +294,13 @@ $row-inset: 8px; // how far the row's pill stops short of the drawer edge
      which made this box taller than the header's search and started its glyph
      12px further in — two search boxes in one screen that did not match. The
      editor's height and inset come from styles/_devextreme.scss for both. */
+  /* Only the surround. The pill itself — radius, fill, no underline — is what
+     every search box in the app gets from styles/_devextreme.scss, so this one
+     and the header's cannot drift apart. */
   .dx-treeview-search {
     margin: 0.5rem $row-inset;
     padding: 0;
     border-bottom: 0;
-    border-radius: 10px;
-    overflow: hidden;
-    background: rgb(0 0 0 / 4%);
-
-    /* The Material filled editor draws its underline with these; a pill with a
-       line under one edge is neither one style nor the other. */
-    &::before,
-    &::after,
-    .dx-texteditor-container::before,
-    .dx-texteditor-container::after {
-      display: none;
-    }
-
-    .dx-texteditor-input {
-      background: transparent;
-    }
   }
 }
 

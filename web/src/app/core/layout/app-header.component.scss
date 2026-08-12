@@ -57,13 +57,28 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767.98px) {
+  .app-header {
+    padding: 0 0.25rem;
+  }
+
   .app-header__search {
     width: 100%;
-    min-width: 120px;
+    min-width: 0;
   }
 
   :host ::ng-deep .app-header__kbd {
     display: none;
   }
+
+  /* The name is the first thing to go: the avatar and the caret still say
+     whose menu it is, and the search needs the room more. */
+  :host ::ng-deep .app-header__user .dx-button-text {
+    display: none;
+  }
 }
+
+/* The toolbar keeps its fixed height at every width. An earlier attempt to let
+   it grow below 480px so the search could take its own row just collapsed it to
+   28px — DevExtreme's toolbar positions its items against that height — and the
+   page title rode up over the header. The search shrinks instead. */

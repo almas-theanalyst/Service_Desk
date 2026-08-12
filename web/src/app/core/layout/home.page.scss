@@ -7,7 +7,8 @@
 
 .home__title {
   margin: 0;
-  font-size: 1.375rem;
+  /* Scales with the viewport between the two bounds — no breakpoint needed. */
+  font-size: clamp(1.125rem, 1rem + 1vw, 1.375rem);
   font-weight: 600;
 }
 
@@ -16,9 +17,11 @@
   color: var(--ams-text-muted);
 }
 
+/* auto-fit + minmax is the whole responsive story for the tiles: four across on
+   a desktop, two on a tablet, one on a phone, with no breakpoint to maintain. */
 .home__tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 1rem;
 }
 

@@ -1,10 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { DxDrawerModule } from 'devextreme-angular/ui/drawer';
 import { DxPopupModule } from 'devextreme-angular/ui/popup';
 
 import { ToastService } from '../notifications/toast.service';
 import { AppHeaderComponent, type UserMenuItem } from './app-header.component';
+import { BREAKPOINT, mediaQuery } from './media-query';
 import type { NavBadges } from './nav-items';
 import { NotificationPanelComponent, type AppNotification } from './notification-panel.component';
 import { SideNavComponent } from './side-nav.component';
@@ -36,7 +44,12 @@ import { SideNavComponent } from './side-nav.component';
 export class ShellPage {
   private readonly toast = inject(ToastService);
 
-  protected readonly navOpened = signal(true);
+  /** Phones: the drawer floats over the content instead of squeezing it. */
+  protected readonly isHandset = mediaQuery(BREAKPOINT.handset);
+  /** Phones and tablets: not enough width to hold the drawer open by default. */
+  protected readonly isCompact = mediaQuery(BREAKPOINT.compact);
+
+  protected readonly navOpened = signal(!this.isCompact());
   protected readonly panelOpened = signal(false);
 
   /**
@@ -87,8 +100,26 @@ export class ShellPage {
     () => this.notifications().filter((n) => !n.read).length,
   );
 
+  constructor() {
+    /* Crossing the breakpoint re-decides the drawer: open when there is room
+       for it, closed when there is not. Only fires at the boundary, so it does
+       not fight the user's toggle at a given width. */
+    effect(() => this.navOpened.set(!this.isCompact()));
+  }
+
   protected toggleNav(): void {
     this.navOpened.update((open) => !open);
+  }
+
+  /**
+   * On a phone the drawer covers the content, so it has to get out of the way
+   * once it has been used. On a desktop it is the frame — closing it after
+   * every click would be a tic.
+   */
+  protected onNavigated(): void {
+    if (this.isHandset()) {
+      this.navOpened.set(false);
+    }
   }
 
   protected togglePanel(): void {

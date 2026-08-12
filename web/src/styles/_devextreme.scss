@@ -61,7 +61,27 @@ $editor-search-pad-left: 2.75rem; // clears the glyph with a 12px gap
     line-height: var(--ams-control-height);
   }
 
+  /* Search boxes are pills, everywhere. The Material filled editor is a grey
+     slab with a coloured underline, which reads as a form field mid-entry — but
+     a search box is a control you tap, not a value you are filling in. The
+     underline is drawn with ::before/::after, so both are removed rather than
+     recoloured. */
   &.dx-searchbox {
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgb(0 0 0 / 4%);
+
+    &::before,
+    &::after,
+    .dx-texteditor-container::before,
+    .dx-texteditor-container::after {
+      display: none;
+    }
+
+    .dx-texteditor-input {
+      background: transparent;
+    }
+
     .dx-icon-search {
       /* Centred with a transform rather than DevExtreme's `margin-top: -half
          its own height`, which only lines up while the box stays the height the

@@ -1,14 +1,23 @@
 <dx-drawer
   class="shell"
   position="left"
-  openedStateMode="shrink"
-  revealMode="expand"
+  [openedStateMode]="isHandset() ? 'overlap' : 'shrink'"
+  [revealMode]="isHandset() ? 'slide' : 'expand'"
   [opened]="navOpened()"
-  [minSize]="60"
+  [minSize]="isHandset() ? 0 : 60"
   [maxSize]="248"
+  [shading]="isHandset()"
 >
   <div *dxTemplate="let _ of 'panel'">
-    <ams-side-nav [compact]="!navOpened()" [badges]="navBadges()"></ams-side-nav>
+    <!-- On a phone the drawer is either fully open or fully gone: there is no
+         room for a 60px rail beside the content, so it never renders compact. -->
+    <ams-side-nav
+      class="shell__nav"
+      [class.shell__nav--floating]="isHandset()"
+      [compact]="!isHandset() && !navOpened()"
+      [badges]="navBadges()"
+      (navigated)="onNavigated()"
+    ></ams-side-nav>
   </div>
 
   <div class="shell__body">
