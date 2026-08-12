@@ -1,17 +1,27 @@
-# AMS — 03 Database & EF Core Standards (MSSQL + EF Core, Revision 2)
+# AMS — 03 Database & EF Core Standards (MSSQL + EF Core, Revision 3)
 
 The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the source of truth for deployment (migrations), and **the migrations must produce exactly that script's design**. When code and script disagree, fix whichever is wrong *by decision*, never by drift — the script is the reviewed reference.
 
 ---
 
-> **AMENDMENT IN PROGRESS — the asset model is wider than office IT.**
-> The live register holds 7,413 assets and IT is 24%. Design:
-> [`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md) (Revision 3), which
-> supersedes doc 06. Decisions taken: SAP owns depreciation and AMS mirrors it;
-> bulk quantity is a row-level mode with place-level holdings; `FieldAssets`
-> folds in, so **sixteen modules become fifteen**; and `AssetCategory` is
-> **renamed `AssetType`** because the FAR uses "Asset Category" to mean the
-> accounting roll-up. **Asset Register slices wait on Revision 3 landing.**
+> **REVISION 3 HAS LANDED.** `[Assets]` is 18 tables and holds every asset the
+> company owns. `AssetCategory` is **`AssetType`**; the accounting roll-up the
+> FAR calls "Asset Category" is **`AssetClass`**, a separate axis, because 86
+> technical groups appear under more than one class. `FieldAssets` is deleted —
+> **fifteen modules, not sixteen**. Design:
+> [`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md).
+>
+> Three rules below now carry Revision 3 weight:
+> - **Rule 6 (filtered unique indexes as concurrency law)** gained
+>   `UX_AssetHolding_AssetLocation` / `_AssetSite`, and the physical
+>   verification one-per-cycle index **split in two** — unit rows are unique per
+>   cycle, bulk rows unique per cycle *per place*.
+> - `CK_AssetHolding_NonNegative` is the one **547** the API translates to a
+>   **409** rather than treating as a coding bug: insufficient stock is a
+>   user-facing race, not a defect.
+> - `AssetFinance` and `AssetDepreciationEntry` are **read-only in the API**.
+>   They are written only by `SapSync` and `DataImport`, through the `Assets`
+>   PublicApi write contract (rule 4a). AMS never computes depreciation.
 
 ## 1. Database rules (inherited from the design, restated for code)
 

@@ -2,18 +2,19 @@
 
 **Stack:** MSSQL Server 2022 · .NET 10 · EF Core · Minimal API · Angular 20 + DevExtreme 26.x · Flutter (asset audits)
 **Style:** Modular monolith · DDD · CQRS · Feature-based vertical slices · Schema-per-module
-**Source of truth for the data model:** `AMS_Consolidated_Design_v2.sql` (Revision 2). The EF model must produce exactly that design.
+**Source of truth for the data model:** `AMS_Consolidated_Design_v2.sql` (Revision 3). The EF model must produce exactly that design.
 
 ---
 
-> **AMENDMENT IN PROGRESS — the asset model is wider than office IT.**
+> **REVISION 3 HAS LANDED — the asset model is wider than office IT.**
 > The live register holds 7,413 assets and IT is 24%. Design:
-> [`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md) (Revision 3), which
-> supersedes doc 06. Decisions taken: SAP owns depreciation and AMS mirrors it;
-> bulk quantity is a row-level mode with place-level holdings; `FieldAssets`
-> folds in, so **sixteen modules become fifteen**; and `AssetCategory` is
-> **renamed `AssetType`** because the FAR uses "Asset Category" to mean the
-> accounting roll-up. **Asset Register slices wait on Revision 3 landing.**
+> [`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md), which supersedes
+> doc 06. What changed: SAP owns depreciation and AMS mirrors it read-only;
+> bulk quantity is a row-level mode with place-level holdings in
+> `AssetHolding`; `FieldAssets` folded in, so **fifteen modules, not sixteen**;
+> and `AssetCategory` is **renamed `AssetType`** because the FAR uses "Asset
+> Category" to mean the accounting roll-up — which is now `AssetClass`.
+> Proven by `build/Compare-Schema.ps1` at **1,665 objects, exact match**.
 
 ## 1. The shape of the system
 
@@ -42,15 +43,15 @@ ams/
 │  │  ├─ AMS.Modules.SapSync/
 │  │  ├─ AMS.Modules.Notifications/
 │  │  ├─ AMS.Modules.Audit/
-│  │  ├─ AMS.Modules.DataImport/
-│  │  └─ AMS.Modules.FieldAssets/
+│  │  └─ AMS.Modules.DataImport/
 │  └─ AMS.Reporting/                  # read-only queries across modules (reports/dashboards)
 ├─ web/                               # Angular + DevExtreme 26.x (see 04)
 ├─ mobile/                            # Flutter audit app (see 05)
 └─ docs/
 ```
 
-One deployable API, sixteen module projects. A module maps 1:1 to a database schema.
+One deployable API, fifteen module projects. A module maps 1:1 to a database schema.
+`FieldAssets` was the sixteenth until Revision 3 folded it into `Assets`.
 **Deleting a module project must not break the build of any other module** — that is the test of the boundary.
 
 ## 2. Module rules (non-negotiable)
@@ -149,7 +150,7 @@ Jobs read configuration from tables, never from code (schema Section 8/9 rationa
 ## 7. Testing strategy
 
 - **Domain**: pure unit tests, no database.
-- **Handlers**: integration tests against SQL Server in Testcontainers, running the real Revision 2 script — filtered-index and CHECK behavior is part of the spec, so mocks are forbidden here.
+- **Handlers**: integration tests against a real SQL Server (the local `.\SQLEXPRESS2022` instance), each fixture creating and dropping its own database from the module's migrations — filtered-index and CHECK behaviour is part of the spec, so mocks are forbidden here. This said "Testcontainers" until Revision 3; the suite has run against SQL Express since the spike.
 - **Contract tests** per module PublicApi.
 - **Architecture tests** (NetArchTest): no module→module reference, no domain→persistence reference, and every slice folder holds exactly seven files drawn from the eight allowed suffixes — `Command` **xor** `Query`, then `Request`, `Response`, `Validator`, `Handler`, `Mapper`, `Endpoint`.
 
@@ -159,7 +160,7 @@ Jobs read configuration from tables, never from code (schema Section 8/9 rationa
 |---|---|
 | `docs/01ARCHITECTURE.md` | this file — boundaries, slices, pipeline |
 | `docs/02BACKENDCODINGSTANDARDS.md` | C#/.NET 10 rules, naming, Result, validation, DI |
-| `docs/03DATABASEEFCORESTANDARDS.md` | MSSQL + EF Core mapping of Revision 2, migrations, concurrency |
+| `docs/03DATABASEEFCORESTANDARDS.md` | MSSQL + EF Core mapping of Revision 3, migrations, concurrency |
 | `docs/04FRONTENDANGULARDEVEXTREME.md` | Angular + DevExtreme 26.x structure and rules |
 | `docs/05FLUTTERMOBILEAUDIT.md` | the offline-first Flutter audit app |
 | `docs/06ASSETMODELREVISION.md` | superseded by 07; kept for the corrections |

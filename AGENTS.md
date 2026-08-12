@@ -17,8 +17,8 @@ An Asset Management System for Fujitec India: asset register, allocation and
 return, movements between branches, a service desk with SLA, contracts,
 physical verification on a phone, discovery agents, SAP sync.
 
-**Modular monolith.** One deployable API, sixteen modules, one database,
-sixteen schemas. A module maps 1:1 to a schema and owns it alone.
+**Modular monolith.** One deployable API, fifteen modules, one database,
+fifteen schemas. A module maps 1:1 to a schema and owns it alone.
 
 | Layer | Where | Stack |
 |---|---|---|
@@ -39,19 +39,22 @@ Do not guess a convention. One of these already decided it.
 | `docs/03DATABASEEFCORESTANDARDS.md` | EF Core mapping, migrations, concurrency, query rules |
 | `docs/04FRONTENDANGULARDEVEXTREME.md` | Angular structure, DevExtreme rules, HTTP layer |
 | `docs/05FLUTTERMOBILEAUDIT.md` | the offline audit app, sync, idempotency |
-| `docs/07ASSETREGISTERDESIGN.md` | **Revision 3, in progress** — one register for every asset. Read before touching `[Assets]` or `[FieldAssets]`. |
+| `docs/07ASSETREGISTERDESIGN.md` | **Revision 3, landed** — one register for every asset. Read before touching `[Assets]`. |
 | `docs/06ASSETMODELREVISION.md` | superseded by 07; kept because the corrections only make sense beside what they correct |
 | `docs/AMS_Module_Screen_Feature_Catalogue_v2.docx` | every screen and feature, by actor. The scope of the product. |
 
 A rule stated in one document is not repeated in another. The more specific
 document wins, except on boundaries, where 01 wins.
 
-> **The `[Assets]` and `[FieldAssets]` schemas are being revised.**
-> The live register is 76% non-IT. `docs/07ASSETREGISTERDESIGN.md` is the
-> design: one register for every asset, `AssetCategory` renamed `AssetType`,
-> `FieldAssets` folded in (**16 modules become 15**), finance mirrored from SAP.
-> **Do not build Asset Register slices until Revision 3 lands in the design
-> script.**
+> **Revision 3 has LANDED.** The live register is 76% non-IT, so `[Assets]`
+> now holds every asset the company owns — 18 tables, not 10.
+> `AssetCategory` is **`AssetType`** and carries seven behaviour flags;
+> `AssetClass` is the separate finance taxonomy; `AssetFinance` and
+> `AssetDepreciationEntry` are a **read-only mirror of SAP** and are never
+> written by AMS; bulk lines carry a `Quantity` with per-place balances in
+> `AssetHolding`. The `FieldAssets` module and schema are **deleted** —
+> **15 modules, not 16.** Design: `docs/07ASSETREGISTERDESIGN.md`.
+> Everything Revision 3 uncovered on the way in: `docs/00DESIGNDECISIONS.md`.
 
 `AMS_Consolidated_Design_v2.sql` is the **reviewed reference** for the data
 model. The EF model is the source of truth for deployment, and migrations must

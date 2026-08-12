@@ -317,6 +317,15 @@ not three columns. **Do not build any of it speculatively.**
 Nothing has shipped, so "migration" means the design script, the EF model and
 the dev migrations — no field data moves.
 
+**Status as at 12 Aug 2026: items 1–5 and 7 are DONE and committed.** The
+design script runs clean (15 schemas, 86 module tables, 94 with the approval
+extension), `Compare-Schema.ps1` reports **1,665 objects, exact match**, 13
+constraint probes pass and the suite is **186 passed, 0 failed**. Item 6
+(`SqlErrorTranslator`) lands with the Assets slices, since it is a handler
+concern and there are no Assets handlers yet. Item 8 (the FAR importer) is
+`DataImport` work and has not started. Four defects found on the way in are
+recorded in [`00DESIGNDECISIONS.md`](00DESIGNDECISIONS.md).
+
 1. Design script → **Revision 3**: Section 3 rewritten, **Section 16 deleted**,
    deltas to Sections 4/5/9/10, Section 17 seeds (13 classes, `Under
    Construction`/`Capitalised`/`Disposed` statuses, `Insurance` contract type),
