@@ -31,6 +31,7 @@
     <Project Path="tests/AMS.Modules.Allocations.Tests/AMS.Modules.Allocations.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Assets.Tests/AMS.Modules.Assets.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Identity.Tests/AMS.Modules.Identity.Tests.csproj" />
+    <Project Path="tests/AMS.Modules.Movements.Tests/AMS.Modules.Movements.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Organization.Tests/AMS.Modules.Organization.Tests.csproj" />
     <Project Path="tests/AMS.PersistenceGates.Tests/AMS.PersistenceGates.Tests.csproj" />
   </Folder>

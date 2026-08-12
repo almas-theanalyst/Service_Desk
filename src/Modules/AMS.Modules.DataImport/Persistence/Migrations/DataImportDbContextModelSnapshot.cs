@@ -23,6 +23,8 @@ namespace AMS.Modules.DataImport.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("ImportBatchNumberSequence", "DataImport");
+
             modelBuilder.Entity("AMS.Modules.DataImport.Domain.ImportBatch", b =>
                 {
                     b.Property<int>("Id")
@@ -47,7 +49,6 @@ namespace AMS.Modules.DataImport.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("FailedRows")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValueSql("0", "DF_ImportBatch_FailedRows");
 
@@ -95,12 +96,10 @@ namespace AMS.Modules.DataImport.Persistence.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("SucceededRows")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValueSql("0", "DF_ImportBatch_SucceededRows");
 
                     b.Property<int>("TotalRows")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValueSql("0", "DF_ImportBatch_TotalRows");
 
@@ -148,7 +147,6 @@ namespace AMS.Modules.DataImport.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("IsResolved")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_ImportError_IsResolved");
 

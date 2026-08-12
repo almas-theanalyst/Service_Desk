@@ -129,6 +129,22 @@ FROM   sys.default_constraints dc
 WHERE  s.name IN (SCHEMA_LIST)
        AND t.temporal_type <> 1
        AND t.name <> '__EFMigrationsHistory'
+UNION ALL
+-- SEQUENCES. Added after the design script's three reached production with
+-- none of them in the EF model, while this script reported an exact match on
+-- 1,665 objects - it compared columns, indexes, FKs, CHECKs and defaults and
+-- never sequences. The Movements batch handler found it by trying to use one,
+-- which is the expensive way round.
+--
+-- current_value is deliberately NOT compared: it moves every time a number is
+-- drawn, so comparing it would make this script fail on any database anybody
+-- had used.
+SELECT 'SEQUENCE|' + s.name COLLATE DATABASE_DEFAULT + '.' + q.name COLLATE DATABASE_DEFAULT + '|' +
+       CAST(q.start_value AS varchar(40)) + '|' + CAST(q.increment AS varchar(40)) + '|' +
+       CASE WHEN q.is_cycling = 1 THEN 'CYCLE' ELSE 'NOCYCLE' END
+FROM   sys.sequences q
+       JOIN sys.schemas s ON s.schema_id = q.schema_id
+WHERE  s.name IN (SCHEMA_LIST)
 ORDER  BY Line;
 '@
 

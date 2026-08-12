@@ -5,6 +5,7 @@ using AMS.Infrastructure.Time;
 using AMS.Modules.Allocations;
 using AMS.Modules.Assets;
 using AMS.Modules.Identity;
+using AMS.Modules.Movements;
 using AMS.Modules.Organization;
 using AMS.SharedKernel.Abstractions;
 using AMS.SharedKernel.Messaging;
@@ -79,6 +80,7 @@ builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddOrganizationModule(builder.Configuration);
 builder.Services.AddAssetsModule(builder.Configuration);
 builder.Services.AddAllocationsModule(builder.Configuration);
+builder.Services.AddMovementsModule(builder.Configuration);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -99,6 +101,7 @@ app.MapIdentityModule();
 app.MapOrganizationModule();
 app.MapAssetsModule();
 app.MapAllocationsModule();
+app.MapMovementsModule();
 
 app.MapHealthEndpoints();
 

@@ -23,6 +23,8 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("RequestNumberSequence", "ServiceDesk");
+
             modelBuilder.Entity("AMS.Modules.ServiceDesk.Domain.ApprovalNotificationLog", b =>
                 {
                     b.Property<long>("Id")
@@ -32,7 +34,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<int>("AttemptCount")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValueSql("0", "DF_ApprovalNotificationLog_AttemptCount");
 
@@ -131,7 +132,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsRequired")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("1", "DF_ApprovalStageApproverRule_IsRequired");
 
@@ -210,12 +210,10 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsDefault")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_ApprovalWorkflowDefinition_IsDefault");
 
                     b.Property<bool>("IsPublished")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_ApprovalWorkflowDefinition_IsPublished");
 
@@ -285,7 +283,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<bool>("AllowDelegation")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_ApprovalWorkflowStage_AllowDelegation");
 
@@ -855,7 +852,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
 
                     b.Property<string>("Direction")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)")
                         .HasDefaultValueSql("N'Outbound'", "DF_RequestEmail_Direction");
@@ -864,7 +860,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<bool>("IsHtml")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("1", "DF_RequestEmail_IsHtml");
 
@@ -931,7 +926,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
 
                     b.Property<string>("EntryKind")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
                         .HasDefaultValueSql("N'Transition'", "DF_RequestHistory_EntryKind");
@@ -945,7 +939,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("IsInternal")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_RequestHistory_IsInternal");
 
@@ -990,7 +983,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<bool>("CountsTechnicianTime")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_RequestStatus_CountsTechnicianTime");
 
@@ -1019,7 +1011,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
 
                     b.Property<string>("SlaClockBehaviour")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)")
                         .HasDefaultValueSql("N'Running'", "DF_RequestStatus_SlaClockBehaviour");
@@ -1123,17 +1114,14 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("IsScheduledHold")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_ServiceRequest_IsScheduledHold");
 
                     b.Property<bool>("IsSlaOverdue")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_ServiceRequest_IsSlaOverdue");
 
                     b.Property<bool>("IsSlaPaused")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_ServiceRequest_IsSlaPaused");
 
@@ -1189,7 +1177,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("nvarchar(4000)");
 
                     b.Property<int>("ResolutionConsumedMinutes")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValueSql("0", "DF_ServiceRequest_ResolutionConsumedMinutes");
 
@@ -1222,7 +1209,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("SlaPausedMinutes")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValueSql("0", "DF_ServiceRequest_SlaPausedMinutes");
 
@@ -1238,7 +1224,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("nvarchar(300)");
 
                     b.Property<int>("TechnicianWorkingMinutes")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValueSql("0", "DF_ServiceRequest_TechnicianWorkingMinutes");
 
@@ -1330,7 +1315,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("RequiresAsset")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_ServiceTemplate_RequiresAsset");
 
@@ -1378,7 +1362,6 @@ namespace AMS.Modules.ServiceDesk.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsDefaultTeam")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_SupportTeam_IsDefaultTeam");
 

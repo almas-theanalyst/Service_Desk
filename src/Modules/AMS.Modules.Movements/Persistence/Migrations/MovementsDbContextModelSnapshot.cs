@@ -23,6 +23,8 @@ namespace AMS.Modules.Movements.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("MovementBatchNumberSequence", "Movements");
+
             modelBuilder.Entity("AMS.Modules.Movements.Domain.AssetMovement", b =>
                 {
                     b.Property<int>("Id")
@@ -82,7 +84,6 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<decimal>("Quantity")
-                        .ValueGeneratedOnAdd()
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)")
                         .HasDefaultValueSql("1", "DF_AssetMovement_Quantity");

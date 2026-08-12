@@ -16,6 +16,64 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Movements, a second contract, and three sequences nobody had
+
+**367 tests, 0 failures.** Parity now **1,668 objects** — three more than
+yesterday, and that is the story.
+
+### `IAssetCustody` — the second published contract
+
+Receiving a shipment changes `Asset.CurrentLocationId`, which lives in
+`[Assets]`. Movements may not touch it, so Assets publishes a second contract
+beside `IAssetTimeline`. The assembly decided yesterday made this a five-minute
+job instead of an architecture argument.
+
+**There is deliberately no despatch call on it.** An asset in transit belongs
+to neither branch, and the design script says why: marking it as arrived on
+despatch makes it findable somewhere it is not. The branch changes once, on
+receipt. `Despatching_does_NOT_move_the_asset` is the test that holds that.
+
+### Compare-Schema was blind to sequences
+
+The design script creates **three** — `RequestNumberSequence`,
+`MovementBatchNumberSequence`, `ImportBatchNumberSequence`. **The EF model had
+none**, and `Compare-Schema.ps1` had been reporting an exact match on 1,665
+objects the whole time, because it compared columns, indexes, foreign keys,
+CHECKs and defaults and never sequences.
+
+The batch handler found it by trying to draw a consignment number and getting
+*"Invalid object name"*. That is the expensive way round, and the second time
+this exact shape of gap has appeared — the DEFAULT constraints were the first.
+
+Fixed both ends: the three sequences are in the EF model, and the check now
+compares `sys.sequences` on name, start value, increment and cycling.
+`current_value` is deliberately excluded — it moves every time a number is
+drawn, so comparing it would fail on any database anybody had used.
+
+**The lesson worth keeping:** a parity check is only as good as its inventory,
+and "it says MATCH" means "nothing it looks at differs", not "nothing differs".
+Both gaps were found by code trying to use the missing thing, never by the
+check.
+
+### R3-6 — Movements had no capabilities of its own
+
+Revision 2 seeded `handover.dispatch` and `handover.receive` — the two
+*handover* steps — and nothing for the ordinary branch-to-branch despatch the
+module is mostly used for. Third time: R3-4 in `[Assets]`, R3-5 in
+`[Allocations]`, now here. Added `movement.view/manage/receive`.
+
+`movement.receive` is split from `.manage` because receiving is the
+**destination's** job. The person who despatched confirming their own arrival
+is what makes a goods receipt worthless.
+
+### Smaller decisions
+
+- **One in-flight shipment per asset**, checked in the handler rather than by an index. There is no filtered unique index for it in the design, and adding one is a schema change; the check is honest about being a check. Two live shipments would mean whichever receipt landed second moved an asset that was already somewhere else.
+- **The consignment number comes from the sequence, not MAX+1.** Two branches despatching at the same moment would both read the same maximum, and `UX_MovementBatch_Number` would then reject one of them for no reason a user could act on.
+- **It is read with a direct `DbCommand`, not `SqlQuery<T>`** — EF wraps that in a subquery, and `NEXT VALUE FOR` is illegal inside one.
+- **A batch closes by counting what is still out**, not by decrementing a counter. A receipt that rolls back cannot then leave the count wrong.
+- **The GRN queue is oldest first.** It exists to be worked, and something despatched three weeks ago that never arrived is the row worth chasing — newest-first would bury it under this morning's parcels.
+
 ## 2026-08-12 — Contract assemblies, and the silent bug the first consumer found
 
 Allocations is the first module to call another module's contract, and it

@@ -58,6 +58,10 @@ public static class AssetsModuleExtensions
         // timeline through this and never touch [Assets] tables directly.
         services.AddScoped<IAssetTimeline, AssetTimeline>();
 
+        // The second write contract: Movements changes an asset's branch on
+        // receipt, and may not touch [Assets] to do it.
+        services.AddScoped<IAssetCustody, AssetCustody>();
+
         AddHandlers(services);
 
         services.AddValidatorsFromAssemblyContaining<CreateAssetTypeValidator>(ServiceLifetime.Scoped);

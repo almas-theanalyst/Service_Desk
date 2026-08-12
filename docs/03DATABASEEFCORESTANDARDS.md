@@ -19,6 +19,11 @@ The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the sourc
 > - `CK_AssetHolding_NonNegative` is the one **547** the API translates to a
 >   **409** rather than treating as a coding bug: insufficient stock is a
 >   user-facing race, not a defect.
+> - `Compare-Schema.ps1` compares columns, indexes, foreign keys, CHECKs,
+>   **DEFAULT constraints and sequences**. Both of the last two were added
+>   after something shipped without them while the check said MATCH. If you
+>   add a kind of object the script does not read, add it to the inventory
+>   in the same change.
 > - `AssetFinance` and `AssetDepreciationEntry` are **read-only in the API**.
 >   They are written only by `SapSync` and `DataImport`, through the `Assets`
 >   PublicApi write contract (rule 4a). AMS never computes depreciation.

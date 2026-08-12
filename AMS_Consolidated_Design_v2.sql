@@ -3158,6 +3158,20 @@ FROM (VALUES
         (N'acknowledgement.approve', N'Allocations', N'Countersign an employee''s acknowledgement of an asset.'),        -- R3-5
         (N'customer-site.manage',   N'Allocations', N'Maintain customer sites and map assets to them.'),                 -- R3-5
         (N'handover.record',        N'Allocations', N'Accept an asset back from an employee into the branch store.'),
+        /*  R3-6: Movements' own capabilities. Revision 2 seeded handover.dispatch
+            and handover.receive - the two HANDOVER steps - and nothing for the
+            ordinary branch-to-branch despatch the module is mostly used for, so
+            every Despatch screen would have declared a capability nobody could
+            be granted. The third time this gap has appeared; R3-4 and R3-5 were
+            the same in [Assets] and [Allocations].
+
+            movement.receive is separate from movement.manage because receiving
+            is done by the DESTINATION branch, not the one that sent it. The
+            person who despatched cannot also confirm arrival, which is the only
+            thing that makes a goods receipt worth reading. */
+        (N'movement.view',          N'Movements',   N'Read shipments and the pending-receipt queue.'),           -- R3-6
+        (N'movement.manage',        N'Movements',   N'Despatch assets to another branch or to head office.'),    -- R3-6
+        (N'movement.receive',       N'Movements',   N'Confirm arrival at the destination branch.'),              -- R3-6
         (N'handover.dispatch',      N'Movements',   N'Despatch branch standby stock to head office.'),
         (N'handover.receive',       N'Movements',   N'Record GRN receipt of assets arriving at head office.'),
         (N'allocation.revert-return', N'Allocations', N'Reverse a return recorded in error.'),

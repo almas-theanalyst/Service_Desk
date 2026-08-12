@@ -40,6 +40,12 @@ public sealed class DataImportDbContext(DbContextOptions<DataImportDbContext> op
     {
         modelBuilder.HasDefaultSchema(SchemaName);
 
+        // Import batch numbers, so an import can be quoted in a support
+        // conversation.
+        modelBuilder.HasSequence<long>("ImportBatchNumberSequence", SchemaName)
+            .StartsAt(1)
+            .IncrementsBy(1);
+
         // This assembly only. A configuration from another module would put
         // another schema's table under this context.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(DataImportDbContext).Assembly);
