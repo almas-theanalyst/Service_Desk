@@ -4,11 +4,12 @@
    each other rather than typed twice: a child row starts exactly where its
    parent's label starts, which is what makes the level read without a guide. */
 $rail-width: 60px;
-$row-height: 44px;
+$row-height: 42px;
 $pad-x: 16px;
 $icon-size: 20px;
 $icon-gap: 12px;
 $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
+$row-inset: 8px; // how far the row's pill stops short of the drawer edge
 
 :host {
   display: block;
@@ -93,10 +94,16 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
 /* ---------------------------------------------------------------------------
    The row, rendered by our own item template.
    --------------------------------------------------------------------------- */
+/* Spacing is per element, not a row `gap`. A gap applies between EVERY child,
+   so icon + label + badge + pin charged three gaps — 36px taken out of the
+   label's width on rows that needed it most, which is what was clipping
+   "My Approvals" and "Data Import" to an ellipsis. The icon keeps the full
+   gap because $indent is derived from it; the trailing controls need far
+   less. */
 .nav-row {
   display: flex;
   align-items: center;
-  gap: $icon-gap;
+  gap: 0;
   width: 100%;
   min-width: 0;
 }
@@ -111,7 +118,7 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
   height: $icon-size;
   font-size: $icon-size;
   line-height: $icon-size;
-  margin: 0;
+  margin: 0 $icon-gap 0 0;
   color: var(--ams-text-muted);
 }
 
@@ -123,16 +130,20 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
   white-space: nowrap;
 }
 
+/* Deliberately small. The count is a hint that something is waiting, not a
+   figure anybody reads off the menu — at the previous 20px it was the loudest
+   thing in the sidebar and competed with the labels it belongs to. */
 .nav-row__badge {
   flex: 0 0 auto;
-  min-width: 1.25rem;
-  padding: 0 0.375rem;
-  border-radius: 0.625rem;
+  min-width: 1rem;
+  margin-left: 0.5rem;
+  padding: 0 0.3125rem;
+  border-radius: 0.5rem;
   background: var(--ams-brand);
   color: #fff;
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 700;
-  line-height: 1.25rem;
+  line-height: 1rem;
   text-align: center;
 }
 
@@ -143,8 +154,9 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  margin-left: 0.25rem;
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -196,14 +208,25 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
     padding-left: 0;
   }
 
+  /* Rows are inset pills rather than full-bleed bars: the hover and selected
+     surfaces stop short of the drawer edge, which reads as a list of chips
+     instead of a stack of table rows. The side margin is subtracted from the
+     padding so the icon column stays exactly where $indent puts it. */
   .dx-treeview-item {
     position: relative;
     display: flex;
     align-items: center;
     min-height: $row-height;
-    margin: 0;
-    padding: 0 12px 0 $pad-x;
-    border-radius: 0;
+    margin: 1px $row-inset;
+    padding: 0 8px 0 ($pad-x - $row-inset);
+    border-radius: 10px;
+    transition:
+      background-color 0.12s ease,
+      color 0.12s ease;
+  }
+
+  .dx-treeview-item:hover {
+    background: rgb(0 0 0 / 4%);
   }
 
   .dx-treeview-item:hover .nav-row__pin {
@@ -242,14 +265,14 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
      container is level 2. */
   .dx-treeview-node-container .dx-treeview-node-container {
     .dx-treeview-item {
-      padding-left: $indent;
+      padding-left: $indent - $row-inset;
       font-weight: 400;
     }
 
     .dx-treeview-item::before {
       content: '';
       position: absolute;
-      left: $pad-x + math.div($icon-size, 2);
+      left: $pad-x + math.div($icon-size, 2) - $row-inset;
       top: 0;
       bottom: 0;
       width: 1px;
@@ -272,21 +295,46 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
      12px further in — two search boxes in one screen that did not match. The
      editor's height and inset come from styles/_devextreme.scss for both. */
   .dx-treeview-search {
-    margin: 0;
+    margin: 0.5rem $row-inset;
     padding: 0;
-    border-bottom: 1px solid var(--ams-border);
+    border-bottom: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgb(0 0 0 / 4%);
+
+    /* The Material filled editor draws its underline with these; a pill with a
+       line under one edge is neither one style nor the other. */
+    &::before,
+    &::after,
+    .dx-texteditor-container::before,
+    .dx-texteditor-container::after {
+      display: none;
+    }
+
+    .dx-texteditor-input {
+      background: transparent;
+    }
   }
 }
 
 /* The selected module is the one thing in the nav that carries the brand
    colour — everything else stays neutral so it reads as the accent, not as
-   decoration. */
+   decoration. The whole pill takes the tint and the label takes the colour,
+   instead of a hard bar down the drawer edge. */
 :host ::ng-deep .dx-treeview-node[aria-selected='true'] > .dx-treeview-item {
   background: var(--ams-brand-tint);
-  box-shadow: inset 3px 0 0 var(--ams-brand);
 
-  .nav-row__icon {
+  &:hover {
+    background: var(--ams-brand-tint);
+  }
+
+  .nav-row__icon,
+  .nav-row__text {
     color: var(--ams-brand);
+  }
+
+  .nav-row__text {
+    font-weight: 600;
   }
 }
 
@@ -320,7 +368,12 @@ $indent: $pad-x + $icon-size + $icon-gap; // 48px — the parent's label column
   .nav-row {
     position: relative;
     justify-content: center;
-    gap: 0;
+  }
+
+  /* The icon's trailing margin is there to set the label column; in the rail
+     there is no label, and it would push the icon off centre. */
+  .nav-row__icon {
+    margin-right: 0;
   }
 
   .nav-row__text,

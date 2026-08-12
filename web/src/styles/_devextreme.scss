@@ -162,6 +162,38 @@ $editor-search-pad-left: 2.75rem; // clears the glyph with a 12px gap
   height: 100%;
 }
 
+/* --- Scrollbars -----------------------------------------------------------
+   Native scrolling gives real wheel, keyboard and trackpad behaviour, but on
+   Windows it also gives the full-fat scrollbar with stepper arrows — 15px of
+   chrome taken out of a 248px drawer, which is width the labels needed. Slimmed
+   to a thumb, with the steppers removed. */
+.dx-scrollable-container {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 22%) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgb(0 0 0 / 22%);
+    border-radius: 3px;
+
+    &:hover {
+      background: rgb(0 0 0 / 38%);
+    }
+  }
+
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
 /* --- Icons ----------------------------------------------------------------
    `.dx-icon` ships `line-height: 24px`. Anything that resizes the box without
    resizing the line draws the glyph on a 24px line inside a smaller element,
