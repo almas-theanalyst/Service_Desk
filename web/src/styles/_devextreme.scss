@@ -33,37 +33,52 @@
    this padding from `.dx-texteditor.dx-editor-filled .dx-texteditor-input`,
    which outranks a plain `.dx-searchbox .dx-texteditor-input` — the height
    applied and the padding silently did not. `:not(.dx-textarea)` both excludes
-   the growing editors and buys the specificity to win. */
+   the growing editors and buys the specificity to win.
+
+   The three-selector inner list is DevExtreme's own, copied deliberately. The
+   PLACEHOLDER is not the input: it is a separate absolutely-positioned element
+   whose ::before carries the text and its own copy of the padding. Styling only
+   `.dx-texteditor-input` moves the typed text and leaves the placeholder where
+   it was — which is why the placeholder sat against the search glyph while a
+   typed value did not. Anything that changes the input's box here has to change
+   all three or they drift apart. */
+$editor-pad-x: 0.75rem;
+$editor-search-pad-left: 2.75rem; // 44px — clears the glyph with a 12px gap
+
 .dx-texteditor.dx-editor-filled:not(.dx-textarea),
 .dx-texteditor.dx-editor-outlined:not(.dx-textarea),
 .dx-texteditor.dx-editor-underlined:not(.dx-textarea) {
-  .dx-texteditor-input {
+  .dx-texteditor-input,
+  .dx-placeholder::before,
+  .dx-lookup-field {
     min-height: var(--ams-control-height);
     height: var(--ams-control-height);
-    padding: 0 0.75rem;
+    padding: 0 $editor-pad-x;
     line-height: var(--ams-control-height);
   }
 
-  /* The search glyph is centred with `top: 50%` and a negative margin of half
-     its own box, so it stays centred at any height — but a 46px box holding a
-     22px glyph pushed the text 46px from the edge. */
   &.dx-searchbox {
     .dx-icon-search {
       /* Centred with a transform rather than DevExtreme's `margin-top: -half
          its own height`, which only lines up while the box stays the height the
-         theme assumed. This holds at any size. */
+         theme assumed. This holds at any size. box-sizing is pinned because the
+         theme sizes this glyph in rem with padding, and a content-box 18px
+         renders as 24. */
       top: 50%;
-      left: 12px;
-      width: 18px;
-      height: 18px;
+      left: 0.875rem;
+      box-sizing: border-box;
+      width: 1.125rem;
+      height: 1.125rem;
+      padding: 0;
       margin-top: 0;
       transform: translateY(-50%);
-      font-size: 18px;
-      line-height: 18px;
+      font-size: 1.125rem;
+      line-height: 1.125rem;
     }
 
-    .dx-texteditor-input {
-      padding-left: 40px;
+    .dx-texteditor-input,
+    .dx-placeholder::before {
+      padding-left: $editor-search-pad-left;
     }
   }
 }
