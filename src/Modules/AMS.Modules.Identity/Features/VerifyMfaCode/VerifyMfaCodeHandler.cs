@@ -22,6 +22,8 @@ public sealed class VerifyMfaCodeHandler(
     IMfaChallengeTokens challenges,
     ITotpCodes totp,
     ISecretProtector secrets,
+    EffectiveAccess effectiveAccess,
+    IAccessTokens accessTokens,
     IPasswordHasher hasher,
     IClock clock) : IRequestHandler<VerifyMfaCodeCommand, VerifyMfaCodeResponse>
 {
@@ -74,13 +76,21 @@ public sealed class VerifyMfaCodeHandler(
         var remaining = await db.UserRecoveryCodes
             .CountAsync(c => c.UserId == user.Id && c.UsedOnUtc == null, ct);
 
+        // The second factor passed, so the session begins here.
+        var access = await effectiveAccess.ResolveAsync(user.Id, user.HasAllBranches, ct);
+        var token = accessTokens.Issue(new AccessTokenSubject(
+            user.Id, user.Username, user.EmployeeId,
+            access.HasAllBranches, access.BranchIds, access.Capabilities));
+
         return new VerifyMfaCodeResponse(
             user.Id,
             user.Username,
             user.DisplayName,
             user.MustChangePassword,
             usedRecoveryCode,
-            remaining);
+            remaining,
+            token.Token,
+            token.ExpiresOnUtc);
     }
 
     private async Task<bool> SpendRecoveryCodeAsync(int userId, string code, CancellationToken ct)

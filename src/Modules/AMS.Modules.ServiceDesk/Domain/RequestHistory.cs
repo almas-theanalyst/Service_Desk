@@ -9,7 +9,8 @@ public sealed class RequestHistory
 
     public int ServiceRequestId { get; set; }
 
-    public required string EntryKind { get; set; }
+    /// <summary>Defaults to <c>N'Transition'</c>, as <c>DF_RequestHistory_EntryKind</c> does.</summary>
+    public string EntryKind { get; set; } = "Transition";
 
     public required string EntryText { get; set; }
 

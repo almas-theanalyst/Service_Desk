@@ -15,19 +15,35 @@ public sealed class AssetsDbContext(DbContextOptions<AssetsDbContext> options) :
 
     public DbSet<Asset> Assets => Set<Asset>();
 
-    public DbSet<AssetCategory> AssetCategories => Set<AssetCategory>();
+    public DbSet<AssetClass> AssetClasses => Set<AssetClass>();
 
     public DbSet<AssetCustomValue> AssetCustomValues => Set<AssetCustomValue>();
 
+    public DbSet<AssetDepreciationEntry> AssetDepreciationEntries => Set<AssetDepreciationEntry>();
+
+    public DbSet<AssetDisposal> AssetDisposals => Set<AssetDisposal>();
+
     public DbSet<AssetEvent> AssetEvents => Set<AssetEvent>();
 
+    public DbSet<AssetFinance> AssetFinances => Set<AssetFinance>();
+
     public DbSet<AssetHardwareDetail> AssetHardwareDetails => Set<AssetHardwareDetail>();
+
+    public DbSet<AssetHolding> AssetHoldings => Set<AssetHolding>();
+
+    public DbSet<AssetInstrumentDetail> AssetInstrumentDetails => Set<AssetInstrumentDetail>();
 
     public DbSet<AssetPurchaseDetail> AssetPurchaseDetails => Set<AssetPurchaseDetail>();
 
     public DbSet<AssetSoftwareDetail> AssetSoftwareDetails => Set<AssetSoftwareDetail>();
 
     public DbSet<AssetStatus> AssetStatuses => Set<AssetStatus>();
+
+    public DbSet<AssetType> AssetTypes => Set<AssetType>();
+
+    public DbSet<AssetVehicleDetail> AssetVehicleDetails => Set<AssetVehicleDetail>();
+
+    public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
 
     public DbSet<CustomFieldDefinition> CustomFieldDefinitions => Set<CustomFieldDefinition>();
 

@@ -16,6 +16,344 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — The API composition root: the slices are now reachable
+
+`Program.cs` was four lines returning "Hello World!". Seventy tested slices,
+none of them served. This wires them: `SystemClock`, `ICurrentUser` from claims,
+a dispatcher with one transaction per command, capability policies, JWT
+issuing and validation, and health endpoints.
+
+**315 tests, 12 of them booting the real host over HTTP.** Parity unchanged at
+1,665 objects.
+
+### A fourth kernel project, for the same reason there was a third
+
+`AMS.SharedKernel` says in its own `.csproj` that it must reference **nothing**.
+The unit of work needs `DbContext` and `DbConnection`; the web kernel has
+ASP.NET but not EF; and modules may not reference the host or infrastructure.
+So `AMS.SharedKernel.Persistence` exists — the same split, for the same reason,
+as `AMS.SharedKernel.Web`.
+
+### Rule 4a is now a mechanism, not a note
+
+`UnitOfWork` holds **one `SqlConnection` per request**; every module context is
+built on it via `AddModuleDbContext` instead of a connection string. The
+dispatcher opens one transaction per command. GateB proved this works; this is
+it wired into every request.
+
+Enlistment is an interceptor, not a line in each handler, because a handler
+that forgets does not throw — it commits half a command while the rest rolls
+back, which is the exact failure the design is arranged to prevent.
+
+### `IPersistsOnFailure`, and why the exception is explicit
+
+Commands roll back on failure. `SignIn` increments the failed-attempt counter
+and *then* refuses, and its own remarks say a rollback there "would hand an
+attacker unlimited guesses". Rather than weaken the rule for everybody, the
+command declares itself: `IPersistsOnFailure`, one implementation, and a test
+that five wrong passwords still lock the account.
+
+### Three defects only booting the host could find
+
+1. **`DELETE /assets/{id}` inferred a request body.** Minimal API refuses that,
+   and endpoint building fails *for the whole application* — every route
+   returned 500, including `/health/live`. The reason is a query parameter now.
+2. **`UnitOfWork` implemented only `IAsyncDisposable`.** The container throws
+   when anything disposes its scope synchronously, which is what every
+   background job and EF tooling entry point does.
+3. **The enlistment interceptor only hooked `SavingChanges`.** A handler's first
+   statement is a read, and a read on a connection with a pending transaction
+   is refused outright — so every request died before reaching a save. It hooks
+   commands as well now.
+
+None of these was reachable from a handler test. That is the argument for
+`AMS.Api.Tests` existing at all.
+
+### Validation moved to the HTTP edge
+
+The dispatcher validated the **Command**; every validator in this solution
+targets the **Request**. So validation silently never ran — a 400 case
+returned 201. It is an endpoint filter on each module's group now, which is
+also the only place the Request exists.
+
+### Consequence worth knowing
+
+Capabilities travel **in the token**, resolved once at sign-in. That is what
+keeps `[Identity]` out of the path of every request in every other module
+(rule 2). The cost: a capability change reaches somebody when their next token
+is issued, not instantly. Locking an account is the case that cannot wait, and
+lockout is checked at sign-in, so a locked user cannot get a new token.
+
+`EffectiveAccess` is shared by the sign-in path and `GetUserCapabilities` on
+purpose: the query is what an administrator reads off the screen to check
+somebody's access, and two copies of "a deny beats a role grant" is two chances
+for that screen to be a lie.
+
+## 2026-08-12 — The Assets master-data screens, and a silent write bug they found
+
+Fifteen slices: asset types (with the seven behaviour flags), asset classes,
+chart of accounts, statuses, and custom fields. **69 Assets tests, 249 in the
+suite, all passing.** Parity still exact at 1,665 objects.
+
+### R3-4 — the register had no capabilities of its own
+
+Revision 2 seeded `field-asset.view` and `field-asset.manage` for `[Assets]`
+**and nothing else**. Every Asset screen would have declared a capability no
+administrator could grant, so the screen would simply have been unreachable —
+the failure Identity found the hard way and R2-24 exists to prevent.
+
+Added `asset.view`, `asset.manage`, `asset-taxonomy.manage` and
+`asset-finance.view`, seeded in the design script and mirrored in
+`Assets/Capabilities.cs` **in the same change**. Split three ways because the
+catalogue splits the *audience* three ways, not for symmetry: running the
+register is a branch job, inventing an asset class is not, and book values are
+read-only everywhere because SAP owns them — which is why `asset-finance.view`
+has no matching `.manage` and should never get one.
+
+### A defaulted column could not be set to its CLR default
+
+`The_seven_behaviour_flags_survive_a_round_trip` failed:
+`IsAllocatable = false` came back `true`.
+
+EF treats a column with `HasDefaultValueSql` as **store-generated**, so it omits
+that column from the INSERT whenever the property still holds the CLR default.
+`false` *is* the CLR default for `bool`, and the column defaults to `1`, so the
+value was dropped on the way to the database and the row came back allocatable.
+
+**Seven booleans and two integers** in this design behaved that way. The
+integers are the ones that would have hurt quietly:
+`LocationOperationalHour.DeferFinalMinutes` and `SlaPolicy.
+NearDueWarningMinutes` both default to 30, and `0` — *no deferral*, *no warning*
+— is a legitimate setting that silently became 30.
+
+Fixed in `generate_model.py`, generally rather than per column: any non-nullable
+column with a DEFAULT that maps to a C# literal now gets **the same default on
+the entity** and **`ValueGeneratedNever()`** on the property, so EF always sends
+what the caller asked for and the database default is left to do its real job —
+serving the design script and any importer writing raw SQL. Initializers are
+emitted only where the literal differs from C#'s own default, because CA1805 is
+right that `= false` says nothing.
+
+Proven by the fifteen migrations this generated: **all fifteen were empty.** The
+mapping changed; the schema did not.
+
+### Not fixed: `has-pending-model-changes` reports every module as pending
+
+`dotnet ef migrations has-pending-model-changes` says all fifteen modules have
+pending changes. Adding a migration does not clear it — the fifteen it produced
+were empty and the report was unchanged afterwards, so they were removed again.
+It reported the same before any of this work.
+
+It is not a real difference: `dotnet ef database update` applies every module to
+a fresh database without complaint, and `Compare-Schema.ps1` matches exactly at
+1,665 objects. **Trust the parity check, not this command.** Recorded here so
+the next person does not spend an afternoon adding empty migrations to silence
+it, as this session briefly did.
+
+---
+
+## 2026-08-12 — Revision 3 LANDED in the design script, and four things it uncovered
+
+Section 3 rewritten, Section 16 deleted, seeds added. The script runs clean on
+an empty database: **15 schemas, 86 module tables at the Section 18 checkpoint
+(91 rows in `sys.tables` with the five history tables), 94 / 99 once the
+approval-workflow extension has run.** `Compare-Schema.ps1` reports **1,665
+objects, exact match** across all fifteen schemas.
+
+Thirteen constraint probes were run against a freshly built database — the
+script is at `build/Test-DesignConstraints.sql`, re-runnable. The two that
+matter are the ones that would have caught a *wrong* design rather than a typo:
+the same bulk line counted at two branches is **accepted**, and a unit asset
+sighted twice in one cycle is **refused (2601)**.
+
+### 1. Assets is **18** tables, not 17
+
+[`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md) §9 said "10 → 17". Its
+own list has eight additions — `AssetClass`, `ChartOfAccount`, `AssetFinance`,
+`AssetDepreciationEntry`, `AssetHolding`, `AssetDisposal`,
+`AssetVehicleDetail`, `AssetInstrumentDetail` — and 10 + 8 = 18. The rename of
+`AssetCategory` to `AssetType` is not an addition and was probably counted as
+cancelling one out. The script has 18; the doc has been corrected.
+
+### 2. `Asset.ImportBatchId` — a deviation from the design doc (R3-2)
+
+§7 of the design doc maps **13 of `FieldAsset`'s 14 columns** to a richer home.
+The fourteenth, `ImportBatchId`, has none: it was the only row-level link to
+`[DataImport]` anywhere in the design, and `ImportBatch` has no per-row lineage
+table of its own. Folding the module in as written would have *lost* it.
+
+Added to `[Assets].[Asset]` as a nullable id-only column with a filtered index,
+so a 7,413-row register import can still be traced back to the batch that
+created each row. **This is an addition to Fable's Revision 3, not a reading
+of it.**
+
+### 3. `parse_design.py` was silently dropping DEFAULT constraints
+
+The default-clause regex required exactly one space between `]` and `DEFAULT`.
+The DDL aligns its DEFAULT clauses into a column, so every constraint name
+shorter than the longest one in its table is followed by padding — and only the
+longest one in each table matched. **12 of 51 defaults never reached the EF
+model.**
+
+This is not cosmetic. `[AssetType].[IsAllocatable]` is `NOT NULL` with no CLR
+default, so without its `DEFAULT (1)` an ordinary insert fails; and
+`[Asset].[Quantity]` losing `DEFAULT (1)` would have made `CK_Asset_Quantity`
+`Positive` unsatisfiable for every `new Asset { ... }` in the codebase.
+
+`generate_model.py` had a second, unrelated defect in the same area: the
+`ConcurrencyStamp` branch `continue`d before reading the column's default, so
+all five `newid()` defaults were dropped regardless of the regex.
+
+### 4. `Compare-Schema.ps1` never compared DEFAULT constraints
+
+It compared columns, indexes, foreign keys and CHECKs. It reported **"1,464
+objects, exact MATCH"** while those 12 defaults were missing, because defaults
+were not in the inventory at all. Added `sys.default_constraints`, which is how
+the twelve were found.
+
+Naming them turned out to matter too: without a name SQL Server invents one
+(`DF__AssetType__IsAll__395884C4`) that differs on every database, so the two
+sides could never be compared on equal terms. `generate_model.py` now emits
+`HasDefaultValueSql(sql, name)`.
+
+EF scaffolds a default-constraint rename as `AlterColumn`, which rewrites the
+column and **fails outright when an index depends on it** — nine columns here
+sit under a filtered index. `build/rewrite_default_migrations.py` replaces
+those migrations with `sp_rename` (or `ALTER TABLE ... ADD CONSTRAINT` where no
+default existed at all), which needs no column change.
+
+### 5. `generate_model.py` was destroying each module's composition root
+
+Re-running the generator overwrote `OrganizationModuleExtensions.cs` and took
+**24 handler registrations, 24 endpoint mappings and 8 unique-index
+`SqlErrorTranslator` entries** with it. Caught by reading the staged diff, not
+by the suite: every Organization test passed, because they call handlers
+directly rather than resolving them from DI.
+
+`ModuleExtensions` and `DbContextFactory` are **scaffolds** — every slice adds
+lines to them — while entities, configurations and the `DbContext` are
+**mirrors** of the design script and hold no hand-written decisions. The
+generator now writes the two scaffolds only when they do not already exist and
+prints `(kept: ...)` for each one it leaves alone. Verified by re-running it
+against the restored file.
+
+This is the risk the generator's own header warns about — "Regeneration is for
+the initial import only; after that the files are ordinary source" — left as a
+comment rather than enforced. It is enforced now. **The generator is safe to
+re-run, and every developer and tool in this repository should assume it will
+be re-run.**
+
+### Also fixed: an MFA test defect that was time-bombed, not flaky
+
+Seven `VerifyMfaCodeTests` and one `MyProfileTests` were failing **before any
+Revision 3 change** — verified by stashing the whole branch and re-running.
+
+`MfaChallengeTokens` stamps a token's expiry from its injected `IClock`, but
+`ITimeLimitedDataProtector.Unprotect` judges that expiry against the **real**
+system clock and offers no way to override it. The fixture handed it the frozen
+test clock, so every token expired at 09:05 on 12 Aug 2026 regardless of when
+the suite ran: the tests passed for five minutes after that instant and would
+have failed forever afterwards. The fixture now issues challenges with a real
+clock. In production both are the same clock, which is why this only ever bit
+the tests.
+
+**Full suite: 186 passed, 0 failed.**
+
+### Open, and NOT fixed here
+
+`IClock` has **no production implementation and no DI registration** anywhere
+in `src/`. Every handler takes one, so the API cannot resolve its dependencies
+today. This is outside Revision 3 and is flagged rather than fixed silently.
+
+---
+
+## 2026-08-12 — AMENDMENT · the asset model is wider than IT
+
+**Status: the three blocking decisions are ANSWERED (below). The design in
+[`06ASSETMODELREVISION.md`](06ASSETMODELREVISION.md) is being revised to match
+before implementation.**
+
+### The decisions
+
+**1. SAP owns depreciation. AMS mirrors it, read-only.**
+`AssetFinance` and `AssetDepreciationEntry` are populated by the SapSync
+module and are never written by a user or by an AMS calculation. There is no
+depreciation run, no month-end job, no posting lifecycle and no reconciliation
+problem, because there is only one system doing the arithmetic. AMS shows net
+book value on the asset screen; it does not compute it.
+*Consequence:* the finance tables need a `LastSyncedOnUtc` and a sync
+watermark, and every finance field is read-only in the API. If this ever
+flips, the tables stay and a calculation job is added — the shape does not
+change, only who writes it.
+
+**2. Quantity is hybrid: serialised assets are one row, bulk lines carry a
+quantity.**
+`AssetCategory.IsSerialised` decides. A laptop or a vehicle is one row with a
+serial number, allocatable and individually verifiable. Chairs and barricades
+are one line with `Quantity = 1163`, tracked in bulk.
+*Consequence, and it is the important one:* **allocation, handover and physical
+verification apply only to serialised rows.** A bulk row is moved by quantity,
+not issued to a person. This must be enforced, not documented — see the
+follow-up below.
+
+**3. `FieldAssets` folds into the main register.**
+Site equipment becomes a category with `TracksSiteDeployment = 1` and an
+`AssetSiteDeployment` detail row, gaining allocation, movements, the timeline,
+verification, contracts and custom fields. The `field-asset.*` capabilities
+stay and now scope a view of one register instead of gating a second one.
+*Consequence:* the `FieldAssets` module and schema are removed. Sixteen modules
+become fifteen. `docs/01` §1, the design script Section 16, and the catalogue's
+module and feature lists all change.
+
+### The follow-up this created, and how Revision 3 answers it
+
+I flagged that "an allocation may only reference a serialised asset" could not
+be enforced, because the flag lived on the category in another schema.
+
+Revision 3 solves it more cleanly than the denormalised flag I expected:
+`IsBulk` and `Quantity` sit on `Asset` itself, and
+**`CK_Asset_UnitQuantityIsOne`** (`IsBulk = 1 OR Quantity = 1`) makes "every
+allocatable asset has Quantity = 1" a *proof*, in the database, with no
+cross-schema reach at all. Allocation, handover and unit verification never
+have to reason about quantity. `CK_Asset_BulkNotHeld` forces bulk custody
+through place-level `AssetHolding` rows, because a bulk line is in four places
+at once and has no single current location.
+
+The one genuinely new mechanism is the **split**: to issue 20 barricades to a
+person you carve a unit asset out of the bulk line (`SplitFromAssetId`), and
+allocate that. One mechanism instead of a dual-mode allocation table.
+
+**What forced it.** `docs/Fujitec India- FAR as on 18-07-2026.xlsx` is the live
+fixed asset register: 7,415 assets, 64 columns. IT is **1,834 of them — 24%**.
+Furniture & Fixtures alone is 2,181. The `Assets` schema was designed for the
+minority: `Asset.Hostname` on the core row, and 1:1 detail tables holding
+processor, memory, MAC and IP.
+
+**What the schema cannot represent at all:**
+
+- depreciation and book value — method, percentage, useful life, opening and
+  closing accumulated, charged for the year, net book value
+- quantity — `Capitalized Qty`, `Disposal Qty`, `Gross Qty`; a row is not
+  always one thing and partial disposal is normal
+- chart of accounts — three code/description pairs per asset
+- insurance policies, disposals, vouchers, GRN, useful life, project linkage
+
+**And one taxonomy where the business runs three:** Asset Category (9), Asset
+Class (13, accounting), TechnicalGroup (342 — Chairs, Dell Laptop, Tool Kit).
+
+**Blocked on:**
+
+1. Does AMS own depreciation, or does SAP remain the system of record?
+2. Is one row one thing, or one line with a quantity? This decides whether
+   allocation, movement and verification must handle partial quantities, which
+   is a far larger change than adding tables.
+
+**Unaffected and already built:** the `IAssetTimeline` write contract, and the
+Identity and Organization modules. The timeline contract is deliberately
+type-agnostic and survives any answer here.
+
+---
+
 ## 2026-08-12 — `ICurrentUser.EmployeeId`
 
 **Deviates from:** the original `ICurrentUser`, which carried only the user id.

@@ -19,7 +19,7 @@ public sealed class SupportTeamConfiguration : IEntityTypeConfiguration<SupportT
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.TeamName).HasMaxLength(100).IsRequired();
         builder.Property(x => x.MailboxAddress).HasMaxLength(256);
-        builder.Property(x => x.IsDefaultTeam).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.IsDefaultTeam).IsRequired().HasDefaultValueSql("0", "DF_SupportTeam_IsDefaultTeam").ValueGeneratedNever();
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);

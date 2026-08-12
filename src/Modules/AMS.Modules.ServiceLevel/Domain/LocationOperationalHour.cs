@@ -24,7 +24,8 @@ public sealed class LocationOperationalHour
 
     public TimeOnly? BreakEndTime { get; set; }
 
-    public int DeferFinalMinutes { get; set; }
+    /// <summary>Defaults to <c>30</c>, as <c>DF_LocationOperationalHour_DeferFinalMinutes</c> does.</summary>
+    public int DeferFinalMinutes { get; set; } = 30;
 
     public bool DeferNewTicketsOnFriday { get; set; }
 

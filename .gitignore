@@ -95,6 +95,12 @@ secrets.json
 *.tmp
 
 # ---------------------------------------------------------------------------
+# Agent worktrees. Separate git repositories that live under .claude/; they are
+# working copies of THIS repo, not content belonging to it.
+# ---------------------------------------------------------------------------
+.claude/worktrees/
+
+# ---------------------------------------------------------------------------
 # OS noise
 # ---------------------------------------------------------------------------
 Thumbs.db

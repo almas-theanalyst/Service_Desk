@@ -47,7 +47,9 @@ namespace AMS.Modules.DataImport.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("FailedRows")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValueSql("0", "DF_ImportBatch_FailedRows");
 
                     b.Property<string>("FileHash")
                         .HasMaxLength(128)
@@ -95,10 +97,12 @@ namespace AMS.Modules.DataImport.Persistence.Migrations
                     b.Property<int>("SucceededRows")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasDefaultValueSql("0");
+                        .HasDefaultValueSql("0", "DF_ImportBatch_SucceededRows");
 
                     b.Property<int>("TotalRows")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValueSql("0", "DF_ImportBatch_TotalRows");
 
                     b.HasKey("Id")
                         .HasName("PK_ImportBatch");
@@ -146,7 +150,7 @@ namespace AMS.Modules.DataImport.Persistence.Migrations
                     b.Property<bool>("IsResolved")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
-                        .HasDefaultValueSql("0");
+                        .HasDefaultValueSql("0", "DF_ImportError_IsResolved");
 
                     b.Property<string>("RawValue")
                         .HasMaxLength(500)

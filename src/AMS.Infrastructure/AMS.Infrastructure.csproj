@@ -2,6 +2,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AMS.SharedKernel\AMS.SharedKernel.csproj" />
+    <ProjectReference Include="..\AMS.SharedKernel.Web\AMS.SharedKernel.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
@@ -10,6 +15,7 @@
     <!-- Server-side xlsx/docx/pdf. Wrapped behind IWorkbookWriter so the
          vendor type never reaches a module - see docs/02 §11. -->
     <PackageReference Include="DevExpress.Document.Processor" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
   </ItemGroup>
 
 </Project>

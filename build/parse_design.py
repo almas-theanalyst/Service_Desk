@@ -131,7 +131,13 @@ def parse_tables(sql: str):
                 continue
 
             default = None
-            dm = re.search(r"CONSTRAINT \[(\w+)\] DEFAULT \((.*?)\)\s*$", rest, re.S)
+            # \s+ and not a literal space: the DDL aligns its DEFAULT clauses
+            # into a column, so every constraint name shorter than the longest
+            # one in its table is followed by padding. A single-space pattern
+            # here silently dropped those defaults and kept only the longest -
+            # which then reached EF as "no default" and, for a NOT NULL column
+            # with a CHECK on it, as an insert that could never succeed.
+            dm = re.search(r"CONSTRAINT \[(\w+)\]\s+DEFAULT\s*\((.*?)\)\s*$", rest, re.S)
             if dm:
                 default = {"name": dm.group(1), "expression": dm.group(2).strip()}
 

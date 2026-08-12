@@ -30,17 +30,17 @@ public sealed class LocationOperationalHourConfiguration : IEntityTypeConfigurat
 
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.LocationId).IsRequired();
-        builder.Property(x => x.IsRoundTheClock).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.IsRoundTheClock).IsRequired().HasDefaultValueSql("0", "DF_LocationOperationalHour_IsRoundTheClock").ValueGeneratedNever();
         builder.Property(x => x.StandardStartTime).IsRequired();
         builder.Property(x => x.StandardEndTime).IsRequired();
-        builder.Property(x => x.DeferFinalMinutes).IsRequired().HasDefaultValueSql("30");
-        builder.Property(x => x.DeferNewTicketsOnFriday).IsRequired();
+        builder.Property(x => x.DeferFinalMinutes).IsRequired().HasDefaultValueSql("30", "DF_LocationOperationalHour_DeferFinalMinutes").ValueGeneratedNever();
+        builder.Property(x => x.DeferNewTicketsOnFriday).IsRequired().HasDefaultValueSql("0", "DF_LocationOperationalHour_DeferOnFriday").ValueGeneratedNever();
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);
         builder.Property(x => x.ModifiedBy).HasMaxLength(100);
         // R2-22: the token for a system-versioned table. SysStartTime is history only.
-        builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken();
+        builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken().HasDefaultValueSql("NEWID()", "DF_LocationOperationalHour_ConcurrencyStamp");
 
         builder.HasIndex(x => x.LocationId)
             .IsUnique()

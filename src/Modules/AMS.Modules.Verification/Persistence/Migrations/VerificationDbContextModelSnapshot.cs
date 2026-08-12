@@ -37,12 +37,20 @@ namespace AMS.Modules.Verification.Persistence.Migrations
                     b.Property<Guid?>("ClientCaptureId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("CountedQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ExpectedQuantitySnapshot")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
 
                     b.Property<decimal?>("GpsLatitude")
                         .HasPrecision(9, 6)
@@ -57,6 +65,11 @@ namespace AMS.Modules.Verification.Persistence.Migrations
 
                     b.Property<int?>("HolderEmployeeId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsBulkCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_PhysicalVerification_IsBulkCount");
 
                     b.Property<int?>("LocationId")
                         .HasColumnType("int");
@@ -113,11 +126,21 @@ namespace AMS.Modules.Verification.Persistence.Migrations
 
                     b.HasIndex("PhysicalVerificationCycleId", "AssetId")
                         .IsUnique()
-                        .HasDatabaseName("UX_PhysicalVerification_OnePerAssetPerCycle");
+                        .HasDatabaseName("UX_PhysicalVerification_OnePerUnitAssetPerCycle")
+                        .HasFilter("[IsBulkCount] = 0");
+
+                    b.HasIndex("PhysicalVerificationCycleId", "AssetId", "LocationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PhysicalVerification_OneBulkCountPerPlacePerCycle")
+                        .HasFilter("[IsBulkCount] = 1");
 
                     b.ToTable("PhysicalVerification", "Verification", t =>
                         {
+                            t.HasCheckConstraint("CK_PhysicalVerification_BulkHasCount", "([IsBulkCount] = 0 OR [CountedQuantity] IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_PhysicalVerification_Condition", "([WorkingCondition] IN (N'Good', N'MinorDamage', N'Damaged', N'NotWorking', N'Missing'))");
+
+                            t.HasCheckConstraint("CK_PhysicalVerification_CountNonNegative", "([CountedQuantity] IS NULL OR [CountedQuantity] >= 0)");
                         });
                 });
 

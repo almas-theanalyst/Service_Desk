@@ -19,4 +19,10 @@
     <ProjectReference Include="..\AMS.SharedKernel\AMS.SharedKernel.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The validation filter. Validators target the Request, so the check has
+         to happen where the Request exists - the HTTP edge. -->
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
 </Project>

@@ -839,7 +839,10 @@
         "sqlType": "nvarchar(64)",
         "nullable": false,
         "identity": false,
-        "default": null
+        "default": {
+          "name": "DF_Location_TimeZoneId",
+          "expression": "N'India Standard Time'"
+        }
       },
       {
         "name": "IsHeadOffice",
@@ -1492,7 +1495,7 @@
   },
   {
     "schema": "Assets",
-    "name": "AssetCategory",
+    "name": "AssetClass",
     "columns": [
       {
         "name": "Id",
@@ -1502,18 +1505,306 @@
         "default": null
       },
       {
-        "name": "CategoryName",
+        "name": "ClassCode",
+        "sqlType": "nvarchar(20)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ClassName",
         "sqlType": "nvarchar(100)",
         "nullable": false,
         "identity": false,
         "default": null
       },
       {
-        "name": "ParentCategoryId",
+        "name": "ReportingCategory",
+        "sqlType": "nvarchar(100)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "IsDepreciable",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "IsIntangible",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "IsAuc",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "IsActive",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "RowVersion",
+        "sqlType": "rowversion",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      }
+    ],
+    "primaryKey": [
+      "Id"
+    ],
+    "primaryKeyName": "PK_AssetClass",
+    "checks": [],
+    "foreignKeys": [],
+    "indexes": [
+      {
+        "name": "UX_AssetClass_OneAuc",
+        "unique": true,
+        "columns": [
+          "IsAuc"
+        ],
+        "filter": "[IsAuc] = 1"
+      },
+      {
+        "name": "UX_AssetClass_Code",
+        "unique": true,
+        "columns": [
+          "ClassCode"
+        ],
+        "filter": null
+      },
+      {
+        "name": "UX_AssetClass_Name",
+        "unique": true,
+        "columns": [
+          "ClassName"
+        ],
+        "filter": null
+      }
+    ],
+    "temporal": false,
+    "historyTable": null
+  },
+  {
+    "schema": "Assets",
+    "name": "ChartOfAccount",
+    "columns": [
+      {
+        "name": "Id",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": true,
+        "default": null
+      },
+      {
+        "name": "CoaCode",
+        "sqlType": "nvarchar(30)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "Description",
+        "sqlType": "nvarchar(200)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "IsActive",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "RowVersion",
+        "sqlType": "rowversion",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      }
+    ],
+    "primaryKey": [
+      "Id"
+    ],
+    "primaryKeyName": "PK_ChartOfAccount",
+    "checks": [],
+    "foreignKeys": [],
+    "indexes": [
+      {
+        "name": "UX_ChartOfAccount_Code",
+        "unique": true,
+        "columns": [
+          "CoaCode"
+        ],
+        "filter": null
+      }
+    ],
+    "temporal": false,
+    "historyTable": null
+  },
+  {
+    "schema": "Assets",
+    "name": "AssetType",
+    "columns": [
+      {
+        "name": "Id",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": true,
+        "default": null
+      },
+      {
+        "name": "TypeName",
+        "sqlType": "nvarchar(100)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ParentAssetTypeId",
         "sqlType": "int",
         "nullable": true,
         "identity": false,
         "default": null
+      },
+      {
+        "name": "IsAllocatable",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_AssetType_IsAllocatable",
+          "expression": "1"
+        }
+      },
+      {
+        "name": "IsPhysical",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_AssetType_IsPhysical",
+          "expression": "1"
+        }
+      },
+      {
+        "name": "IsBulkDefault",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_AssetType_IsBulkDefault",
+          "expression": "0"
+        }
+      },
+      {
+        "name": "TracksHardware",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_AssetType_TracksHardware",
+          "expression": "0"
+        }
+      },
+      {
+        "name": "TracksSoftware",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_AssetType_TracksSoftware",
+          "expression": "0"
+        }
+      },
+      {
+        "name": "TracksVehicle",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_AssetType_TracksVehicle",
+          "expression": "0"
+        }
+      },
+      {
+        "name": "TracksCalibration",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_AssetType_TracksCalibration",
+          "expression": "0"
+        }
       },
       {
         "name": "IsActive",
@@ -1554,16 +1845,16 @@
     "primaryKey": [
       "Id"
     ],
-    "primaryKeyName": "PK_AssetCategory",
+    "primaryKeyName": "PK_AssetType",
     "checks": [],
     "foreignKeys": [
       {
-        "name": "FK_AssetCategory_AssetCategory_ParentCategoryId",
+        "name": "FK_AssetType_AssetType_ParentAssetTypeId",
         "columns": [
-          "ParentCategoryId"
+          "ParentAssetTypeId"
         ],
         "refSchema": "Assets",
-        "refTable": "AssetCategory",
+        "refTable": "AssetType",
         "refColumns": [
           "Id"
         ],
@@ -1572,18 +1863,18 @@
     ],
     "indexes": [
       {
-        "name": "UX_AssetCategory_Name",
+        "name": "UX_AssetType_Name",
         "unique": true,
         "columns": [
-          "CategoryName"
+          "TypeName"
         ],
         "filter": null
       },
       {
-        "name": "IX_AssetCategory_ParentCategoryId",
+        "name": "IX_AssetType_ParentAssetTypeId",
         "unique": false,
         "columns": [
-          "ParentCategoryId"
+          "ParentAssetTypeId"
         ],
         "filter": null
       }
@@ -1711,16 +2002,30 @@
         "default": null
       },
       {
-        "name": "Hostname",
+        "name": "AssetTypeId",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "AssetClassId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "Make",
         "sqlType": "nvarchar(100)",
         "nullable": true,
         "identity": false,
         "default": null
       },
       {
-        "name": "AssetCategoryId",
-        "sqlType": "int",
-        "nullable": false,
+        "name": "Model",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
         "identity": false,
         "default": null
       },
@@ -1816,20 +2121,6 @@
         "default": null
       },
       {
-        "name": "CalibrationStartDate",
-        "sqlType": "date",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "CalibrationEndDate",
-        "sqlType": "date",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
         "name": "LastPhysicalCheckOnUtc",
         "sqlType": "datetime2",
         "nullable": true,
@@ -1839,6 +2130,54 @@
       {
         "name": "Remarks",
         "sqlType": "nvarchar(1000)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "IsBulk",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_Asset_IsBulk",
+          "expression": "0"
+        }
+      },
+      {
+        "name": "Quantity",
+        "sqlType": "decimal(18,3)",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_Asset_Quantity",
+          "expression": "1"
+        }
+      },
+      {
+        "name": "UnitOfMeasure",
+        "sqlType": "nvarchar(20)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CapitalisedFromAssetId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "SplitFromAssetId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ImportBatchId",
+        "sqlType": "int",
         "nullable": true,
         "identity": false,
         "default": null
@@ -1895,18 +2234,66 @@
     "primaryKeyName": "PK_Asset",
     "checks": [
       {
-        "name": "CK_Asset_CalibrationWindow",
-        "expression": "([CalibrationEndDate] IS NULL OR [CalibrationStartDate] IS NULL OR [CalibrationEndDate] >= [CalibrationStartDate])"
+        "name": "CK_Asset_QuantityPositive",
+        "expression": "([Quantity] > 0)"
+      },
+      {
+        "name": "CK_Asset_UnitQuantityIsOne",
+        "expression": "([IsBulk] = 1 OR [Quantity] = 1)"
+      },
+      {
+        "name": "CK_Asset_BulkHasUom",
+        "expression": "([IsBulk] = 0 OR [UnitOfMeasure] IS NOT NULL)"
+      },
+      {
+        "name": "CK_Asset_BulkNotHeld",
+        "expression": "([IsBulk] = 0 OR ([CurrentEmployeeId] IS NULL AND [CurrentLocationId] IS NULL))"
       }
     ],
     "foreignKeys": [
       {
-        "name": "FK_Asset_AssetCategory_AssetCategoryId",
+        "name": "FK_Asset_AssetType_AssetTypeId",
         "columns": [
-          "AssetCategoryId"
+          "AssetTypeId"
         ],
         "refSchema": "Assets",
-        "refTable": "AssetCategory",
+        "refTable": "AssetType",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      },
+      {
+        "name": "FK_Asset_AssetClass_AssetClassId",
+        "columns": [
+          "AssetClassId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "AssetClass",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      },
+      {
+        "name": "FK_Asset_Asset_CapitalisedFromAssetId",
+        "columns": [
+          "CapitalisedFromAssetId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "Asset",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      },
+      {
+        "name": "FK_Asset_Asset_SplitFromAssetId",
+        "columns": [
+          "SplitFromAssetId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "Asset",
         "refColumns": [
           "Id"
         ],
@@ -1968,10 +2355,10 @@
         "filter": null
       },
       {
-        "name": "IX_Asset_AssetCategoryId",
+        "name": "IX_Asset_AssetTypeId",
         "unique": false,
         "columns": [
-          "AssetCategoryId"
+          "AssetTypeId"
         ],
         "filter": null
       },
@@ -1980,6 +2367,30 @@
         "unique": false,
         "columns": [
           "AssetStatusId"
+        ],
+        "filter": null
+      },
+      {
+        "name": "IX_Asset_ImportBatchId",
+        "unique": false,
+        "columns": [
+          "ImportBatchId"
+        ],
+        "filter": "[ImportBatchId] IS NOT NULL"
+      },
+      {
+        "name": "IX_Asset_AssetClassId",
+        "unique": false,
+        "columns": [
+          "AssetClassId"
+        ],
+        "filter": null
+      },
+      {
+        "name": "IX_Asset_CapitalisedFromAssetId",
+        "unique": false,
+        "columns": [
+          "CapitalisedFromAssetId"
         ],
         "filter": null
       }
@@ -2002,14 +2413,7 @@
         "default": null
       },
       {
-        "name": "Make",
-        "sqlType": "nvarchar(100)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "Model",
+        "name": "Hostname",
         "sqlType": "nvarchar(100)",
         "nullable": true,
         "identity": false,
@@ -2357,7 +2761,7 @@
         "default": null
       },
       {
-        "name": "AssetCategoryId",
+        "name": "AssetTypeId",
         "sqlType": "int",
         "nullable": false,
         "identity": false,
@@ -2468,18 +2872,22 @@
     "primaryKeyName": "PK_CustomFieldDefinition",
     "checks": [
       {
+        "name": "CK_CustomFieldDefinition_Type",
+        "expression": "([FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown'))"
+      },
+      {
         "name": "CK_CustomFieldDefinition_Range",
         "expression": "([MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue])"
       }
     ],
     "foreignKeys": [
       {
-        "name": "FK_CustomFieldDefinition_AssetCategory_AssetCategoryId",
+        "name": "FK_CustomFieldDefinition_AssetType_AssetTypeId",
         "columns": [
-          "AssetCategoryId"
+          "AssetTypeId"
         ],
         "refSchema": "Assets",
-        "refTable": "AssetCategory",
+        "refTable": "AssetType",
         "refColumns": [
           "Id"
         ],
@@ -2488,10 +2896,10 @@
     ],
     "indexes": [
       {
-        "name": "UX_CustomFieldDefinition_CategoryField",
+        "name": "UX_CustomFieldDefinition_TypeField",
         "unique": true,
         "columns": [
-          "AssetCategoryId",
+          "AssetTypeId",
           "FieldName"
         ],
         "filter": null
@@ -2745,6 +3153,919 @@
   },
   {
     "schema": "Assets",
+    "name": "AssetFinance",
+    "columns": [
+      {
+        "name": "AssetId",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "OriginalValue",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "MigratedBookValue",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "AdditionalValue",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "GrossValue",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DisposalGrossValue",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "AccumulatedDepreciation",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "NetBookValue",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DepreciationMethod",
+        "sqlType": "nvarchar(30)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DepreciationPercent",
+        "sqlType": "decimal(9,4)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "UsefulLifeMonths",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CapitalisedQuantity",
+        "sqlType": "decimal(18,3)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "FirstAcquisitionDate",
+        "sqlType": "date",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "PostingDate",
+        "sqlType": "date",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "SapPostingStatus",
+        "sqlType": "nvarchar(20)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "AucReference",
+        "sqlType": "nvarchar(50)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "OpportunityName",
+        "sqlType": "nvarchar(200)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "VoucherNo",
+        "sqlType": "nvarchar(60)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ApVoucherNo",
+        "sqlType": "nvarchar(60)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "GrossValueCoaId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "AccumulatedDepreciationCoaId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DepreciationChargeCoaId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "LastSyncedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "RowVersion",
+        "sqlType": "rowversion",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      }
+    ],
+    "primaryKey": [
+      "AssetId"
+    ],
+    "primaryKeyName": "PK_AssetFinance",
+    "checks": [
+      {
+        "name": "CK_AssetFinance_Method",
+        "expression": "([DepreciationMethod] IS NULL OR [DepreciationMethod] IN (N'StraightLine', N'WrittenDownValue', N'None'))"
+      }
+    ],
+    "foreignKeys": [
+      {
+        "name": "FK_AssetFinance_Asset_AssetId",
+        "columns": [
+          "AssetId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "Asset",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "Cascade"
+      },
+      {
+        "name": "FK_AssetFinance_ChartOfAccount_GrossValueCoaId",
+        "columns": [
+          "GrossValueCoaId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "ChartOfAccount",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      },
+      {
+        "name": "FK_AssetFinance_ChartOfAccount_AccumulatedDepreciationCoaId",
+        "columns": [
+          "AccumulatedDepreciationCoaId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "ChartOfAccount",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      },
+      {
+        "name": "FK_AssetFinance_ChartOfAccount_DepreciationChargeCoaId",
+        "columns": [
+          "DepreciationChargeCoaId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "ChartOfAccount",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      }
+    ],
+    "indexes": [],
+    "temporal": false,
+    "historyTable": null
+  },
+  {
+    "schema": "Assets",
+    "name": "AssetDepreciationEntry",
+    "columns": [
+      {
+        "name": "Id",
+        "sqlType": "bigint",
+        "nullable": false,
+        "identity": true,
+        "default": null
+      },
+      {
+        "name": "AssetId",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "FinancialYear",
+        "sqlType": "smallint",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "OpeningAccumulated",
+        "sqlType": "decimal(18,2)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "Additions",
+        "sqlType": "decimal(18,2)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ChargedForPeriod",
+        "sqlType": "decimal(18,2)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ClosingAccumulated",
+        "sqlType": "decimal(18,2)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "NetBookValueAtClose",
+        "sqlType": "decimal(18,2)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "SourceSystem",
+        "sqlType": "nvarchar(20)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "SyncedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      }
+    ],
+    "primaryKey": [
+      "Id"
+    ],
+    "primaryKeyName": "PK_AssetDepreciationEntry",
+    "checks": [
+      {
+        "name": "CK_AssetDepreciationEntry_Source",
+        "expression": "([SourceSystem] IN (N'Sap', N'Import'))"
+      }
+    ],
+    "foreignKeys": [
+      {
+        "name": "FK_AssetDepreciationEntry_Asset_AssetId",
+        "columns": [
+          "AssetId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "Asset",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "UX_AssetDepreciationEntry_AssetYear",
+        "unique": true,
+        "columns": [
+          "AssetId",
+          "FinancialYear"
+        ],
+        "filter": null
+      }
+    ],
+    "temporal": false,
+    "historyTable": null
+  },
+  {
+    "schema": "Assets",
+    "name": "AssetHolding",
+    "columns": [
+      {
+        "name": "Id",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": true,
+        "default": null
+      },
+      {
+        "name": "AssetId",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "LocationId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CustomerSiteId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "OnHandQuantity",
+        "sqlType": "decimal(18,3)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "RowVersion",
+        "sqlType": "rowversion",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      }
+    ],
+    "primaryKey": [
+      "Id"
+    ],
+    "primaryKeyName": "PK_AssetHolding",
+    "checks": [
+      {
+        "name": "CK_AssetHolding_NonNegative",
+        "expression": "([OnHandQuantity] >= 0)"
+      },
+      {
+        "name": "CK_AssetHolding_OnePlaceKind",
+        "expression": "(([LocationId] IS NOT NULL AND [CustomerSiteId] IS NULL) OR ([LocationId] IS NULL AND [CustomerSiteId] IS NOT NULL))"
+      }
+    ],
+    "foreignKeys": [
+      {
+        "name": "FK_AssetHolding_Asset_AssetId",
+        "columns": [
+          "AssetId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "Asset",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "UX_AssetHolding_AssetLocation",
+        "unique": true,
+        "columns": [
+          "AssetId",
+          "LocationId"
+        ],
+        "filter": "[LocationId] IS NOT NULL"
+      },
+      {
+        "name": "UX_AssetHolding_AssetSite",
+        "unique": true,
+        "columns": [
+          "AssetId",
+          "CustomerSiteId"
+        ],
+        "filter": "[CustomerSiteId] IS NOT NULL"
+      },
+      {
+        "name": "IX_AssetHolding_Location",
+        "unique": false,
+        "columns": [
+          "LocationId"
+        ],
+        "filter": "[OnHandQuantity] > 0"
+      }
+    ],
+    "temporal": false,
+    "historyTable": null
+  },
+  {
+    "schema": "Assets",
+    "name": "AssetDisposal",
+    "columns": [
+      {
+        "name": "Id",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": true,
+        "default": null
+      },
+      {
+        "name": "AssetId",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DisposalDate",
+        "sqlType": "date",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DisposalQuantity",
+        "sqlType": "decimal(18,3)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DisposalGrossValue",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "SaleProceeds",
+        "sqlType": "decimal(18,2)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DisposalReason",
+        "sqlType": "nvarchar(300)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ApprovedByUserId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "RowVersion",
+        "sqlType": "rowversion",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      }
+    ],
+    "primaryKey": [
+      "Id"
+    ],
+    "primaryKeyName": "PK_AssetDisposal",
+    "checks": [
+      {
+        "name": "CK_AssetDisposal_QuantityPositive",
+        "expression": "([DisposalQuantity] > 0)"
+      }
+    ],
+    "foreignKeys": [
+      {
+        "name": "FK_AssetDisposal_Asset_AssetId",
+        "columns": [
+          "AssetId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "Asset",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "NoAction"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "IX_AssetDisposal_AssetId",
+        "unique": false,
+        "columns": [
+          "AssetId"
+        ],
+        "filter": null
+      }
+    ],
+    "temporal": false,
+    "historyTable": null
+  },
+  {
+    "schema": "Assets",
+    "name": "AssetVehicleDetail",
+    "columns": [
+      {
+        "name": "AssetId",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "RegistrationNumber",
+        "sqlType": "nvarchar(20)",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ChassisNumber",
+        "sqlType": "nvarchar(50)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "EngineNumber",
+        "sqlType": "nvarchar(50)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "FuelType",
+        "sqlType": "nvarchar(20)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "FitnessExpiryDate",
+        "sqlType": "date",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "PucExpiryDate",
+        "sqlType": "date",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "InsuranceExpiryDate",
+        "sqlType": "date",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "OdometerKm",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "RowVersion",
+        "sqlType": "rowversion",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      }
+    ],
+    "primaryKey": [
+      "AssetId"
+    ],
+    "primaryKeyName": "PK_AssetVehicleDetail",
+    "checks": [],
+    "foreignKeys": [
+      {
+        "name": "FK_AssetVehicleDetail_Asset_AssetId",
+        "columns": [
+          "AssetId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "Asset",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "Cascade"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "UX_AssetVehicleDetail_Registration",
+        "unique": true,
+        "columns": [
+          "RegistrationNumber"
+        ],
+        "filter": null
+      }
+    ],
+    "temporal": false,
+    "historyTable": null
+  },
+  {
+    "schema": "Assets",
+    "name": "AssetInstrumentDetail",
+    "columns": [
+      {
+        "name": "AssetId",
+        "sqlType": "int",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CalibrationStartDate",
+        "sqlType": "date",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CalibrationEndDate",
+        "sqlType": "date",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CalibrationFrequencyMonths",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CalibrationAgency",
+        "sqlType": "nvarchar(200)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CertificateNumber",
+        "sqlType": "nvarchar(80)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "MeasurementRange",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "AccuracyClass",
+        "sqlType": "nvarchar(50)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CreatedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedOnUtc",
+        "sqlType": "datetime2",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ModifiedBy",
+        "sqlType": "nvarchar(100)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "RowVersion",
+        "sqlType": "rowversion",
+        "nullable": false,
+        "identity": false,
+        "default": null
+      }
+    ],
+    "primaryKey": [
+      "AssetId"
+    ],
+    "primaryKeyName": "PK_AssetInstrumentDetail",
+    "checks": [
+      {
+        "name": "CK_AssetInstrumentDetail_Window",
+        "expression": "([CalibrationEndDate] IS NULL OR [CalibrationStartDate] IS NULL OR [CalibrationEndDate] >= [CalibrationStartDate])"
+      }
+    ],
+    "foreignKeys": [
+      {
+        "name": "FK_AssetInstrumentDetail_Asset_AssetId",
+        "columns": [
+          "AssetId"
+        ],
+        "refSchema": "Assets",
+        "refTable": "Asset",
+        "refColumns": [
+          "Id"
+        ],
+        "deleteRule": "Cascade"
+      }
+    ],
+    "indexes": [
+      {
+        "name": "IX_AssetInstrumentDetail_CalibrationDue",
+        "unique": false,
+        "columns": [
+          "CalibrationEndDate"
+        ],
+        "filter": null
+      }
+    ],
+    "temporal": false,
+    "historyTable": null
+  },
+  {
+    "schema": "Assets",
     "name": "AssetEvent",
     "columns": [
       {
@@ -2855,6 +4176,20 @@
       {
         "name": "VerificationId",
         "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "DisposalId",
+        "sqlType": "int",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "QuantityDelta",
+        "sqlType": "decimal(18,3)",
         "nullable": true,
         "identity": false,
         "default": null
@@ -3775,6 +5110,13 @@
         "default": null
       },
       {
+        "name": "CustomerName",
+        "sqlType": "nvarchar(200)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
         "name": "SiteName",
         "sqlType": "nvarchar(200)",
         "nullable": false,
@@ -3877,6 +5219,13 @@
         "name": "CustomerSiteId",
         "sqlType": "int",
         "nullable": false,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "CommissionedDate",
+        "sqlType": "date",
+        "nullable": true,
         "identity": false,
         "default": null
       },
@@ -4189,6 +5538,16 @@
         "default": null
       },
       {
+        "name": "Quantity",
+        "sqlType": "decimal(18,3)",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_AssetMovement_Quantity",
+          "expression": "1"
+        }
+      },
+      {
         "name": "MovementType",
         "sqlType": "nvarchar(20)",
         "nullable": false,
@@ -4334,6 +5693,10 @@
     ],
     "primaryKeyName": "PK_AssetMovement",
     "checks": [
+      {
+        "name": "CK_AssetMovement_QuantityPositive",
+        "expression": "([Quantity] > 0)"
+      },
       {
         "name": "CK_AssetMovement_DifferentBranches",
         "expression": "([FromLocationId] <> [ToLocationId])"
@@ -5796,7 +7159,7 @@
         "default": null
       },
       {
-        "name": "AssetCategoryId",
+        "name": "AssetTypeId",
         "sqlType": "int",
         "nullable": false,
         "identity": false,
@@ -6347,21 +7710,30 @@
         "sqlType": "bit",
         "nullable": false,
         "identity": false,
-        "default": null
+        "default": {
+          "name": "DF_SlaPolicy_RespectHolidays",
+          "expression": "1"
+        }
       },
       {
         "name": "RespectWeekends",
         "sqlType": "bit",
         "nullable": false,
         "identity": false,
-        "default": null
+        "default": {
+          "name": "DF_SlaPolicy_RespectWeekends",
+          "expression": "1"
+        }
       },
       {
         "name": "NearDueWarningMinutes",
         "sqlType": "int",
         "nullable": false,
         "identity": false,
-        "default": null
+        "default": {
+          "name": "DF_SlaPolicy_NearDueWarningMinutes",
+          "expression": "30"
+        }
       },
       {
         "name": "IsActive",
@@ -6811,7 +8183,10 @@
         "sqlType": "bit",
         "nullable": false,
         "identity": false,
-        "default": null
+        "default": {
+          "name": "DF_LocationOperationalHour_DeferOnFriday",
+          "expression": "0"
+        }
       },
       {
         "name": "IsActive",
@@ -8020,6 +9395,30 @@
         "default": null
       },
       {
+        "name": "IsBulkCount",
+        "sqlType": "bit",
+        "nullable": false,
+        "identity": false,
+        "default": {
+          "name": "DF_PhysicalVerification_IsBulkCount",
+          "expression": "0"
+        }
+      },
+      {
+        "name": "CountedQuantity",
+        "sqlType": "decimal(18,3)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
+        "name": "ExpectedQuantitySnapshot",
+        "sqlType": "decimal(18,3)",
+        "nullable": true,
+        "identity": false,
+        "default": null
+      },
+      {
         "name": "ScannedQrValue",
         "sqlType": "nvarchar(200)",
         "nullable": true,
@@ -8145,6 +9544,14 @@
     "primaryKeyName": "PK_PhysicalVerification",
     "checks": [
       {
+        "name": "CK_PhysicalVerification_BulkHasCount",
+        "expression": "([IsBulkCount] = 0 OR [CountedQuantity] IS NOT NULL)"
+      },
+      {
+        "name": "CK_PhysicalVerification_CountNonNegative",
+        "expression": "([CountedQuantity] IS NULL OR [CountedQuantity] >= 0)"
+      },
+      {
         "name": "CK_PhysicalVerification_Condition",
         "expression": "([WorkingCondition] IN (N'Good', N'MinorDamage', N'Damaged', N'NotWorking', N'Missing'))"
       }
@@ -8165,13 +9572,23 @@
     ],
     "indexes": [
       {
-        "name": "UX_PhysicalVerification_OnePerAssetPerCycle",
+        "name": "UX_PhysicalVerification_OnePerUnitAssetPerCycle",
         "unique": true,
         "columns": [
           "PhysicalVerificationCycleId",
           "AssetId"
         ],
-        "filter": null
+        "filter": "[IsBulkCount] = 0"
+      },
+      {
+        "name": "UX_PhysicalVerification_OneBulkCountPerPlacePerCycle",
+        "unique": true,
+        "columns": [
+          "PhysicalVerificationCycleId",
+          "AssetId",
+          "LocationId"
+        ],
+        "filter": "[IsBulkCount] = 1"
       },
       {
         "name": "IX_PhysicalVerification_Exceptions",
@@ -9658,7 +11075,10 @@
         "sqlType": "int",
         "nullable": false,
         "identity": false,
-        "default": null
+        "default": {
+          "name": "DF_ImportBatch_TotalRows",
+          "expression": "0"
+        }
       },
       {
         "name": "SucceededRows",
@@ -9675,7 +11095,10 @@
         "sqlType": "int",
         "nullable": false,
         "identity": false,
-        "default": null
+        "default": {
+          "name": "DF_ImportBatch_FailedRows",
+          "expression": "0"
+        }
       },
       {
         "name": "ImportedByUserId",
@@ -9873,206 +11296,6 @@
         "columns": [
           "ImportBatchId",
           "RowNumber"
-        ],
-        "filter": null
-      }
-    ],
-    "temporal": false,
-    "historyTable": null
-  },
-  {
-    "schema": "FieldAssets",
-    "name": "FieldAsset",
-    "columns": [
-      {
-        "name": "Id",
-        "sqlType": "int",
-        "nullable": false,
-        "identity": true,
-        "default": null
-      },
-      {
-        "name": "AssetNo",
-        "sqlType": "nvarchar(50)",
-        "nullable": false,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "Description",
-        "sqlType": "nvarchar(300)",
-        "nullable": false,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "CategoryName",
-        "sqlType": "nvarchar(100)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "Make",
-        "sqlType": "nvarchar(100)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "Model",
-        "sqlType": "nvarchar(100)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "SerialNumber",
-        "sqlType": "nvarchar(100)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "SiteName",
-        "sqlType": "nvarchar(200)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "CustomerName",
-        "sqlType": "nvarchar(200)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "LocationId",
-        "sqlType": "int",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "CustodianEmployeeId",
-        "sqlType": "int",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "Status",
-        "sqlType": "nvarchar(30)",
-        "nullable": false,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "CommissionedDate",
-        "sqlType": "date",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "PurchaseCost",
-        "sqlType": "decimal(18,2)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "Remarks",
-        "sqlType": "nvarchar(1000)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "ImportBatchId",
-        "sqlType": "int",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "IsDeleted",
-        "sqlType": "bit",
-        "nullable": false,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "CreatedOnUtc",
-        "sqlType": "datetime2",
-        "nullable": false,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "CreatedBy",
-        "sqlType": "nvarchar(100)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "ModifiedOnUtc",
-        "sqlType": "datetime2",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "ModifiedBy",
-        "sqlType": "nvarchar(100)",
-        "nullable": true,
-        "identity": false,
-        "default": null
-      },
-      {
-        "name": "RowVersion",
-        "sqlType": "rowversion",
-        "nullable": false,
-        "identity": false,
-        "default": null
-      }
-    ],
-    "primaryKey": [
-      "Id"
-    ],
-    "primaryKeyName": "PK_FieldAsset",
-    "checks": [
-      {
-        "name": "CK_FieldAsset_Status",
-        "expression": "([Status] IN (N'InService', N'UnderRepair', N'Idle', N'Scrapped'))"
-      }
-    ],
-    "foreignKeys": [],
-    "indexes": [
-      {
-        "name": "UX_FieldAsset_AssetNo",
-        "unique": true,
-        "columns": [
-          "AssetNo"
-        ],
-        "filter": "[IsDeleted] = 0"
-      },
-      {
-        "name": "IX_FieldAsset_LocationStatus",
-        "unique": false,
-        "columns": [
-          "LocationId",
-          "Status"
-        ],
-        "filter": null
-      },
-      {
-        "name": "IX_FieldAsset_ImportBatch",
-        "unique": false,
-        "columns": [
-          "ImportBatchId"
         ],
         "filter": null
       }

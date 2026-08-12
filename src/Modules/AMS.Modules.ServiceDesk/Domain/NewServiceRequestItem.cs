@@ -9,7 +9,7 @@ public sealed class NewServiceRequestItem
 
     public int ServiceRequestId { get; set; }
 
-    public int AssetCategoryId { get; set; }
+    public int AssetTypeId { get; set; }
 
     public int Quantity { get; set; }
 

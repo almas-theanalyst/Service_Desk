@@ -15,7 +15,8 @@ public sealed class RequestStatus
 
     public bool IsActive { get; set; }
 
-    public required string SlaClockBehaviour { get; set; }
+    /// <summary>Defaults to <c>N'Running'</c>, as <c>DF_RequestStatus_SlaClockBehaviour</c> does.</summary>
+    public string SlaClockBehaviour { get; set; } = "Running";
 
     public bool CountsTechnicianTime { get; set; }
 

@@ -19,5 +19,6 @@ public sealed class ContractReminderLog
 
     public long? EmailOutboxId { get; set; }
 
-    public required string Outcome { get; set; }
+    /// <summary>Defaults to <c>N'Queued'</c>, as <c>DF_ContractReminderLog_Outcome</c> does.</summary>
+    public string Outcome { get; set; } = "Queued";
 }

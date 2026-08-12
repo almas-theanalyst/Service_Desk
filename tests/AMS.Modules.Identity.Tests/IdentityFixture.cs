@@ -2,6 +2,7 @@ using AMS.Modules.Identity.Authentication;
 using AMS.Modules.Identity.Domain;
 using AMS.Modules.Identity.Persistence;
 using AMS.Modules.Identity.PublicApi;
+using AMS.Infrastructure.Security;
 using AMS.SharedKernel.Abstractions;
 using AMS.SharedKernel.Persistence;
 using Microsoft.AspNetCore.DataProtection;
@@ -16,6 +17,21 @@ public sealed class TestClock : IClock
     public DateTime UtcNow { get; set; } = new(2026, 8, 12, 9, 0, 0, DateTimeKind.Utc);
 
     public void Advance(TimeSpan by) => UtcNow = UtcNow.Add(by);
+}
+
+/// <summary>
+/// The real clock, for the one collaborator that cannot be given a fake one.
+/// </summary>
+/// <remarks>
+/// <see cref="MfaChallengeTokens"/> takes an <see cref="IClock"/> to stamp a
+/// token's expiry, but ASP.NET's <c>ITimeLimitedDataProtector</c> checks that
+/// expiry against the system clock and offers no way to override it. The two
+/// must therefore agree, so this is the only clock a challenge token can be
+/// issued with in a test.
+/// </remarks>
+public sealed class WallClock : IClock
+{
+    public DateTime UtcNow => DateTime.UtcNow;
 }
 
 /// <summary>A caller the tests own.</summary>
@@ -63,6 +79,26 @@ public sealed class IdentityFixture : IAsyncLifetime
 
     public IMfaChallengeTokens Challenges { get; private set; } = null!;
 
+    /// <summary>
+    /// The real JWT issuer, with a throwaway key.
+    /// </summary>
+    /// <remarks>
+    /// Not a stub. A sign-in that returns an unusable token is a sign-in that
+    /// looks fine in tests and fails at the first request, and the claims it
+    /// writes are what every other module's authorisation reads.
+    /// </remarks>
+    public IAccessTokens AccessTokens { get; } = new JwtAccessTokens(
+        Microsoft.Extensions.Options.Options.Create(new JwtOptions
+        {
+            Issuer = "ams-tests",
+            Audience = "ams-tests",
+            SigningKey = "test-signing-key-that-is-long-enough-32",
+        }),
+        new WallClock());
+
+    /// <summary>Resolves capabilities the way the sign-in path does.</summary>
+    public static EffectiveAccess NewEffectiveAccess(IdentityDbContext context) => new(context);
+
     public SqlErrorTranslator SqlErrors { get; } = new SqlErrorTranslator()
         .Register("UX_User_Username", "User.UsernameTaken", "That username is already in use.")
         .Register("UX_User_Employee", "User.EmployeeAlreadyLinked", "That employee already has a login.")
@@ -79,7 +115,16 @@ public sealed class IdentityFixture : IAsyncLifetime
 
         var protection = DataProtectionProvider.Create(nameof(AMS.Modules.Identity.Tests));
         Secrets = new DataProtectionSecretProtector(protection);
-        Challenges = new MfaChallengeTokens(protection, Clock);
+
+        // NOT the fixture Clock. MfaChallengeTokens stamps the expiry from the
+        // IClock it is given, but ITimeLimitedDataProtector.Unprotect judges
+        // that expiry against the REAL system clock - there is no way to hand
+        // it a different one. Giving it the frozen test clock therefore issued
+        // tokens that expired at 09:05 on 12 Aug 2026 no matter when the suite
+        // ran, so every MFA test passed for five minutes after that instant and
+        // failed forever afterwards. In production the two clocks are the same
+        // clock, which is why this only ever bit the tests.
+        Challenges = new MfaChallengeTokens(protection, new WallClock());
     }
 
     public async ValueTask DisposeAsync() => await DropDatabaseAsync();

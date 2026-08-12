@@ -1,8 +1,27 @@
-# AMS — 03 Database & EF Core Standards (MSSQL + EF Core, Revision 2)
+# AMS — 03 Database & EF Core Standards (MSSQL + EF Core, Revision 3)
 
 The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the source of truth for deployment (migrations), and **the migrations must produce exactly that script's design**. When code and script disagree, fix whichever is wrong *by decision*, never by drift — the script is the reviewed reference.
 
 ---
+
+> **REVISION 3 HAS LANDED.** `[Assets]` is 18 tables and holds every asset the
+> company owns. `AssetCategory` is **`AssetType`**; the accounting roll-up the
+> FAR calls "Asset Category" is **`AssetClass`**, a separate axis, because 86
+> technical groups appear under more than one class. `FieldAssets` is deleted —
+> **fifteen modules, not sixteen**. Design:
+> [`07ASSETREGISTERDESIGN.md`](07ASSETREGISTERDESIGN.md).
+>
+> Three rules below now carry Revision 3 weight:
+> - **Rule 6 (filtered unique indexes as concurrency law)** gained
+>   `UX_AssetHolding_AssetLocation` / `_AssetSite`, and the physical
+>   verification one-per-cycle index **split in two** — unit rows are unique per
+>   cycle, bulk rows unique per cycle *per place*.
+> - `CK_AssetHolding_NonNegative` is the one **547** the API translates to a
+>   **409** rather than treating as a coding bug: insufficient stock is a
+>   user-facing race, not a defect.
+> - `AssetFinance` and `AssetDepreciationEntry` are **read-only in the API**.
+>   They are written only by `SapSync` and `DataImport`, through the `Assets`
+>   PublicApi write contract (rule 4a). AMS never computes depreciation.
 
 ## 1. Database rules (inherited from the design, restated for code)
 
@@ -12,7 +31,7 @@ The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the sourc
 4. Instants are `datetime2` UTC named `*OnUtc`. Local wall-clock times are `time(0)` + the location's `TimeZoneId`. The API and EF never convert; the SLA service converts once at the edge.
 5. Money/percentages are `decimal`, never float/double.
 6. Concurrency-critical business rules are **filtered unique indexes** (one active allocation per asset, one pending approval instance, one default team…). Application code catches SqlException 2601/2627 and returns 409 — it does not pre-check with a read.
-7. Concurrency tokens: `rowversion` on editable tables — **except the five system-versioned tables** (`Employee`, `Asset`, `Contract`, `SlaPolicy`, `LocationOperationalHour`), where SQL Server forbids rowversion; they use `SysStartTime` (R2-1).
+7. Concurrency tokens: `rowversion` on editable tables — **except the five system-versioned tables** (`Employee`, `Asset`, `Contract`, `SlaPolicy`, `LocationOperationalHour`), where SQL Server forbids rowversion. Those carry `ConcurrencyStamp uniqueidentifier` (R2-1 nominated `SysStartTime`; **R2-22 replaced it** — see §4).
 7a. **`RowVersion` is never nullable.** Declare it `public byte[] RowVersion { get; set; } = [];` — never `byte[]?`. R2-14 made every remaining rowversion column NOT NULL because the value is always generated and a NULL stated a falsehood; a nullable CLR property silently produces a nullable column. An architecture test fails the build on `byte[]?`, and the schema-parity check catches it again downstream.
 8. Booleans `Is/Has`; soft delete is `IsDeleted` — soft-deleted rows are filtered in queries, not by a global filter on modules where background jobs must see them.
 
@@ -74,21 +93,28 @@ Standards:
 - Sequences: `b.HasSequence<long>("RequestNumberSequence", "ServiceDesk");` and number formatting happens in the handler, not the DB.
 - Decimals: `HasPrecision(18, 2)` (money) / `(18, 4)` (custom values) / `(9, 6)` (GPS) / `(5, 2)` (health).
 
-## 4. Temporal tables & concurrency (R2-1)
+## 4. Temporal tables & concurrency (R2-1, amended by R2-22)
 
 ```csharp
-e.ToTable("Asset", tb => tb.IsTemporal(t =>
+builder.ToTable("Asset", table => table.IsTemporal(temporal =>
 {
-    t.HasPeriodStart("SysStartTime");
-    t.HasPeriodEnd("SysEndTime");
-    t.UseHistoryTable("AssetHistory", "Assets");
+    temporal.HasPeriodStart("SysStartTime");
+    temporal.HasPeriodEnd("SysEndTime");
+    temporal.UseHistoryTable("AssetHistory", "Assets");
 }));
-e.Property<DateTime>("SysStartTime").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+
+// R2-22: the token is ConcurrencyStamp. The period columns are history, and
+// NOTHING may map one as a concurrency token — an architecture test fails the
+// build if anything does. See the measurement below for why.
+builder.Property(x => x.ConcurrencyStamp).IsConcurrencyToken();
 ```
 
-- The five temporal tables have **no RowVersion property**; `SysStartTime` is the concurrency token. Everything else editable maps `IsRowVersion()`.
-- Both tokens flow to the client as an opaque base64 `etag` on responses; commands carry it back; mismatch → 412.
+- The five temporal tables have **no RowVersion property** — SQL Server forbids one — and carry `ConcurrencyStamp uniqueidentifier` instead. Everything else editable maps `IsRowVersion()`.
+- The audit interceptor re-generates `ConcurrencyStamp` on every update, so the token changes because the *application* changed the row.
+- Both tokens flow to the client as an opaque `etag` on responses; commands carry it back; mismatch → 412.
 - History queries use `TemporalAsOf(...)` — the `history.view` capability gates the endpoints that expose it.
+
+The rest of this section records why R2-1's original answer was replaced. It is kept because R2-22 is otherwise an assertion nobody can check.
 
 ### This gate FAILED. R2-1 needs revisiting.
 

@@ -25,10 +25,12 @@ using AMS.Modules.Organization.Features.UpdateVendor;
 using AMS.Modules.Organization.Persistence;
 using AMS.SharedKernel.Messaging;
 using AMS.SharedKernel.Persistence;
+using AMS.SharedKernel.Persistence.Transactions;
+using AMS.SharedKernel.Web.Http;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -47,12 +49,10 @@ public static class OrganizationModuleExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var connectionString = configuration.GetConnectionString("Ams")
-            ?? throw new InvalidOperationException("Connection string 'Ams' is not configured.");
-
-        services.AddDbContext<OrganizationDbContext>(options =>
-            options.UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable(
-                "__EFMigrationsHistory", OrganizationDbContext.SchemaName)));
+        // Not AddDbContext with a connection string: the context is built on the
+        // REQUEST'S connection so one transaction can span modules (rule 4a).
+        // A context that opened its own connection could not take part.
+        services.AddModuleDbContext<OrganizationDbContext>(OrganizationDbContext.SchemaName);
 
         AddHandlers(services);
 
@@ -87,7 +87,11 @@ public static class OrganizationModuleExtensions
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var group = endpoints.MapGroup("/api/v1/organization").RequireAuthorization();
+        var group = endpoints.MapGroup("/api/v1/organization")
+            .RequireAuthorization()
+            // Shape checks run before the endpoint, so no endpoint has to
+            // remember to ask (02 §6).
+            .AddEndpointFilter<ValidationEndpointFilter>();
 
         // Regions, Branches, Departments, Vendors.
         SearchRegionsEndpoint.Map(group);

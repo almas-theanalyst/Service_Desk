@@ -1,3 +1,4 @@
+using AMS.Modules.Identity.Authentication;
 using AMS.Modules.Identity.Persistence;
 using AMS.SharedKernel.Messaging;
 using AMS.SharedKernel.Results;
@@ -12,8 +13,11 @@ namespace AMS.Modules.Identity.Features.GetUserCapabilities;
 /// <remarks>
 /// <c>AsNoTracking</c>, projection straight to the Response, no
 /// <c>SaveChanges</c> (docs/02 §4).
+///
+/// The resolution itself moved to <see cref="EffectiveAccess"/> so this query
+/// and the sign-in path cannot disagree about who may do what.
 /// </remarks>
-public sealed class GetUserCapabilitiesHandler(IdentityDbContext db)
+public sealed class GetUserCapabilitiesHandler(IdentityDbContext db, EffectiveAccess effectiveAccess)
     : IRequestHandler<GetUserCapabilitiesQuery, GetUserCapabilitiesResponse>
 {
     public async Task<Result<GetUserCapabilitiesResponse>> HandleAsync(
@@ -33,49 +37,13 @@ public sealed class GetUserCapabilitiesHandler(IdentityDbContext db)
             return Error.NotFound("User", request.UserId);
         }
 
-        // Granted by any ACTIVE role the user holds. An inactive role grants
-        // nothing, which is how a role is retired without unpicking it.
-        var fromRoles = await db.UserRoles
-            .AsNoTracking()
-            .Where(ur => ur.UserId == request.UserId)
-            .Join(db.Roles.Where(r => r.IsActive), ur => ur.RoleId, r => r.Id, (ur, r) => r.Id)
-            .Join(db.RoleCapabilities, roleId => roleId, rc => rc.RoleId, (_, rc) => rc.CapabilityName)
-            .Distinct()
-            .ToListAsync(ct);
-
-        var overrides = await db.UserCapabilityOverrides
-            .AsNoTracking()
-            .Where(o => o.UserId == request.UserId)
-            .Select(o => new { o.CapabilityName, o.IsGranted })
-            .ToListAsync(ct);
-
-        var denied = overrides.Where(o => !o.IsGranted).Select(o => o.CapabilityName).ToHashSet(StringComparer.Ordinal);
-        var granted = overrides.Where(o => o.IsGranted).Select(o => o.CapabilityName);
-
-        // A deny beats every role grant, in both directions, so that one
-        // permission can be withdrawn from one person without touching their
-        // roles. Applied LAST for exactly that reason.
-        var effective = fromRoles
-            .Concat(granted)
-            .Where(name => !denied.Contains(name))
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToList();
-
-        var branchIds = user.HasAllBranches
-            ? []
-            : await db.UserBranches
-                .AsNoTracking()
-                .Where(b => b.UserId == request.UserId)
-                .Select(b => b.LocationId)
-                .OrderBy(id => id)
-                .ToListAsync(ct);
+        var access = await effectiveAccess.ResolveAsync(user.Id, user.HasAllBranches, ct);
 
         return new GetUserCapabilitiesResponse(
             user.Id,
             user.Username,
-            user.HasAllBranches,
-            branchIds,
-            effective);
+            access.HasAllBranches,
+            access.BranchIds,
+            access.Capabilities);
     }
 }

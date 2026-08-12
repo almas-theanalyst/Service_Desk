@@ -7,9 +7,7 @@ public sealed class AssetHardwareDetail
 {
     public int AssetId { get; set; }
 
-    public string? Make { get; set; }
-
-    public string? Model { get; set; }
+    public string? Hostname { get; set; }
 
     public string? ChassisType { get; set; }
 

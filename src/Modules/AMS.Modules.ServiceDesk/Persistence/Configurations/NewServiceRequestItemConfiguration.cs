@@ -21,7 +21,7 @@ public sealed class NewServiceRequestItemConfiguration : IEntityTypeConfiguratio
 
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.ServiceRequestId).IsRequired();
-        builder.Property(x => x.AssetCategoryId).IsRequired();
+        builder.Property(x => x.AssetTypeId).IsRequired();
         builder.Property(x => x.Quantity).IsRequired();
         builder.Property(x => x.Specification).HasMaxLength(500);
 

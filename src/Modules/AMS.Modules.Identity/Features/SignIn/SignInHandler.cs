@@ -28,6 +28,8 @@ public sealed class SignInHandler(
     IdentityDbContext db,
     IPasswordHasher hasher,
     IMfaChallengeTokens challenges,
+    EffectiveAccess effectiveAccess,
+    IAccessTokens accessTokens,
     IClock clock) : IRequestHandler<SignInCommand, SignInResponse>
 {
     /// <summary>The one message every failure returns.</summary>
@@ -70,12 +72,35 @@ public sealed class SignInHandler(
         // VerifyMfaCode; this response is a challenge, not a session.
         var mfaRequired = user.MfaEnabled;
 
+        if (mfaRequired)
+        {
+            return new SignInResponse(
+                user.Id,
+                user.Username,
+                user.DisplayName,
+                user.MustChangePassword,
+                MfaRequired: true,
+                challenges.Issue(user.Id),
+                AccessToken: null,
+                AccessTokenExpiresOnUtc: null);
+        }
+
+        // No second factor, so this IS the session. The capability set is
+        // resolved once, here, and travels in the token - which is what keeps
+        // [Identity] out of the path of every request in every other module.
+        var access = await effectiveAccess.ResolveAsync(user.Id, user.HasAllBranches, ct);
+        var token = accessTokens.Issue(new AccessTokenSubject(
+            user.Id, user.Username, user.EmployeeId,
+            access.HasAllBranches, access.BranchIds, access.Capabilities));
+
         return new SignInResponse(
             user.Id,
             user.Username,
             user.DisplayName,
             user.MustChangePassword,
-            mfaRequired,
-            mfaRequired ? challenges.Issue(user.Id) : null);
+            MfaRequired: false,
+            MfaChallengeToken: null,
+            token.Token,
+            token.ExpiresOnUtc);
     }
 }

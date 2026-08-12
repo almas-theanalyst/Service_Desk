@@ -26,7 +26,7 @@ public sealed class ApprovalWorkflowStageConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.StageNumber).IsRequired();
         builder.Property(x => x.StageName).HasMaxLength(150).IsRequired();
         builder.Property(x => x.ApprovalMode).HasMaxLength(10).IsRequired();
-        builder.Property(x => x.AllowDelegation).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.AllowDelegation).IsRequired().HasDefaultValueSql("0", "DF_ApprovalWorkflowStage_AllowDelegation").ValueGeneratedNever();
         builder.Property(x => x.IsEnabled).IsRequired();
         builder.Property(x => x.CreatedOnUtc).IsRequired();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);

@@ -4,6 +4,7 @@
     <Project Path="src/AMS.Infrastructure/AMS.Infrastructure.csproj" />
     <Project Path="src/AMS.Reporting/AMS.Reporting.csproj" />
     <Project Path="src/AMS.SharedKernel.Web/AMS.SharedKernel.Web.csproj" />
+    <Project Path="src/AMS.SharedKernel.Persistence/AMS.SharedKernel.Persistence.csproj" />
     <Project Path="src/AMS.SharedKernel/AMS.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
@@ -13,7 +14,6 @@
     <Project Path="src/Modules/AMS.Modules.Contracts/AMS.Modules.Contracts.csproj" />
     <Project Path="src/Modules/AMS.Modules.DataImport/AMS.Modules.DataImport.csproj" />
     <Project Path="src/Modules/AMS.Modules.Discovery/AMS.Modules.Discovery.csproj" />
-    <Project Path="src/Modules/AMS.Modules.FieldAssets/AMS.Modules.FieldAssets.csproj" />
     <Project Path="src/Modules/AMS.Modules.Identity/AMS.Modules.Identity.csproj" />
     <Project Path="src/Modules/AMS.Modules.Movements/AMS.Modules.Movements.csproj" />
     <Project Path="src/Modules/AMS.Modules.Notifications/AMS.Modules.Notifications.csproj" />
@@ -26,6 +26,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AMS.ArchitectureTests/AMS.ArchitectureTests.csproj" />
+    <Project Path="tests/AMS.Api.Tests/AMS.Api.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Assets.Tests/AMS.Modules.Assets.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Identity.Tests/AMS.Modules.Identity.Tests.csproj" />
     <Project Path="tests/AMS.Modules.Organization.Tests/AMS.Modules.Organization.Tests.csproj" />

@@ -77,6 +77,60 @@ def clr_type(sql_type: str, nullable: bool):
     return (base + "?" if nullable else base), None, None, None
 
 
+def default_call(default: dict) -> str:
+    """The HasDefaultValueSql call for a column DEFAULT, carrying its NAME.
+
+    The name matters. Without the second argument SQL Server invents one -
+    DF__AssetType__IsAll__395884C4 - which differs on every database it is
+    created on, so the design script and the EF model can never be compared on
+    equal terms and Compare-Schema.ps1 reports 46 mismatches that are really
+    one missing argument.
+    """
+    expr = default["expression"].replace("\\", "\\\\").replace('"', '\\"')
+    return f'HasDefaultValueSql("{expr}", "{default["name"]}")'
+
+
+def clr_literal(default: dict, clr: str):
+    """The C# literal matching a SQL DEFAULT, or None if there is no sensible one.
+
+    Only for NON-NULLABLE columns. The point is to make the entity's own default
+    agree with the database's, because EF treats a column with a default as
+    store-generated and omits it from the INSERT whenever the property still
+    holds the CLR default.
+
+    That is not a subtlety, it is a silent data loss: [IsAllocatable] defaults
+    to 1, `false` is the CLR default for bool, so `new AssetType { IsAllocatable
+    = false }` sent no column at all and the row came back allocatable. Seven
+    booleans and two integers in this schema behaved that way. Pairing this with
+    ValueGeneratedNever() below makes EF always send what the caller asked for,
+    and leaves the database default where it belongs - for the design script and
+    for importers writing raw SQL.
+    """
+    expr = default["expression"].strip().strip("()").strip()
+    if clr == "bool":
+        if expr in {"0", "1"}:
+            return "true" if expr == "1" else "false"
+        return None
+    if clr in {"int", "long", "short", "byte"}:
+        return expr if expr.lstrip("-").isdigit() else None
+    if clr == "decimal":
+        return f"{expr}m" if expr.lstrip("-").replace(".", "", 1).isdigit() else None
+    if clr == "string" and expr.startswith(("N'", "'")) and expr.endswith("'"):
+        return '"' + expr[expr.index("'") + 1:-1].replace('"', '\\"') + '"'
+    # newid(), getutcdate() and anything else stay store-generated: there is no
+    # literal for them and the database is the right place to produce one.
+    return None
+
+
+# The literals C# already gives a field for free. Writing them out is what
+# CA1805 objects to, and it is right: `= false` on a bool says nothing.
+CLR_DEFAULTS = {"false", "0", "0m", '""'}
+
+
+def needs_initializer(literal) -> bool:
+    return literal is not None and literal not in CLR_DEFAULTS
+
+
 def safe(name: str) -> str:
     return "@" + name if name in CSHARP_KEYWORDS else name
 
@@ -110,9 +164,19 @@ def entity_source(table, ns):
     for col in table["columns"]:
         clr, *_ = clr_type(col["sqlType"], col["nullable"])
         prop = safe(col["name"])
+        literal = (clr_literal(col["default"], clr)
+                   if col.get("default") and not col["nullable"] else None)
         if col["sqlType"].lower() == "rowversion":
             body.append("    /// <summary>Concurrency token. Never nullable (03 §1 rule 7a).</summary>")
             body.append(f"    public byte[] {prop} {{ get; set; }} = [];")
+        elif needs_initializer(literal):
+            # The database default, restated in C#, so the two cannot disagree.
+            body.append(f"    /// <summary>Defaults to <c>{col['default']['expression']}</c>,"
+                        f" as <c>{col['default']['name']}</c> does.</summary>")
+            if clr == "string":
+                body.append(f"    public string {prop} {{ get; set; }} = {literal};")
+            else:
+                body.append(f"    public {clr} {prop} {{ get; set; }} = {literal};")
         elif clr == "string":
             body.append(f"    public required string {prop} {{ get; set; }}")
         elif clr == "byte[]":
@@ -191,8 +255,14 @@ def configuration_source(table, ns):
             lines.append(f"        builder.Property(x => x.{prop}).IsRowVersion();")
             continue
         if col["name"] == "ConcurrencyStamp":
-            lines.append(f"        // R2-22: the token for a system-versioned table. SysStartTime is history only.")
-            lines.append(f"        builder.Property(x => x.{prop}).IsConcurrencyToken();")
+            lines.append("        // R2-22: the token for a system-versioned table. SysStartTime is history only.")
+            stamp = ["IsConcurrencyToken()"]
+            # This used to `continue` here and drop the column's DEFAULT on the
+            # floor, so all five ConcurrencyStamp columns reached the database
+            # without their newid() default while the design script declared it.
+            if col["default"]:
+                stamp.append(default_call(col["default"]))
+            lines.append(f"        builder.Property(x => x.{prop})." + ".".join(stamp) + ";")
             continue
         if length is not None:
             parts.append(f"HasMaxLength({length})")
@@ -205,8 +275,14 @@ def configuration_source(table, ns):
         if not col["nullable"]:
             parts.append("IsRequired()")
         if col["default"]:
-            expr = col["default"]["expression"].replace("\\", "\\\\").replace('"', '\\"')
-            parts.append(f'HasDefaultValueSql("{expr}")')
+            parts.append(default_call(col["default"]))
+            if clr_literal(col["default"], clr) is not None and not col["nullable"]:
+                # EF omits a store-generated column whenever the property holds
+                # the CLR default, so `IsAllocatable = false` on a column
+                # defaulting to 1 sent nothing and the row came back allocatable.
+                # The entity carries the same default now, so EF can send the
+                # value every time and the caller is believed.
+                parts.append("ValueGeneratedNever()")
         if parts:
             lines.append(f"        builder.Property(x => x.{prop})." + ".".join(parts) + ";")
     lines.append("")
@@ -372,6 +448,26 @@ def write(path: Path, text: str):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def write_once(path: Path, text: str) -> bool:
+    """Writes only if the file does not exist. Returns True if it was written.
+
+    ModuleExtensions and DbContextFactory are SCAFFOLDS, not mirrors of the
+    schema. Every slice adds a handler registration, an endpoint mapping and a
+    SqlErrorTranslator line to ModuleExtensions, so regenerating it silently
+    deletes the module's whole composition root - which is exactly what a
+    re-run of this script did to OrganizationModuleExtensions.cs: 24 handler
+    registrations, 24 endpoint mappings and 8 unique-index translations, gone,
+    with every test still green because the tests call handlers directly.
+
+    Entities, configurations and the DbContext stay regenerable: they mirror
+    the design script and hold no hand-written decisions.
+    """
+    if path.exists():
+        return False
+    write(path, text)
+    return True
+
+
 def main():
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     by_schema = {}
@@ -397,10 +493,15 @@ def main():
             total_configs += 1
 
         write(project / "Persistence" / f"{schema}DbContext.cs", context_source(schema, tables, ns))
-        write(project / "Persistence" / f"{schema}DbContextFactory.cs", factory_source(schema, ns))
-        write(project / f"{schema}ModuleExtensions.cs", module_extensions_source(schema, ns))
 
-        print(f"{schema:15} {len(tables):3} tables")
+        kept = []
+        if not write_once(project / "Persistence" / f"{schema}DbContextFactory.cs", factory_source(schema, ns)):
+            kept.append("DbContextFactory")
+        if not write_once(project / f"{schema}ModuleExtensions.cs", module_extensions_source(schema, ns)):
+            kept.append("ModuleExtensions")
+
+        note = f"   (kept: {', '.join(kept)})" if kept else ""
+        print(f"{schema:15} {len(tables):3} tables{note}")
 
     print(f"\nentities: {total_entities}   configurations: {total_configs}")
 

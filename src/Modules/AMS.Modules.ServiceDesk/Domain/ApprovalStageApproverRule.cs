@@ -21,7 +21,8 @@ public sealed class ApprovalStageApproverRule
 
     public string? DisplayName { get; set; }
 
-    public bool IsRequired { get; set; }
+    /// <summary>Defaults to <c>1</c>, as <c>DF_ApprovalStageApproverRule_IsRequired</c> does.</summary>
+    public bool IsRequired { get; set; } = true;
 
     public bool IsEnabled { get; set; }
 

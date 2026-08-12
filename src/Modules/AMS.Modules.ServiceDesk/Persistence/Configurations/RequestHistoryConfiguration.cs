@@ -21,10 +21,10 @@ public sealed class RequestHistoryConfiguration : IEntityTypeConfiguration<Reque
 
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.ServiceRequestId).IsRequired();
-        builder.Property(x => x.EntryKind).HasMaxLength(20).IsRequired().HasDefaultValueSql("N'Transition'");
+        builder.Property(x => x.EntryKind).HasMaxLength(20).IsRequired().HasDefaultValueSql("N'Transition'", "DF_RequestHistory_EntryKind").ValueGeneratedNever();
         builder.Property(x => x.EntryText).HasMaxLength(500).IsRequired();
         builder.Property(x => x.Body).HasColumnType("nvarchar(max)");
-        builder.Property(x => x.IsInternal).IsRequired().HasDefaultValueSql("0");
+        builder.Property(x => x.IsInternal).IsRequired().HasDefaultValueSql("0", "DF_RequestHistory_IsInternal").ValueGeneratedNever();
         builder.Property(x => x.OccurredOnUtc).IsRequired();
         builder.Property(x => x.PerformedBy).HasMaxLength(100).IsRequired();
 

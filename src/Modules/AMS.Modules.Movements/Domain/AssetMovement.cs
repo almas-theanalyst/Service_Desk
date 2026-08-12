@@ -13,6 +13,9 @@ public sealed class AssetMovement
 
     public int? HandoverId { get; set; }
 
+    /// <summary>Defaults to <c>1</c>, as <c>DF_AssetMovement_Quantity</c> does.</summary>
+    public decimal Quantity { get; set; } = 1m;
+
     public required string MovementType { get; set; }
 
     public int FromLocationId { get; set; }

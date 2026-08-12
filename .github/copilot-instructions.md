@@ -7,8 +7,12 @@ Copilot breaks most often; it does not replace that one.
 ## Shape
 
 Modular monolith, .NET 10, Minimal API, CQRS vertical slices, EF Core, MSSQL.
-Sixteen modules, one per database schema. Angular + DevExtreme front end,
+Fifteen modules, one per database schema. Angular + DevExtreme front end,
 Flutter audit app.
+
+`[Assets]` holds **every** asset the company owns, not just IT — Revision 3.
+The lookup is `AssetType` (never `AssetCategory`); `AssetClass` is the separate
+accounting axis. There is **no `FieldAssets` module**; do not recreate it.
 
 ## Hard rules
 

@@ -34,7 +34,7 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<DateOnly?>("AcquisitionDate")
                         .HasColumnType("date");
 
-                    b.Property<int>("AssetCategoryId")
+                    b.Property<int?>("AssetClassId")
                         .HasColumnType("int");
 
                     b.Property<string>("AssetName")
@@ -50,19 +50,21 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<int>("AssetStatusId")
                         .HasColumnType("int");
 
+                    b.Property<int>("AssetTypeId")
+                        .HasColumnType("int");
+
                     b.Property<string>("BarcodeValue")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<DateOnly?>("CalibrationEndDate")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly?>("CalibrationStartDate")
-                        .HasColumnType("date");
+                    b.Property<int?>("CapitalisedFromAssetId")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("ConcurrencyStamp")
                         .IsConcurrencyToken()
-                        .HasColumnType("uniqueidentifier");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()", "DF_Asset_ConcurrencyStamp");
 
                     b.Property<string>("CostCenter")
                         .HasMaxLength(40)
@@ -88,9 +90,13 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("Hostname")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<int?>("ImportBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsBulk")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_Asset_IsBulk");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -100,6 +106,14 @@ namespace AMS.Modules.Assets.Persistence.Migrations
 
                     b.Property<DateTime?>("LastSapSyncOnUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Make")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(100)
@@ -111,6 +125,12 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<string>("QrCodeValue")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasDefaultValueSql("1", "DF_Asset_Quantity");
 
                     b.Property<string>("Remarks")
                         .HasMaxLength(1000)
@@ -132,6 +152,9 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("SplitFromAssetId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("SysEndTime")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("datetime2")
@@ -142,11 +165,15 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("SysStartTime");
 
+                    b.Property<string>("UnitOfMeasure")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("Id")
                         .HasName("PK_Asset");
 
-                    b.HasIndex("AssetCategoryId")
-                        .HasDatabaseName("IX_Asset_AssetCategoryId");
+                    b.HasIndex("AssetClassId")
+                        .HasDatabaseName("IX_Asset_AssetClassId");
 
                     b.HasIndex("AssetNumber")
                         .IsUnique()
@@ -154,6 +181,16 @@ namespace AMS.Modules.Assets.Persistence.Migrations
 
                     b.HasIndex("AssetStatusId")
                         .HasDatabaseName("IX_Asset_AssetStatusId");
+
+                    b.HasIndex("AssetTypeId")
+                        .HasDatabaseName("IX_Asset_AssetTypeId");
+
+                    b.HasIndex("CapitalisedFromAssetId")
+                        .HasDatabaseName("IX_Asset_CapitalisedFromAssetId");
+
+                    b.HasIndex("ImportBatchId")
+                        .HasDatabaseName("IX_Asset_ImportBatchId")
+                        .HasFilter("[ImportBatchId] IS NOT NULL");
 
                     b.HasIndex("QrCodeValue")
                         .IsUnique()
@@ -173,7 +210,13 @@ namespace AMS.Modules.Assets.Persistence.Migrations
 
                     b.ToTable("Asset", "Assets", t =>
                         {
-                            t.HasCheckConstraint("CK_Asset_CalibrationWindow", "([CalibrationEndDate] IS NULL OR [CalibrationStartDate] IS NULL OR [CalibrationEndDate] >= [CalibrationStartDate])");
+                            t.HasCheckConstraint("CK_Asset_BulkHasUom", "([IsBulk] = 0 OR [UnitOfMeasure] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Asset_BulkNotHeld", "([IsBulk] = 0 OR ([CurrentEmployeeId] IS NULL AND [CurrentLocationId] IS NULL))");
+
+                            t.HasCheckConstraint("CK_Asset_QuantityPositive", "([Quantity] > 0)");
+
+                            t.HasCheckConstraint("CK_Asset_UnitQuantityIsOne", "([IsBulk] = 1 OR [Quantity] = 1)");
                         });
 
                     b.ToTable(tb => tb.IsTemporal(ttb =>
@@ -188,7 +231,7 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                             }));
                 });
 
-            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetCategory", b =>
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetClass", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -196,7 +239,12 @@ namespace AMS.Modules.Assets.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("CategoryName")
+                    b.Property<string>("ClassCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ClassName")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -211,6 +259,15 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsAuc")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDepreciable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsIntangible")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -218,20 +275,34 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedOnUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ParentCategoryId")
-                        .HasColumnType("int");
+                    b.Property<string>("ReportingCategory")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("Id")
-                        .HasName("PK_AssetCategory");
+                        .HasName("PK_AssetClass");
 
-                    b.HasIndex("CategoryName")
+                    b.HasIndex("ClassCode")
                         .IsUnique()
-                        .HasDatabaseName("UX_AssetCategory_Name");
+                        .HasDatabaseName("UX_AssetClass_Code");
 
-                    b.HasIndex("ParentCategoryId")
-                        .HasDatabaseName("IX_AssetCategory_ParentCategoryId");
+                    b.HasIndex("ClassName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetClass_Name");
 
-                    b.ToTable("AssetCategory", "Assets");
+                    b.HasIndex("IsAuc")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetClass_OneAuc")
+                        .HasFilter("[IsAuc] = 1");
+
+                    b.ToTable("AssetClass", "Assets");
                 });
 
             modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetCustomValue", b =>
@@ -285,6 +356,127 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.ToTable("AssetCustomValue", "Assets");
                 });
 
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetDepreciationEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Additions")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ChargedForPeriod")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ClosingAccumulated")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<short>("FinancialYear")
+                        .HasColumnType("smallint");
+
+                    b.Property<decimal>("NetBookValueAtClose")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("OpeningAccumulated")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("SourceSystem")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("SyncedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id")
+                        .HasName("PK_AssetDepreciationEntry");
+
+                    b.HasIndex("AssetId", "FinancialYear")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetDepreciationEntry_AssetYear");
+
+                    b.ToTable("AssetDepreciationEntry", "Assets", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetDepreciationEntry_Source", "([SourceSystem] IN (N'Sap', N'Import'))");
+                        });
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetDisposal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ApprovedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("DisposalDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("DisposalGrossValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("DisposalQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("DisposalReason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal?>("SaleProceeds")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_AssetDisposal");
+
+                    b.HasIndex("AssetId")
+                        .HasDatabaseName("IX_AssetDisposal_AssetId");
+
+                    b.ToTable("AssetDisposal", "Assets", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetDisposal_QuantityPositive", "([DisposalQuantity] > 0)");
+                        });
+                });
+
             modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -306,6 +498,9 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("DisposalId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("EmployeeId")
                         .HasColumnType("int");
@@ -340,6 +535,10 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<decimal?>("QuantityDelta")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<int?>("ServiceRequestId")
                         .HasColumnType("int");
 
@@ -353,6 +552,121 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasDatabaseName("IX_AssetEvent_Asset");
 
                     b.ToTable("AssetEvent", "Assets");
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetFinance", b =>
+                {
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("AccumulatedDepreciation")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("AccumulatedDepreciationCoaId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("AdditionalValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ApVoucherNo")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("AucReference")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal?>("CapitalisedQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DepreciationChargeCoaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DepreciationMethod")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal?>("DepreciationPercent")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.Property<decimal?>("DisposalGrossValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly?>("FirstAcquisitionDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("GrossValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("GrossValueCoaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastSyncedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("MigratedBookValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("NetBookValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("OpportunityName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal?>("OriginalValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly?>("PostingDate")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("SapPostingStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("UsefulLifeMonths")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VoucherNo")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("AssetId")
+                        .HasName("PK_AssetFinance");
+
+                    b.ToTable("AssetFinance", "Assets", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetFinance_Method", "([DepreciationMethod] IS NULL OR [DepreciationMethod] IN (N'StraightLine', N'WrittenDownValue', N'None'))");
+                        });
                 });
 
             modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetHardwareDetail", b =>
@@ -371,6 +685,10 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Hostname")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("IpAddress")
                         .HasMaxLength(45)
                         .HasColumnType("nvarchar(45)");
@@ -379,16 +697,8 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("Make")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<int?>("MemoryGb")
                         .HasColumnType("int");
-
-                    b.Property<string>("Model")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(100)
@@ -416,6 +726,134 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasName("PK_AssetHardwareDetail");
 
                     b.ToTable("AssetHardwareDetail", "Assets");
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetHolding", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustomerSiteId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("OnHandQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id")
+                        .HasName("PK_AssetHolding");
+
+                    b.HasIndex("LocationId")
+                        .HasDatabaseName("IX_AssetHolding_Location")
+                        .HasFilter("[OnHandQuantity] > 0");
+
+                    b.HasIndex("AssetId", "CustomerSiteId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetHolding_AssetSite")
+                        .HasFilter("[CustomerSiteId] IS NOT NULL");
+
+                    b.HasIndex("AssetId", "LocationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetHolding_AssetLocation")
+                        .HasFilter("[LocationId] IS NOT NULL");
+
+                    b.ToTable("AssetHolding", "Assets", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetHolding_NonNegative", "([OnHandQuantity] >= 0)");
+
+                            t.HasCheckConstraint("CK_AssetHolding_OnePlaceKind", "(([LocationId] IS NOT NULL AND [CustomerSiteId] IS NULL) OR ([LocationId] IS NULL AND [CustomerSiteId] IS NOT NULL))");
+                        });
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetInstrumentDetail", b =>
+                {
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AccuracyClass")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CalibrationAgency")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateOnly?>("CalibrationEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("CalibrationFrequencyMonths")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("CalibrationStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("CertificateNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MeasurementRange")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("AssetId")
+                        .HasName("PK_AssetInstrumentDetail");
+
+                    b.HasIndex("CalibrationEndDate")
+                        .HasDatabaseName("IX_AssetInstrumentDetail_CalibrationDue");
+
+                    b.ToTable("AssetInstrumentDetail", "Assets", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetInstrumentDetail_Window", "([CalibrationEndDate] IS NULL OR [CalibrationStartDate] IS NULL OR [CalibrationEndDate] >= [CalibrationStartDate])");
+                        });
                 });
 
             modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetPurchaseDetail", b =>
@@ -564,6 +1002,201 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.ToTable("AssetStatus", "Assets");
                 });
 
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsAllocatable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("1", "DF_AssetType_IsAllocatable");
+
+                    b.Property<bool>("IsBulkDefault")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_AssetType_IsBulkDefault");
+
+                    b.Property<bool>("IsPhysical")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("1", "DF_AssetType_IsPhysical");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ParentAssetTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("TracksCalibration")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_AssetType_TracksCalibration");
+
+                    b.Property<bool>("TracksHardware")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_AssetType_TracksHardware");
+
+                    b.Property<bool>("TracksSoftware")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_AssetType_TracksSoftware");
+
+                    b.Property<bool>("TracksVehicle")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_AssetType_TracksVehicle");
+
+                    b.Property<string>("TypeName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_AssetType");
+
+                    b.HasIndex("ParentAssetTypeId")
+                        .HasDatabaseName("IX_AssetType_ParentAssetTypeId");
+
+                    b.HasIndex("TypeName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetType_Name");
+
+                    b.ToTable("AssetType", "Assets");
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetVehicleDetail", b =>
+                {
+                    b.Property<int>("AssetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ChassisNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EngineNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateOnly?>("FitnessExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FuelType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly?>("InsuranceExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("OdometerKm")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("PucExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("RegistrationNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("AssetId")
+                        .HasName("PK_AssetVehicleDetail");
+
+                    b.HasIndex("RegistrationNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetVehicleDetail_Registration");
+
+                    b.ToTable("AssetVehicleDetail", "Assets");
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.ChartOfAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CoaCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ChartOfAccount");
+
+                    b.HasIndex("CoaCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ChartOfAccount_Code");
+
+                    b.ToTable("ChartOfAccount", "Assets");
+                });
+
             modelBuilder.Entity("AMS.Modules.Assets.Domain.CustomFieldDefinition", b =>
                 {
                     b.Property<int>("Id")
@@ -572,7 +1205,7 @@ namespace AMS.Modules.Assets.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AssetCategoryId")
+                    b.Property<int>("AssetTypeId")
                         .HasColumnType("int");
 
                     b.Property<string>("CreatedBy")
@@ -632,13 +1265,15 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("PK_CustomFieldDefinition");
 
-                    b.HasIndex("AssetCategoryId", "FieldName")
+                    b.HasIndex("AssetTypeId", "FieldName")
                         .IsUnique()
-                        .HasDatabaseName("UX_CustomFieldDefinition_CategoryField");
+                        .HasDatabaseName("UX_CustomFieldDefinition_TypeField");
 
                     b.ToTable("CustomFieldDefinition", "Assets", t =>
                         {
                             t.HasCheckConstraint("CK_CustomFieldDefinition_Range", "([MinValue] IS NULL OR [MaxValue] IS NULL OR [MaxValue] >= [MinValue])");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinition_Type", "([FieldType] IN (N'Text', N'Number', N'Percentage', N'Date', N'Boolean', N'Dropdown'))");
                         });
                 });
 
@@ -690,12 +1325,11 @@ namespace AMS.Modules.Assets.Persistence.Migrations
 
             modelBuilder.Entity("AMS.Modules.Assets.Domain.Asset", b =>
                 {
-                    b.HasOne("AMS.Modules.Assets.Domain.AssetCategory", null)
+                    b.HasOne("AMS.Modules.Assets.Domain.AssetClass", null)
                         .WithMany()
-                        .HasForeignKey("AssetCategoryId")
+                        .HasForeignKey("AssetClassId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
-                        .HasConstraintName("FK_Asset_AssetCategory_AssetCategoryId");
+                        .HasConstraintName("FK_Asset_AssetClass_AssetClassId");
 
                     b.HasOne("AMS.Modules.Assets.Domain.AssetStatus", null)
                         .WithMany()
@@ -703,15 +1337,25 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("FK_Asset_AssetStatus_AssetStatusId");
-                });
 
-            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetCategory", b =>
-                {
-                    b.HasOne("AMS.Modules.Assets.Domain.AssetCategory", null)
+                    b.HasOne("AMS.Modules.Assets.Domain.AssetType", null)
                         .WithMany()
-                        .HasForeignKey("ParentCategoryId")
+                        .HasForeignKey("AssetTypeId")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .HasConstraintName("FK_AssetCategory_AssetCategory_ParentCategoryId");
+                        .IsRequired()
+                        .HasConstraintName("FK_Asset_AssetType_AssetTypeId");
+
+                    b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("CapitalisedFromAssetId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Asset_Asset_CapitalisedFromAssetId");
+
+                    b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("SplitFromAssetId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Asset_Asset_SplitFromAssetId");
                 });
 
             modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetCustomValue", b =>
@@ -737,6 +1381,26 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasConstraintName("FK_AssetCustomValue_CustomFieldOption_OptionId");
                 });
 
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetDepreciationEntry", b =>
+                {
+                    b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_AssetDepreciationEntry_Asset_AssetId");
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetDisposal", b =>
+                {
+                    b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_AssetDisposal_Asset_AssetId");
+                });
+
             modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetEvent", b =>
                 {
                     b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
@@ -747,6 +1411,34 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasConstraintName("FK_AssetEvent_Asset_AssetId");
                 });
 
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetFinance", b =>
+                {
+                    b.HasOne("AMS.Modules.Assets.Domain.ChartOfAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccumulatedDepreciationCoaId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_AssetFinance_ChartOfAccount_AccumulatedDepreciationCoaId");
+
+                    b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_AssetFinance_Asset_AssetId");
+
+                    b.HasOne("AMS.Modules.Assets.Domain.ChartOfAccount", null)
+                        .WithMany()
+                        .HasForeignKey("DepreciationChargeCoaId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_AssetFinance_ChartOfAccount_DepreciationChargeCoaId");
+
+                    b.HasOne("AMS.Modules.Assets.Domain.ChartOfAccount", null)
+                        .WithMany()
+                        .HasForeignKey("GrossValueCoaId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_AssetFinance_ChartOfAccount_GrossValueCoaId");
+                });
+
             modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetHardwareDetail", b =>
                 {
                     b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
@@ -755,6 +1447,26 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_AssetHardwareDetail_Asset_AssetId");
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetHolding", b =>
+                {
+                    b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_AssetHolding_Asset_AssetId");
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetInstrumentDetail", b =>
+                {
+                    b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_AssetInstrumentDetail_Asset_AssetId");
                 });
 
             modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetPurchaseDetail", b =>
@@ -777,14 +1489,33 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasConstraintName("FK_AssetSoftwareDetail_Asset_AssetId");
                 });
 
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetType", b =>
+                {
+                    b.HasOne("AMS.Modules.Assets.Domain.AssetType", null)
+                        .WithMany()
+                        .HasForeignKey("ParentAssetTypeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_AssetType_AssetType_ParentAssetTypeId");
+                });
+
+            modelBuilder.Entity("AMS.Modules.Assets.Domain.AssetVehicleDetail", b =>
+                {
+                    b.HasOne("AMS.Modules.Assets.Domain.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_AssetVehicleDetail_Asset_AssetId");
+                });
+
             modelBuilder.Entity("AMS.Modules.Assets.Domain.CustomFieldDefinition", b =>
                 {
-                    b.HasOne("AMS.Modules.Assets.Domain.AssetCategory", null)
+                    b.HasOne("AMS.Modules.Assets.Domain.AssetType", null)
                         .WithMany()
-                        .HasForeignKey("AssetCategoryId")
+                        .HasForeignKey("AssetTypeId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
-                        .HasConstraintName("FK_CustomFieldDefinition_AssetCategory_AssetCategoryId");
+                        .HasConstraintName("FK_CustomFieldDefinition_AssetType_AssetTypeId");
                 });
 
             modelBuilder.Entity("AMS.Modules.Assets.Domain.CustomFieldOption", b =>

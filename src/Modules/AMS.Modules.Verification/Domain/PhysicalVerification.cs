@@ -13,6 +13,12 @@ public sealed class PhysicalVerification
 
     public Guid? ClientCaptureId { get; set; }
 
+    public bool IsBulkCount { get; set; }
+
+    public decimal? CountedQuantity { get; set; }
+
+    public decimal? ExpectedQuantitySnapshot { get; set; }
+
     public string? ScannedQrValue { get; set; }
 
     public bool HasQrMismatch { get; set; }

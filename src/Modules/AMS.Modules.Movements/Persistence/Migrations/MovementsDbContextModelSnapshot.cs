@@ -81,6 +81,12 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<decimal>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasDefaultValueSql("1", "DF_AssetMovement_Quantity");
+
                     b.Property<string>("ReceiptRemarks")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -131,6 +137,8 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                     b.ToTable("AssetMovement", "Movements", t =>
                         {
                             t.HasCheckConstraint("CK_AssetMovement_DifferentBranches", "([FromLocationId] <> [ToLocationId])");
+
+                            t.HasCheckConstraint("CK_AssetMovement_QuantityPositive", "([Quantity] > 0)");
 
                             t.HasCheckConstraint("CK_AssetMovement_ReceiptPair", "(([Status] = N'Received' AND [ReceivedOnUtc] IS NOT NULL) OR ([Status] <> N'Received' AND [ReceivedOnUtc] IS NULL))");
 

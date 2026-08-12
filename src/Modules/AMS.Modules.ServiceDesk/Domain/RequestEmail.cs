@@ -9,7 +9,8 @@ public sealed class RequestEmail
 
     public int ServiceRequestId { get; set; }
 
-    public required string Direction { get; set; }
+    /// <summary>Defaults to <c>N'Outbound'</c>, as <c>DF_RequestEmail_Direction</c> does.</summary>
+    public string Direction { get; set; } = "Outbound";
 
     public required string ToAddresses { get; set; }
 
@@ -19,7 +20,8 @@ public sealed class RequestEmail
 
     public required string Body { get; set; }
 
-    public bool IsHtml { get; set; }
+    /// <summary>Defaults to <c>1</c>, as <c>DF_RequestEmail_IsHtml</c> does.</summary>
+    public bool IsHtml { get; set; } = true;
 
     public required string Status { get; set; }
 

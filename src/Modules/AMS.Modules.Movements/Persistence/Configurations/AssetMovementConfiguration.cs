@@ -14,6 +14,7 @@ public sealed class AssetMovementConfiguration : IEntityTypeConfiguration<AssetM
     {
         builder.ToTable("AssetMovement", table =>
         {
+            table.HasCheckConstraint("CK_AssetMovement_QuantityPositive", "([Quantity] > 0)");
             table.HasCheckConstraint("CK_AssetMovement_DifferentBranches", "([FromLocationId] <> [ToLocationId])");
             table.HasCheckConstraint("CK_AssetMovement_Type", "([MovementType] IN (N'Transfer', N'HandoverToHO'))");
             table.HasCheckConstraint("CK_AssetMovement_Status", "([Status] IN (N'InTransit', N'Received', N'Cancelled'))");
@@ -24,6 +25,7 @@ public sealed class AssetMovementConfiguration : IEntityTypeConfiguration<AssetM
 
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.AssetId).IsRequired();
+        builder.Property(x => x.Quantity).HasPrecision(18, 3).IsRequired().HasDefaultValueSql("1", "DF_AssetMovement_Quantity").ValueGeneratedNever();
         builder.Property(x => x.MovementType).HasMaxLength(20).IsRequired();
         builder.Property(x => x.FromLocationId).IsRequired();
         builder.Property(x => x.ToLocationId).IsRequired();
