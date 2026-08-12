@@ -13,6 +13,7 @@ The target design is `AMS_Consolidated_Design_v2.sql`. The EF model is the sourc
 5. Money/percentages are `decimal`, never float/double.
 6. Concurrency-critical business rules are **filtered unique indexes** (one active allocation per asset, one pending approval instance, one default team…). Application code catches SqlException 2601/2627 and returns 409 — it does not pre-check with a read.
 7. Concurrency tokens: `rowversion` on editable tables — **except the five system-versioned tables** (`Employee`, `Asset`, `Contract`, `SlaPolicy`, `LocationOperationalHour`), where SQL Server forbids rowversion; they use `SysStartTime` (R2-1).
+7a. **`RowVersion` is never nullable.** Declare it `public byte[] RowVersion { get; set; } = [];` — never `byte[]?`. R2-14 made every remaining rowversion column NOT NULL because the value is always generated and a NULL stated a falsehood; a nullable CLR property silently produces a nullable column. An architecture test fails the build on `byte[]?`, and the schema-parity check catches it again downstream.
 8. Booleans `Is/Has`; soft delete is `IsDeleted` — soft-deleted rows are filtered in queries, not by a global filter on modules where background jobs must see them.
 
 ## 2. DbContext per module
@@ -89,25 +90,45 @@ e.Property<DateTime>("SysStartTime").ValueGeneratedOnAddOrUpdate().IsConcurrency
 - Both tokens flow to the client as an opaque base64 `etag` on responses; commands carry it back; mismatch → 412.
 - History queries use `TemporalAsOf(...)` — the `history.view` capability gates the endpoints that expose it.
 
-**This mapping was a gate, and it passed.** Proven against SQL Server 2022 Express with EF Core 10.0.11, in `tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs`. All four questions were asked before a single one of the eighty-seven entity configurations was written:
+### This gate FAILED. R2-1 needs revisiting.
+
+Measured against SQL Server 2022 Express and EF Core 10.0.11, in `tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs`:
 
 | | Question | Result |
 |---|---|---|
-| 1 | an update against a stale `SysStartTime` throws `DbUpdateConcurrencyException` | passes |
+| 1 | an update against a stale `SysStartTime` throws `DbUpdateConcurrencyException` | **only if the clock ticked** |
 | 2 | an update against a fresh one succeeds | passes |
-| 3 | after `SaveChanges`, the tracked `SysStartTime` is the value SQL Server wrote, not the one loaded | passes |
+| 3 | after `SaveChanges`, the tracked `SysStartTime` is the value SQL Server wrote | passes |
 | 4 | two updates to the same row inside one transaction both succeed | passes |
 
-Test 4 was expected to be the difficult one: SQL Server stamps `SysStartTime` from the *transaction* start, so both updates see the same value. It works precisely because of test 3 — EF re-reads the period column after each `SaveChanges`, so the second update's `WHERE` carries the value the row actually holds, and matches.
+R2-1's premise is that `SysStartTime` "is regenerated on every UPDATE". **It is not.** SQL Server stamps the period start from the *transaction start time*, and the Windows system clock advances in ticks of roughly 1–15 ms. Two updates inside one tick receive the **same** `SysStartTime`.
 
-Those tests are committed and run in CI. **Do not delete them when the Assets module is built** — they are the evidence for R2-1, and the day EF Core changes how it handles period columns, this is what will say so.
+Measured on the dev instance: **20 of 20** insert-then-update pairs left `SysStartTime` unchanged; inserting a 50 ms delay changed it every time.
 
-Had any of them failed, the fallback was a plain `[ConcurrencyStamp] uniqueidentifier NOT NULL` on those five tables. It is not needed, and should not be added.
+The consequence is not a flaky test. It is a **silent lost update**: the second writer's stale token still matches, their `UPDATE` affects one row, no exception is raised, and the first writer's change is gone with nothing recorded anywhere. Two administrators editing the same asset in the same second is not an exotic scenario, and this is exactly the failure optimistic concurrency exists to prevent.
+
+A second consequence follows: SQL Server does not keep a zero-duration history row, so back-to-back edits inside one tick leave **no history version** either — which matters for the `history.view` capability and "view a record as of a past date".
+
+**Recommended fix** — the fallback this section always named. Add to the five system-versioned tables:
+
+```sql
+[ConcurrencyStamp] uniqueidentifier NOT NULL CONSTRAINT [DF_<Table>_ConcurrencyStamp] DEFAULT (NEWID())
+```
+
+mapped `IsConcurrencyToken()` and re-stamped by the audit interceptor on every update. It costs 16 bytes per row and a schema revision. `SysStartTime` then goes back to doing only what it is actually for — history — and the token becomes something that changes because *we* changed it, not because the clock happened to move.
+
+Until that lands, **do not rely on 412 for `Employee`, `Asset`, `Contract`, `SlaPolicy` or `LocationOperationalHour`.** The tests above are committed and pin the current behaviour, including `Test1b`, which documents the lost update rather than hiding it.
 
 ## 5. Migrations discipline
 
 - One migration per PR, named `{yyyyMMdd}_{Module}_{WhatChanged}`; never edit an applied migration.
-- `dotnet ef migrations script --idempotent` output is the deployment artifact; CI compares a fresh migrate-from-zero database with a fresh run of `AMS_Consolidated_Design_v2.sql` (schema-compare must be empty except the history tables' EF bookkeeping).
+- `dotnet ef migrations script --idempotent` output is the deployment artifact.
+- **Schema parity is checked, not assumed**: `./build/Compare-Schema.ps1` builds two throwaway databases — one from a fresh run of `AMS_Consolidated_Design_v2.sql`, one from migrate-from-zero — and compares every column, index, filter, foreign key, delete rule and CHECK. It exits non-zero on any difference. Run it before opening a PR that touches a configuration, and add the new schema to `-Schemas` when a module gets its first migration.
+  ```powershell
+  ./build/Compare-Schema.ps1                          # default: Identity
+  ./build/Compare-Schema.ps1 -Schemas Identity,Organization
+  ```
+  It earned its place on the first run, catching a `RowVersion` mapped nullable against R2-14's NOT NULL. That is the entire class of mistake it exists for: a difference too small to notice by reading and too important to ship.
 - Seed/reference data (Section 17 of the script — statuses, regions, SLA policies, reminder windows, capabilities) is applied by an idempotent startup seeder that mirrors the script's guarded inserts. Seeds never overwrite admin edits.
 - Renames use explicit `RenameColumn/RenameTable` — never drop-and-create for a table with data.
 

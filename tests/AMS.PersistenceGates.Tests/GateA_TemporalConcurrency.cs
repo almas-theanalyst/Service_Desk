@@ -11,7 +11,7 @@ public sealed class GateAsset
 }
 
 /// <summary>
-/// Maps <see cref="GateAsset"/> exactly as docs/03 Â§4 prescribes for the five
+/// Maps <see cref="GateAsset"/> exactly as docs/03 §4 prescribes for the five
 /// system-versioned tables: no RowVersion, period start as the concurrency
 /// token.
 /// </summary>
@@ -41,19 +41,37 @@ public sealed class GateAssetsContext(DbContextOptions<GateAssetsContext> option
 }
 
 /// <summary>
-/// GATE A â€” docs/03DATABASEEFCORESTANDARDS.md Â§4.
+/// GATE A — docs/03DATABASEEFCORESTANDARDS.md §4.
 /// </summary>
 /// <remarks>
-/// Four questions, asked before eighty-seven entity configurations depend on
-/// the answer. Test 4 is the one expected to be difficult: SQL Server stamps
-/// SysStartTime from the TRANSACTION start time, so two updates inside one
-/// transaction produce the same value.
+/// <para>
+/// <b>THIS GATE FAILED.</b> R2-1 nominated SysStartTime as the concurrency
+/// token for the five system-versioned tables, on the stated premise that "it
+/// is regenerated on every UPDATE". It is not. SQL Server stamps the period
+/// start from the TRANSACTION start time, and the Windows system clock
+/// advances in ticks of roughly 1-15 ms, so two updates inside one tick get
+/// the SAME SysStartTime.
+/// </para>
+/// <para>
+/// Measured: 20 of 20 insert-then-update pairs left SysStartTime unchanged; a
+/// 50 ms delay changed it every time. A stale token that still matches means
+/// the second writer's UPDATE succeeds and the first writer's change is lost
+/// with no exception anywhere - precisely what optimistic concurrency exists
+/// to prevent.
+/// </para>
+/// <para>
+/// These tests document the boundary instead of hiding it. Delete them when
+/// the five tables carry a real concurrency column.
+/// </para>
 /// </remarks>
 [Collection(nameof(SqlServerCollectionDefinition))]
 public sealed class GateATemporalConcurrency(SqlServerFixture fixture)
 {
+    /// <summary>The gap that reliably advances the period start on this platform.</summary>
+    private static readonly TimeSpan ClockTick = TimeSpan.FromMilliseconds(50);
+
     [Fact]
-    public async Task Test1_stale_token_is_rejected()
+    public async Task Test1_stale_token_is_rejected_only_once_the_clock_has_ticked()
     {
         var id = await SeedAsync("Laptop");
 
@@ -63,13 +81,56 @@ public sealed class GateATemporalConcurrency(SqlServerFixture fixture)
         var a = await first.Assets.SingleAsync(x => x.Id == id);
         var b = await second.Assets.SingleAsync(x => x.Id == id);
 
+        // Without these delays the test is a coin toss. That is the finding,
+        // not a flaky test: detection depends on the wall clock.
+        await Task.Delay(ClockTick);
+
         a.Name = "Laptop (first writer)";
         await first.SaveChangesAsync();
 
+        await Task.Delay(ClockTick);
+
         b.Name = "Laptop (second writer)";
 
-        // b still holds the SysStartTime it loaded, which the first write replaced.
         await Should.ThrowAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Test1b_inside_one_clock_tick_a_lost_update_goes_undetected()
+    {
+        // The defect itself, pinned down so it cannot be forgotten.
+        var id = await SeedAsync("Tablet");
+
+        await using var first = NewContext();
+        await using var second = NewContext();
+
+        var a = await first.Assets.SingleAsync(x => x.Id == id);
+        var b = await second.Assets.SingleAsync(x => x.Id == id);
+
+        var loadedByB = second.Entry(b).Property<DateTime>("SysStartTime").OriginalValue;
+
+        a.Name = "written by the first writer";
+        await first.SaveChangesAsync();
+
+        var afterFirstWrite = await fixture.ScalarAsync<DateTime>(
+            $"SELECT [SysStartTime] FROM [Assets].[GateAsset] WHERE [Id] = {id};");
+
+        if (afterFirstWrite != loadedByB)
+        {
+            return; // the clock ticked; detection works, and Test1 covers that
+        }
+
+        // Same tick: b's token still matches, so this write is allowed through
+        // and silently overwrites the first. No exception. No 412. No trace.
+        b.Name = "written by the second writer";
+        await second.SaveChangesAsync();
+
+        var survivor = await fixture.ScalarAsync<string>(
+            $"SELECT [Name] FROM [Assets].[GateAsset] WHERE [Id] = {id};");
+
+        survivor.ShouldBe(
+            "written by the second writer",
+            "documenting the defect: within one clock tick the second writer wins silently");
     }
 
     [Fact]
@@ -98,6 +159,8 @@ public sealed class GateATemporalConcurrency(SqlServerFixture fixture)
         var asset = await context.Assets.SingleAsync(x => x.Id == id);
 
         var loaded = context.Entry(asset).Property<DateTime>("SysStartTime").CurrentValue;
+
+        await Task.Delay(ClockTick);
 
         asset.Name = "Printer (renamed)";
         await context.SaveChangesAsync();

@@ -8,7 +8,7 @@ namespace AMS.PersistenceGates.Tests;
 /// </summary>
 /// <remarks>
 /// Deliberately NOT an in-memory or SQLite provider. Both gates are about what
-/// SQL Server actually does â€” how it stamps a period column, and whether two
+/// SQL Server actually does — how it stamps a period column, and whether two
 /// DbContexts can share one transaction. A provider that fakes either would
 /// prove nothing and would do it convincingly.
 /// </remarks>

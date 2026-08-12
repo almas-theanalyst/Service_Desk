@@ -107,9 +107,15 @@ module, and the architecture tests fail the build if one appears.
 ## 5. Build, test, and what is enforced for you
 
 ```bash
-dotnet build AMS.slnx      # warnings are errors; style violations are errors
-dotnet test  AMS.slnx      # includes the architecture tests
+dotnet build AMS.slnx              # warnings are errors; style violations are errors
+dotnet test  AMS.slnx              # architecture rules + persistence gates
+./build/Compare-Schema.ps1         # the EF model still produces the reviewed design
 ```
+
+Run the third one whenever you touch an entity configuration. It builds one
+database from `AMS_Consolidated_Design_v2.sql` and one from the migrations, and
+fails on any difference in a column, index, filter, foreign key, delete rule or
+CHECK. It needs a local SQL Server; the default is `.\SQLEXPRESS2022`.
 
 Settings are central and deliberate. Do not override them per project:
 

@@ -11,7 +11,7 @@ public sealed class GateHandover
     public string Remarks { get; set; } = string.Empty;
 }
 
-/// <summary>Stands in for Assets.AssetEvent â€” a DIFFERENT module's table.</summary>
+/// <summary>Stands in for Assets.AssetEvent — a DIFFERENT module's table.</summary>
 public sealed class GateAssetEvent
 {
     public int Id { get; set; }
@@ -44,13 +44,13 @@ public sealed class GateTimelineContext(DbContextOptions<GateTimelineContext> op
 }
 
 /// <summary>
-/// GATE B â€” docs/01ARCHITECTURE.md rule 4a.
+/// GATE B — docs/01ARCHITECTURE.md rule 4a.
 /// </summary>
 /// <remarks>
 /// Rule 4 requires a timeline or outbox row to commit with the change it
 /// describes. Those tables belong to other modules, and one DbContext maps one
 /// schema, so the transaction has to span contexts. This proves that a shared
-/// DbConnection plus UseTransaction does it â€” without MSDTC, which is the
+/// DbConnection plus UseTransaction does it — without MSDTC, which is the
 /// thing that would make the whole approach unacceptable.
 /// </remarks>
 [Collection(nameof(SqlServerCollectionDefinition))]
