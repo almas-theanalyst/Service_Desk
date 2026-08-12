@@ -16,6 +16,84 @@ where the evidence lives. If there is no evidence, say so.
 
 ---
 
+## 2026-08-12 — Verification, and telling a retry from a conflict
+
+Five slices, thirty-three tests. Two tables, and the most interesting pair of
+indexes in the schema.
+
+### R3-12 · the eighth and last
+
+`verification.run`, `verification.view`, `verification.manage`. Run is separate
+from manage because they are different people in different places: a technician
+walks a branch with a phone, an administrator opens and closes the cycle from a
+desk. Giving the technician the power to close a cycle mid-count is how a count
+ends early.
+
+Eight modules in a row (R3-4 through R3-12), and the last whose screens exist.
+
+### The two duplicate cases deserve different words
+
+This is what R2-21 was written for, and it is now used. The phone generates
+`ClientCaptureId` at capture and sends the same value on every retry, so:
+
+| Index hit | What happened | What the technician is told |
+|---|---|---|
+| `UX_PhysicalVerification_ClientCapture` | the same phone sent it twice | here is the row you already made |
+| `UX_PhysicalVerification_OnePerUnitAssetPerCycle` | somebody else got there first | a real conflict |
+
+Both are SQL 2601. Without the capture index the server sees only the second
+case and has to call every retry a conflict — which, as the design script says,
+teaches technicians to ignore conflicts.
+
+The handler checks for the capture id **before** inserting as well as catching
+the collision after. The phone may have been out of signal for a day, and being
+told "you already sent this" is a better answer than a round trip that ends in
+a constraint violation. The catch is still there for two phones racing.
+
+### Counting is not sighting
+
+R3 split the uniqueness rule and this is where it lands: a unit asset is
+sighted once per cycle; a bulk line is counted once per **place** per cycle.
+Counting the same line at four branches is the correct answer, and the old
+single index called it a duplicate.
+
+Three things follow, none of which the schema can see on its own:
+
+- **A bulk count must say where it was counted.** With no location the index is
+  on (cycle, asset, null) and four branches look like one place counted four
+  times.
+- **A single asset cannot be counted**, and a quantity on a sighting is
+  refused. The two kinds of row mean different things and mixing them produces
+  a variance report nobody can read.
+- **Variance is counted minus expected**, and `ExpectedQuantitySnapshot` comes
+  from the device — it is what the sheet said when it was issued, which is the
+  number the count is actually disputing.
+
+### The phone is trusted about what it saw
+
+`VerifiedOnUtc` comes from the device, because the capture happened when the
+technician was standing in front of the asset, not when the signal came back.
+Location and holder likewise: what the phone reports beats what the register
+says, because if the register thinks the asset is elsewhere, the register is
+what is wrong — that is the entire point of doing a physical verification.
+
+A mismatched tag is **recorded, not refused**, for the same reason. The
+technician is standing in front of the thing and the tag being wrong is the
+finding. Comparison ignores case and surrounding whitespace, because a QR
+reader returns what is printed and printers add neither.
+
+### The report puts the worst first
+
+Missing above NotWorking above Damaged above MinorDamage, then mismatched tags.
+A report that buries the missing assets under three hundred healthy ones is a
+report nobody finishes reading.
+
+**Verified:** 781 tests, 0 failures. Parity 1,493 objects across eleven schemas.
+
+**Documents updated:** `AMS_Consolidated_Design_v2.sql` §capability seed (R3-12).
+
+---
+
 ## 2026-08-12 — Contracts, and R3-11
 
 Eight slices, a worker, forty-one tests. **Contracts is complete** — AMCs,

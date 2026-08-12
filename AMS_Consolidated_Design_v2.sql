@@ -3256,6 +3256,17 @@ FROM (VALUES
         (N'contract.view',          N'Contracts',   N'Read contracts, their covered assets and their documents.'),  -- R3-11
         (N'contract.manage',        N'Contracts',   N'Create, edit, renew and retire contracts.'),                   -- R3-11
         (N'contract-reminder.manage', N'Contracts', N'Configure expiry reminder windows and recipients.'),           -- R3-11
+        /*  R3-12: Verification had none. Eighth and last module whose
+            screens exist.
+
+            run is separate from manage because they are different people in
+            different places: a technician walks a branch with a phone, and an
+            administrator opens and closes the cycle from a desk. Giving the
+            technician the power to close a cycle mid-count is how a count
+            ends early. */
+        (N'verification.run',       N'Verification', N'Record a sighting or a bulk count against the open cycle.'), -- R3-12
+        (N'verification.view',      N'Verification', N'Read verification results and the exception report.'),       -- R3-12
+        (N'verification.manage',    N'Verification', N'Open and close verification cycles.'),                       -- R3-12
         /*  R3-4: the register's own capabilities. Revision 2 seeded field-asset.*
             and nothing else for [Assets], so every Asset screen would have
             declared a capability no administrator could grant - the failure

@@ -11,6 +11,7 @@ using AMS.Modules.ServiceDesk;
 using AMS.Modules.Contracts;
 using AMS.Modules.Notifications;
 using AMS.Modules.ServiceLevel;
+using AMS.Modules.Verification;
 using AMS.Modules.Transfers;
 using AMS.SharedKernel.Abstractions;
 using AMS.SharedKernel.Messaging;
@@ -91,6 +92,7 @@ builder.Services.AddServiceDeskModule(builder.Configuration);
 builder.Services.AddServiceLevelModule(builder.Configuration);
 builder.Services.AddNotificationsModule(builder.Configuration);
 builder.Services.AddContractsModule(builder.Configuration);
+builder.Services.AddVerificationModule(builder.Configuration);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -117,6 +119,7 @@ app.MapServiceDeskModule();
 app.MapServiceLevelModule();
 app.MapNotificationsModule();
 app.MapContractsModule();
+app.MapVerificationModule();
 
 app.MapHealthEndpoints();
 
