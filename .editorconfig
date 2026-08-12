@@ -220,6 +220,16 @@ dotnet_diagnostic.CA1727.severity = suggestion
 # Relaxations, each with a reason
 # ============================================================================
 
+# TOTP is RFC 6238, and RFC 6238 specifies HMAC-SHA1. Google Authenticator,
+# Microsoft Authenticator and the rest implement SHA1; a "stronger" hash here
+# would simply not interoperate with any app a user already has. The weakness
+# CA5350 warns about is collision resistance, which a 6-digit code derived from
+# a 30-second counter does not depend on.
+#
+# Scoped to the one file that needs it rather than switched off solution-wide.
+[src/Modules/AMS.Modules.Identity/Authentication/TotpCodes.cs]
+dotnet_diagnostic.CA5350.severity = none
+
 # Migrations are generated. Holding generated code to hand-written standards
 # means editing generated code, and 03 §5 forbids editing an applied migration.
 [**/Migrations/*.cs]

@@ -50,6 +50,21 @@ public sealed class SqlServerFixture : IAsyncLifetime
             ) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [Assets].[GateAssetHistory]));
             """);
 
+        // Gate C: the same temporal shape, but carrying R2-22's token.
+        await ExecuteAsync(
+            """
+            CREATE TABLE [Assets].[StampedAsset] (
+                [Id]               int              NOT NULL IDENTITY,
+                [Name]             nvarchar(100)    NOT NULL,
+                [ConcurrencyStamp] uniqueidentifier NOT NULL
+                    CONSTRAINT [DF_StampedAsset_ConcurrencyStamp] DEFAULT (NEWID()),
+                [SysStartTime]     datetime2        GENERATED ALWAYS AS ROW START NOT NULL,
+                [SysEndTime]       datetime2        GENERATED ALWAYS AS ROW END   NOT NULL,
+                CONSTRAINT [PK_StampedAsset] PRIMARY KEY ([Id]),
+                PERIOD FOR SYSTEM_TIME ([SysStartTime], [SysEndTime])
+            ) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [Assets].[StampedAssetHistory]));
+            """);
+
         // Two schemas standing in for two modules, for the rule 4a gate.
         await ExecuteAsync(
             """

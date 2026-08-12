@@ -2715,6 +2715,13 @@ FROM (VALUES
             capability that is not seeded can never be granted to anybody. */
         (N'user.manage',            N'Identity',    N'Create, edit, lock, unlock and reset users.'),   -- R2-23
         (N'user.view',              N'Identity',    N'Read users and their effective capabilities.'),  -- R2-23
+        /*  R2-24: Organization, for the same reason as R2-23. Branch scoping
+            decides WHICH employees a holder sees; the capability decides
+            whether they see the directory at all.
+            Seeded ahead of the Organization slices, which are built after
+            Identity is complete. A seeded capability nobody holds is inert. */
+        (N'employee.manage',        N'Organization', N'Create and edit employees, and deactivate leavers.'),   -- R2-24
+        (N'employee.view',          N'Organization', N'Read the employee directory.'),                          -- R2-24
         (N'handover.record',        N'Allocations', N'Accept an asset back from an employee into the branch store.'),
         (N'handover.dispatch',      N'Movements',   N'Despatch branch standby stock to head office.'),
         (N'handover.receive',       N'Movements',   N'Record GRN receipt of assets arriving at head office.'),
