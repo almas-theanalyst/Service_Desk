@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Proves the EF model produces the reviewed design.
 
