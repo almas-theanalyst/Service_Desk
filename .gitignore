@@ -36,7 +36,7 @@ BenchmarkDotNet.Artifacts/
 *.ldf
 
 # ---------------------------------------------------------------------------
-# Angular / Node (web/)
+# Angular / Node (src/Web/)
 # ---------------------------------------------------------------------------
 node_modules/
 dist/
@@ -54,14 +54,14 @@ __pycache__/
 *.py[cod]
 
 # ---------------------------------------------------------------------------
-# Flutter / Dart (mobile/)
+# Flutter / Dart (src/Mobile/)
 # ---------------------------------------------------------------------------
 .dart_tool/
 .packages
 .pub-cache/
 .pub/
-mobile/build/
-mobile/**/build/
+src/Mobile/build/
+src/Mobile/**/build/
 .flutter-plugins
 .flutter-plugins-dependencies
 *.iml

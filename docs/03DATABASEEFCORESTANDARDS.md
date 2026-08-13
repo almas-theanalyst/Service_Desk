@@ -123,7 +123,7 @@ The rest of this section records why R2-1's original answer was replaced. It is 
 
 ### This gate FAILED. R2-1 needs revisiting.
 
-Measured against SQL Server 2022 Express and EF Core 10.0.11, in `tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs`:
+Measured against SQL Server 2022 Express and EF Core 10.0.11, in `src/Backend/tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs`:
 
 | | Question | Result |
 |---|---|---|

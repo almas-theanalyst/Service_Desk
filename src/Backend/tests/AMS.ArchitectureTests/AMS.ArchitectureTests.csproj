@@ -16,11 +16,11 @@
   <!-- Every project the rules assert against. This list growing is the
        intended way to bring a new module under the architecture rules. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\AMS.SharedKernel\AMS.SharedKernel.csproj" />
-    <ProjectReference Include="..\..\src\AMS.Infrastructure\AMS.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\AMS.Reporting\AMS.Reporting.csproj" />
-    <ProjectReference Include="..\..\src\AMS.Api\AMS.Api.csproj" />
-    <ProjectReference Include="..\..\src\Modules\**\*.csproj" />
+    <ProjectReference Include="..\..\AMS.SharedKernel\AMS.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\AMS.Infrastructure\AMS.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\AMS.Reporting\AMS.Reporting.csproj" />
+    <ProjectReference Include="..\..\AMS.Api\AMS.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\**\*.csproj" />
   </ItemGroup>
 
   <ItemGroup>

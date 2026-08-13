@@ -50,7 +50,7 @@ internal static class Solution
     /// <summary>Every <c>Features/&lt;Slice&gt;/</c> folder across every module.</summary>
     public static IEnumerable<DirectoryInfo> SliceFolders()
     {
-        var modules = new DirectoryInfo(Path.Combine(Root.FullName, "src", "Modules"));
+        var modules = new DirectoryInfo(Path.Combine(Root.FullName, "src", "Backend", "Modules"));
         if (!modules.Exists)
         {
             yield break;
@@ -65,7 +65,7 @@ internal static class Solution
         }
     }
 
-    /// <summary>Every .csproj under src/, keyed by project name.</summary>
+    /// <summary>Every production .csproj under src/Backend/, keyed by project name.</summary>
     /// <remarks>
     /// The rules read PROJECT FILES, not compiled metadata. An earlier version
     /// of these tests used <c>Assembly.GetReferencedAssemblies()</c> and passed
@@ -105,9 +105,16 @@ internal static class Solution
 
     private static Dictionary<string, FileInfo> LoadProjects()
     {
-        var src = new DirectoryInfo(Path.Combine(Root.FullName, "src"));
+        var backend = new DirectoryInfo(Path.Combine(Root.FullName, "src", "Backend"));
 
-        return src.GetFiles("*.csproj", SearchOption.AllDirectories)
+        // The test projects live UNDER src/Backend/ as well, so an unfiltered
+        // sweep would hand the boundary rules a pile of *.Tests projects and
+        // assert against them. A test referencing three modules at once is
+        // normal; a module doing it is the thing these rules exist to catch.
+        var tests = Path.Combine(backend.FullName, "tests") + Path.DirectorySeparatorChar;
+
+        return backend.GetFiles("*.csproj", SearchOption.AllDirectories)
+            .Where(f => !f.FullName.StartsWith(tests, StringComparison.OrdinalIgnoreCase))
             .ToDictionary(f => Path.GetFileNameWithoutExtension(f.Name), f => f, StringComparer.Ordinal);
     }
 

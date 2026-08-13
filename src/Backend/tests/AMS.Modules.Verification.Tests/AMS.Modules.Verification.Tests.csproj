@@ -20,12 +20,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Verification\AMS.Modules.Verification.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Verification\AMS.Modules.Verification.csproj" />
     <!--
       Referenced for the INTERFACE only. What an asset is called and whether it
       is a bulk line are Assets' answers, tested there.
     -->
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Assets.PublicApi\AMS.Modules.Assets.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Assets.PublicApi\AMS.Modules.Assets.PublicApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

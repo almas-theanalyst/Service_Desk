@@ -22,8 +22,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Assets\AMS.Modules.Assets.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Organization\AMS.Modules.Organization.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Assets\AMS.Modules.Assets.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Organization\AMS.Modules.Organization.csproj" />
   </ItemGroup>
 
   <ItemGroup>

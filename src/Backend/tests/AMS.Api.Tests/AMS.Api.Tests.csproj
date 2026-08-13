@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\AMS.Api\AMS.Api.csproj" />
+    <ProjectReference Include="..\..\AMS.Api\AMS.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>

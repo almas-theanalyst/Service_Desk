@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Proves the EF model produces the reviewed design.
 
@@ -33,7 +33,7 @@
 [CmdletBinding()]
 param(
     [string]   $Instance = '.\SQLEXPRESS2022',
-    # Every module that has migrations. Keep this in step with src/Modules —
+    # Every module that has migrations. Keep this in step with src/Backend/Modules —
     # the default used to be Identity alone, so a bare run compared one schema
     # of six and still printed MATCH. A parity check nobody has to remember to
     # parameterise is the only kind that catches anything.
@@ -182,7 +182,7 @@ $env:AMS_MIGRATIONS_CONNECTION =
     "Server=$Instance;Database=$FromMigrationsDb;Integrated Security=true;TrustServerCertificate=true"
 
 foreach ($schema in $Schemas) {
-    $project = Join-Path $repoRoot "src/Modules/AMS.Modules.$schema"
+    $project = Join-Path $repoRoot "src/Backend/Modules/AMS.Modules.$schema"
     if (-not (Test-Path $project)) { throw "No module project for schema $schema at $project" }
     dotnet ef database update --project $project --context "${schema}DbContext" --no-build | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Migrations failed for $schema" }

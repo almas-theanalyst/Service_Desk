@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MODULES = ROOT / "src" / "Modules"
+MODULES = ROOT / "src" / "Backend" / "Modules"
 
 # Files the generator may rewrite. Everything else is written once and then
 # belongs to whoever edits it.

@@ -235,7 +235,7 @@ dotnet_diagnostic.CA1727.severity = suggestion
 # a 30-second counter does not depend on.
 #
 # Scoped to the one file that needs it rather than switched off solution-wide.
-[src/Modules/AMS.Modules.Identity/Authentication/TotpCodes.cs]
+[src/Backend/Modules/AMS.Modules.Identity/Authentication/TotpCodes.cs]
 dotnet_diagnostic.CA5350.severity = none
 
 # Migrations are generated. Holding generated code to hand-written standards
@@ -251,7 +251,7 @@ dotnet_analyzer_diagnostic.severity = none
 # asserts on a null is often testing exactly that.
 # Matched on the tests/ folder rather than a *Tests glob: the glob form does
 # not reliably match a file sitting directly in the project folder.
-[tests/**/*.cs]
+[src/Backend/tests/**/*.cs]
 dotnet_diagnostic.IDE1006.severity = none
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CS8618.severity = none

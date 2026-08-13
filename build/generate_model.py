@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = Path(__file__).resolve().parent / "design-model.json"
-MODULES = ROOT / "src" / "Modules"
+MODULES = ROOT / "src" / "Backend" / "Modules"
 
 SKIP_SCHEMAS = {"Identity"}
 

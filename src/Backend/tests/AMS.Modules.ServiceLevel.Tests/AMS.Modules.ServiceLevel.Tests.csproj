@@ -25,16 +25,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.ServiceLevel\AMS.Modules.ServiceLevel.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.ServiceLevel\AMS.Modules.ServiceLevel.csproj" />
     <!--
       Referenced for the INTERFACE only. The tests stub it: which branch a
       calendar belongs to and what time zone it keeps are Organization's
       answers, and ServiceLevel should be testable without its database.
     -->
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Identity.PublicApi\AMS.Modules.Identity.PublicApi.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.ServiceDesk.PublicApi\AMS.Modules.ServiceDesk.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Identity.PublicApi\AMS.Modules.Identity.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.ServiceDesk.PublicApi\AMS.Modules.ServiceDesk.PublicApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

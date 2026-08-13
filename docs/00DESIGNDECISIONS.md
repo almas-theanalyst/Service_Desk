@@ -1113,7 +1113,7 @@ exposed that the mechanism did not exist.
 Rule 2 forbids a module referencing another module, and the architecture test
 enforces it from `.csproj` files. Rule 3 says to *"depend on its PublicApi
 contract instead"*. But `IAssetTimeline` lived inside
-`src/Modules/AMS.Modules.Assets/PublicApi/` — inside the project nobody may
+`src/Backend/Modules/AMS.Modules.Assets/PublicApi/` — inside the project nobody may
 reference. **The two rules could not both be obeyed.** It had not bitten
 because Assets was the only module with slices and it used its own contract.
 
@@ -1697,7 +1697,7 @@ is for — history and `TemporalAsOf`.
 **Cost.** 16 bytes per row on five tables. A schema revision before release, so
 no migration of live data.
 
-**Evidence.** `tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs`,
+**Evidence.** `src/Backend/tests/AMS.PersistenceGates.Tests/GateA_TemporalConcurrency.cs`,
 particularly `Test1b`, which reproduces the lost update rather than hiding it.
 Enforced by `PersistenceConventionTests`.
 
@@ -1763,7 +1763,7 @@ context while one DbContext maps one schema.
 it resolves. Cross-module writes go through the owning module's `PublicApi`
 write contract. No MSDTC.
 
-**Evidence.** `tests/AMS.PersistenceGates.Tests/GateB_CrossModuleTransaction.cs`
+**Evidence.** `src/Backend/tests/AMS.PersistenceGates.Tests/GateB_CrossModuleTransaction.cs`
 — two contexts commit together and roll back together.
 
 **Documents updated:** `01` §2 rule 4a and §4 · `02` §4 · `03` §2.

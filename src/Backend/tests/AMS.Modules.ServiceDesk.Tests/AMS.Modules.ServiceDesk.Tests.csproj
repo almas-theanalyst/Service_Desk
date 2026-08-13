@@ -19,16 +19,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.ServiceDesk\AMS.Modules.ServiceDesk.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.ServiceDesk\AMS.Modules.ServiceDesk.csproj" />
     <!--
       The two contracts the approval resolver takes. Referenced for the
       INTERFACES only - the tests stub them, because ServiceDesk should be
       testable without an Identity database standing behind it.
     -->
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Identity.PublicApi\AMS.Modules.Identity.PublicApi.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.ServiceLevel.PublicApi\AMS.Modules.ServiceLevel.PublicApi.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Identity.PublicApi\AMS.Modules.Identity.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.ServiceLevel.PublicApi\AMS.Modules.ServiceLevel.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

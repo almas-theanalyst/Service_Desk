@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Integration, both schemas built: completing a transfer reads the asset,
-    applies the change and writes its timeline, all through contracts. Testing
-    it with one schema present would prove something the application does not do.
+    Organization tests. Integration, against a real SQL Server, because the rules
+    being tested are enforced by the database: unique indexes, filtered
+    indexes, cascade deletes. A mocked DbContext would pass while the schema
+    disagreed (docs/01 §7).
   -->
 
   <PropertyGroup>
@@ -16,11 +17,11 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Shouldly" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Transfers\AMS.Modules.Transfers.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Assets\AMS.Modules.Assets.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Organization\AMS.Modules.Organization.csproj" />
   </ItemGroup>
 
   <ItemGroup>

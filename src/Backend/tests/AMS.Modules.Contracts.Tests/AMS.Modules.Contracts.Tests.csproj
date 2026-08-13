@@ -22,14 +22,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Contracts\AMS.Modules.Contracts.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Contracts\AMS.Modules.Contracts.csproj" />
     <!--
       Referenced for the INTERFACES only. The tests stub them: who a vendor is
       and whether a message was sent belong to two other modules, and Contracts
       should be testable without their databases.
     -->
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Organization.PublicApi\AMS.Modules.Organization.PublicApi.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Notifications.PublicApi\AMS.Modules.Notifications.PublicApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

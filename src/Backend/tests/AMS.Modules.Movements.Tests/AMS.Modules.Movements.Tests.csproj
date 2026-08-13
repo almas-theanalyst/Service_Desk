@@ -20,9 +20,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Movements\AMS.Modules.Movements.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Movements\AMS.Modules.Movements.csproj" />
     <!-- The contract implementations, to prove a receipt really moves the asset. -->
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Assets\AMS.Modules.Assets.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Assets\AMS.Modules.Assets.csproj" />
   </ItemGroup>
 
   <ItemGroup>

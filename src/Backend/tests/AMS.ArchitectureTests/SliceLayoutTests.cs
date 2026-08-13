@@ -99,7 +99,7 @@ public sealed class SliceLayoutTests
     {
         // 02 §10's first checklist line, made mechanical.
         var banned = new[] { "Common", "Shared", "Helpers", "Utils", "Misc", "Core" };
-        var modules = new DirectoryInfo(Path.Combine(Solution.Root.FullName, "src", "Modules"));
+        var modules = new DirectoryInfo(Path.Combine(Solution.Root.FullName, "src", "Backend", "Modules"));
 
         if (!modules.Exists)
         {

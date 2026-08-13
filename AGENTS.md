@@ -26,9 +26,9 @@ to make sure.
 
 | Layer | Where | Stack |
 |---|---|---|
-| API | `src/` | .NET 10, Minimal API, CQRS vertical slices, EF Core |
-| Web | `web/` | Angular + DevExtreme 26.1.x |
-| Mobile | `mobile/` | Flutter, offline-first audit app |
+| API | `src/Backend/` | .NET 10, Minimal API, CQRS vertical slices, EF Core |
+| Web | `src/Web/` | Angular + DevExtreme 26.1.x |
+| Mobile | `src/Mobile/` | Flutter, offline-first audit app |
 | Design | `AMS_Consolidated_Design_v2.sql` | MSSQL 2022, the reviewed target schema |
 
 ## 2. The documents, and which one owns what
@@ -97,14 +97,22 @@ These are the ones most often broken, usually with good intentions.
 
 ```
 src/
-  AMS.Api/                  the ONE host; the only project that references every module
-  AMS.SharedKernel/         Result<T>, Error, IClock, ICurrentUser. References NOTHING.
-  AMS.Infrastructure/       auth, outbox drain, file storage, clock, document writing
-  AMS.Reporting/            read-only cross-schema queries. Never writes.
-  Modules/AMS.Modules.X/    one per schema
-tests/
-  AMS.ArchitectureTests/    the rules above, enforced
+  Backend/                  the .NET solution
+    AMS.Api/                the ONE host; the only project that references every module
+    AMS.SharedKernel/       Result<T>, Error, IClock, ICurrentUser. References NOTHING.
+    AMS.Infrastructure/     auth, outbox drain, file storage, clock, document writing
+    AMS.Reporting/          read-only cross-schema queries. Never writes.
+    Modules/AMS.Modules.X/  one per schema
+    tests/
+      AMS.ArchitectureTests/  the rules above, enforced
+  Web/                      Angular client
+  Mobile/                   Flutter audit app
 ```
+
+`tests/` sits INSIDE `src/Backend/`, so the architecture rules exclude it
+explicitly when they enumerate production projects — see `Solution.LoadProjects`.
+A test referencing three modules at once is normal; a module doing it is the
+thing those rules exist to catch.
 
 Inside a module:
 

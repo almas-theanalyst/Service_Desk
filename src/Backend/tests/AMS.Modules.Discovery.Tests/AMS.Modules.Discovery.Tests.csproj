@@ -1,10 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Organization tests. Integration, against a real SQL Server, because the rules
-    being tested are enforced by the database: unique indexes, filtered
-    indexes, cascade deletes. A mocked DbContext would pass while the schema
-    disagreed (docs/01 §7).
+    Integration, against a real SQL Server. The agent endpoint is exercised the
+    way an agent uses it - a real key, hashed and looked up by prefix - because
+    the thing worth testing is what happens when the key is wrong.
   -->
 
   <PropertyGroup>
@@ -17,11 +16,10 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Shouldly" />
-    <PackageReference Include="Microsoft.AspNetCore.DataProtection" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\AMS.Modules.Organization\AMS.Modules.Organization.csproj" />
+    <ProjectReference Include="..\..\Modules\AMS.Modules.Discovery\AMS.Modules.Discovery.csproj" />
   </ItemGroup>
 
   <ItemGroup>

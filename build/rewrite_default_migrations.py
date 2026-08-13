@@ -76,7 +76,7 @@ BODY_DOWN = """            // Deliberately empty. Down() would have to restore n
 
 changed = 0
 for schema, entries in sorted(by_schema.items()):
-    module_dir = ROOT / "src" / "Modules" / f"AMS.Modules.{schema}" / "Persistence" / "Migrations"
+    module_dir = ROOT / "src" / "Backend" / "Modules" / f"AMS.Modules.{schema}" / "Persistence" / "Migrations"
     if not module_dir.exists():
         continue
     files = [f for f in module_dir.glob("*NamedDefaultConstraints.cs") if "Designer" not in f.name]
