@@ -8,5 +8,5 @@ namespace AMS.Modules.Allocations.Features.RequestAllocation;
 public sealed record RequestAllocationCommand(
     int AssetId,
     int EmployeeId,
-    int? LocationId,
+    int? BranchId,
     string? Remarks) : ICommand<RequestAllocationResponse>;

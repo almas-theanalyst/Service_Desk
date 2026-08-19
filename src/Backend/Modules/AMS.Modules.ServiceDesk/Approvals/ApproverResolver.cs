@@ -93,9 +93,9 @@ public sealed class ApproverResolver(IUserDirectory users, IEmployeeDirectory em
         // Narrowed to the branch the request came from. A branch admin in
         // Chennai approving a Coimbatore joiner is exactly what the narrowing
         // exists to prevent.
-        ResolverType.LocationBranchAdmin => Many(
+        ResolverType.BranchAdmin => Many(
             rule.ResolverCapabilityName is { } name
-                ? await users.WithCapabilityAsync(name, context.LocationId, ct)
+                ? await users.WithCapabilityAsync(name, context.BranchId, ct)
                 : []),
 
         ResolverType.EmployeeManager => From(
@@ -148,8 +148,8 @@ public sealed class ApproverResolver(IUserDirectory users, IEmployeeDirectory em
 /// <summary>What the resolvers need to know about the request being approved.</summary>
 /// <param name="RequestedByEmployeeId">Who raised it.</param>
 /// <param name="OnBehalfOfEmployeeId">Who it is for, when that is somebody else.</param>
-/// <param name="LocationId">Where. Narrows LocationBranchAdmin.</param>
+/// <param name="BranchId">Where. Narrows BranchAdmin.</param>
 public sealed record ApprovalContext(
     int RequestedByEmployeeId,
     int? OnBehalfOfEmployeeId,
-    int? LocationId);
+    int? BranchId);

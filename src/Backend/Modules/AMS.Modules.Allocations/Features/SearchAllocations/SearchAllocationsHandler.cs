@@ -41,7 +41,7 @@ public sealed class SearchAllocationsHandler(
         if (!currentUser.HasAllBranches)
         {
             var branches = currentUser.BranchIds;
-            query = query.Where(a => a.LocationId == null || branches.Contains(a.LocationId.Value));
+            query = query.Where(a => a.BranchId == null || branches.Contains(a.BranchId.Value));
         }
 
         if (request.AssetId.HasValue)
@@ -54,9 +54,9 @@ public sealed class SearchAllocationsHandler(
             query = query.Where(a => a.EmployeeId == request.EmployeeId.Value);
         }
 
-        if (request.LocationId.HasValue)
+        if (request.BranchId.HasValue)
         {
-            query = query.Where(a => a.LocationId == request.LocationId.Value);
+            query = query.Where(a => a.BranchId == request.BranchId.Value);
         }
 
         if (request.OverdueOnly)
@@ -74,7 +74,7 @@ public sealed class SearchAllocationsHandler(
             .Skip(request.Skip)
             .Take(request.Take)
             .Select(a => new SearchAllocationsResponse.Row(
-                a.Id, a.AssetId, a.EmployeeId, a.LocationId, a.AllocatedOnUtc,
+                a.Id, a.AssetId, a.EmployeeId, a.BranchId, a.AllocatedOnUtc,
                 a.ExpectedReturnDate, a.ReturnRequestedOnUtc, a.ReturnedOnUtc,
                 a.ReturnedOnUtc == null && a.ExpectedReturnDate != null && a.ExpectedReturnDate < today,
                 db.AssetAcknowledgements.Where(k => k.AllocationId == a.Id)

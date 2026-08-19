@@ -49,7 +49,7 @@ public sealed class RegisterAssetHandler(
         }
 
         var shape = AssetShape.Validate(request.IsBulk, request.Quantity, request.UnitOfMeasure,
-                                        request.CurrentLocationId, currentEmployeeId: null, type);
+                                        request.CurrentBranchId, currentEmployeeId: null, type);
         if (shape is not null)
         {
             return shape;
@@ -65,7 +65,7 @@ public sealed class RegisterAssetHandler(
             Make = request.Make,
             Model = request.Model,
             AssetStatusId = request.AssetStatusId,
-            CurrentLocationId = request.CurrentLocationId,
+            CurrentBranchId = request.CurrentBranchId,
             DepartmentId = request.DepartmentId,
             CostCenter = request.CostCenter,
             AcquisitionDate = request.AcquisitionDate,
@@ -97,7 +97,7 @@ public sealed class RegisterAssetHandler(
                         : "Registered on the asset register.",
                     clock.UtcNow,
                     currentUser.Username,
-                    LocationId: request.CurrentLocationId),
+                    BranchId: request.CurrentBranchId),
                 ct);
 
             await db.SaveChangesAsync(ct);

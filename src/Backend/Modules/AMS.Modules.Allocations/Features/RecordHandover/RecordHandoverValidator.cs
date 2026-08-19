@@ -17,7 +17,7 @@ public sealed class RecordHandoverValidator : AbstractValidator<RecordHandoverRe
 {
     public RecordHandoverValidator()
     {
-        RuleFor(x => x.BranchLocationId).GreaterThan(0);
+        RuleFor(x => x.BranchId).GreaterThan(0);
         RuleFor(x => x.ReturnCondition).NotEmpty().MaximumLength(20);
         // Mandatory, and the design says why: "returned" without a condition
         // is the row that starts the argument six months later about who

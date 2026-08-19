@@ -16,7 +16,7 @@ public sealed class AssetTransferRequestConfiguration : IEntityTypeConfiguration
         {
             table.HasCheckConstraint("CK_AssetTransferRequest_Status", "([Status] IN (N'Pending', N'Approved', N'Rejected', N'Completed', N'Cancelled'))");
             table.HasCheckConstraint("CK_AssetTransferRequest_SapSyncStatus", "([SapSyncStatus] IN (N'NotRequired', N'Pending', N'Sent', N'Failed'))");
-            table.HasCheckConstraint("CK_AssetTransferRequest_TypePair", "(([TransferType] = 'Employee' AND [ToEmployeeId] IS NOT NULL) OR ([TransferType] = 'Department' AND [ToDepartmentId] IS NOT NULL) OR ([TransferType] = 'Branch' AND [ToLocationId] IS NOT NULL) OR ([TransferType] = 'CostCenter' AND [ToCostCenter] IS NOT NULL))");
+            table.HasCheckConstraint("CK_AssetTransferRequest_TypePair", "(([TransferType] = 'Employee' AND [ToEmployeeId] IS NOT NULL) OR ([TransferType] = 'Department' AND [ToDepartmentId] IS NOT NULL) OR ([TransferType] = 'Branch' AND [ToBranchId] IS NOT NULL) OR ([TransferType] = 'CostCenter' AND [ToCostCenter] IS NOT NULL))");
         });
 
         builder.HasKey(x => x.Id).HasName("PK_AssetTransferRequest");
@@ -36,7 +36,7 @@ public sealed class AssetTransferRequestConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.ModifiedBy).HasMaxLength(100);
         builder.Property(x => x.RowVersion).IsRowVersion();
 
-        builder.HasIndex(x => new { x.Status, x.FromLocationId })
+        builder.HasIndex(x => new { x.Status, x.FromBranchId })
             .HasDatabaseName("IX_AssetTransferRequest_Queue");
 
         builder.HasIndex(x => x.SapSyncStatus)

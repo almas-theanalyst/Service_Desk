@@ -15,7 +15,7 @@ public sealed class AssetMovementConfiguration : IEntityTypeConfiguration<AssetM
         builder.ToTable("AssetMovement", table =>
         {
             table.HasCheckConstraint("CK_AssetMovement_QuantityPositive", "([Quantity] > 0)");
-            table.HasCheckConstraint("CK_AssetMovement_DifferentBranches", "([FromLocationId] <> [ToLocationId])");
+            table.HasCheckConstraint("CK_AssetMovement_DifferentBranches", "([FromBranchId] <> [ToBranchId])");
             table.HasCheckConstraint("CK_AssetMovement_Type", "([MovementType] IN (N'Transfer', N'HandoverToHO'))");
             table.HasCheckConstraint("CK_AssetMovement_Status", "([Status] IN (N'InTransit', N'Received', N'Cancelled'))");
             table.HasCheckConstraint("CK_AssetMovement_ReceiptPair", "(([Status] = N'Received' AND [ReceivedOnUtc] IS NOT NULL) OR ([Status] <> N'Received' AND [ReceivedOnUtc] IS NULL))");
@@ -27,8 +27,8 @@ public sealed class AssetMovementConfiguration : IEntityTypeConfiguration<AssetM
         builder.Property(x => x.AssetId).IsRequired();
         builder.Property(x => x.Quantity).HasPrecision(18, 3).IsRequired().HasDefaultValueSql("1", "DF_AssetMovement_Quantity").ValueGeneratedNever();
         builder.Property(x => x.MovementType).HasMaxLength(20).IsRequired();
-        builder.Property(x => x.FromLocationId).IsRequired();
-        builder.Property(x => x.ToLocationId).IsRequired();
+        builder.Property(x => x.FromBranchId).IsRequired();
+        builder.Property(x => x.ToBranchId).IsRequired();
         builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
         builder.Property(x => x.CourierName).HasMaxLength(100);
         builder.Property(x => x.TrackingNumber).HasMaxLength(80);
@@ -49,7 +49,7 @@ public sealed class AssetMovementConfiguration : IEntityTypeConfiguration<AssetM
             .OnDelete(DeleteBehavior.NoAction)
             .HasConstraintName("FK_AssetMovement_MovementBatch_MovementBatchId");
 
-        builder.HasIndex(x => new { x.Status, x.ToLocationId })
+        builder.HasIndex(x => new { x.Status, x.ToBranchId })
             .HasDatabaseName("IX_AssetMovement_Incoming");
 
         builder.HasIndex(x => x.MovementBatchId)

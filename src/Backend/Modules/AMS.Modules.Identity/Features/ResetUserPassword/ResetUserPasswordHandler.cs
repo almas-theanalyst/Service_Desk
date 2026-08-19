@@ -38,6 +38,7 @@ public sealed class ResetUserPasswordHandler(
 
         // A reset is also how an administrator helps somebody who locked
         // themselves out, so the count goes with it.
+        user.IsLocked = false;
         user.FailedLoginAttempts = 0;
         user.ModifiedOnUtc = clock.UtcNow;
         user.ModifiedBy = currentUser.Username;

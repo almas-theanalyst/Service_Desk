@@ -6,8 +6,8 @@ namespace AMS.Modules.Movements.Features.SearchMovements;
 public sealed record SearchMovementsRequest(
     string? Status,
     int? AssetId,
-    int? FromLocationId,
-    int? ToLocationId,
+    int? FromBranchId,
+    int? ToBranchId,
     int? MovementBatchId,
     int? Skip,
     int? Take);

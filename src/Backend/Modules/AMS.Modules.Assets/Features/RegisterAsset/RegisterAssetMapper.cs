@@ -19,7 +19,7 @@ public static class RegisterAssetMapper
             string.IsNullOrWhiteSpace(request.Make) ? null : request.Make.Trim(),
             string.IsNullOrWhiteSpace(request.Model) ? null : request.Model.Trim(),
             request.AssetStatusId,
-            request.CurrentLocationId,
+            request.CurrentBranchId,
             request.DepartmentId,
             string.IsNullOrWhiteSpace(request.CostCenter) ? null : request.CostCenter.Trim(),
             request.AcquisitionDate,

@@ -15,7 +15,7 @@ public static class RaiseTransferMapper
             request.TransferType.Trim(),
             request.ToEmployeeId,
             request.ToDepartmentId,
-            request.ToLocationId,
+            request.ToBranchId,
             string.IsNullOrWhiteSpace(request.ToCostCenter) ? null : request.ToCostCenter.Trim(),
             string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim());
     }

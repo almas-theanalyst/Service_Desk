@@ -29,7 +29,7 @@ public static class AssetShape
         bool isBulk,
         decimal quantity,
         string? unitOfMeasure,
-        int? currentLocationId,
+        int? currentBranchId,
         int? currentEmployeeId,
         AssetType type)
     {
@@ -61,7 +61,7 @@ public static class AssetShape
                 "A bulk line needs a unit of measure — Nos, Set, Metre.");
         }
 
-        if (isBulk && (currentLocationId is not null || currentEmployeeId is not null))
+        if (isBulk && (currentBranchId is not null || currentEmployeeId is not null))
         {
             // CK_Asset_BulkNotHeld. A bulk line has no single place: its custody
             // is a set of per-place balances in AssetHolding.
@@ -83,7 +83,7 @@ public static class AssetShape
                 + "Change the asset type if you meant to record a quantity.");
         }
 
-        if (!type.IsPhysical && currentLocationId is not null)
+        if (!type.IsPhysical && currentBranchId is not null)
         {
             // A licence has no branch. Giving it one makes it appear on a
             // physical verification sheet somebody has to walk around with.

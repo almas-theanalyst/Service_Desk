@@ -14,8 +14,8 @@ public sealed record SearchMovementsResponse(
     /// <param name="AssetId">What is travelling. Id only — Assets is another module.</param>
     /// <param name="MovementBatchId">The consignment it went on, or null for a single despatch.</param>
     /// <param name="MovementType">Transfer or HandoverToHO.</param>
-    /// <param name="FromLocationId">Where it left.</param>
-    /// <param name="ToLocationId">Where it is going.</param>
+    /// <param name="FromBranchId">Where it left.</param>
+    /// <param name="ToBranchId">Where it is going.</param>
     /// <param name="Status">InTransit, Received or Cancelled.</param>
     /// <param name="Quantity">How much moved. Always 1 for a unit asset.</param>
     /// <param name="CourierName">Who is carrying it.</param>
@@ -29,8 +29,8 @@ public sealed record SearchMovementsResponse(
         int AssetId,
         int? MovementBatchId,
         string MovementType,
-        int FromLocationId,
-        int ToLocationId,
+        int FromBranchId,
+        int ToBranchId,
         string Status,
         decimal Quantity,
         string? CourierName,

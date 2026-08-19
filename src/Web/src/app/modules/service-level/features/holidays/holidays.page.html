@@ -1,0 +1,41 @@
+<section class="holidays">
+  <header class="hero">
+    <div><p class="eyebrow">Service desk configuration</p><h1>Holiday Calendar</h1><p>Plan organization-wide and regional holidays for accurate support coverage and SLA schedules.</p><div class="assurances"><span><i class="dx-icon dx-icon-event"></i> Yearly planning</span><span><i class="dx-icon dx-icon-map"></i> Branch-aware</span><span><i class="dx-icon dx-icon-check"></i> SLA-ready</span></div></div>
+    <dx-button text="Add new holiday" icon="plus" type="default" stylingMode="contained" (onClick)="openAdd()"></dx-button>
+  </header>
+
+  <article class="filters panel">
+    <label class="field"><span>Calendar year</span><select [value]="year()" (change)="changeYear($any($event.target).value)">@for (item of years; track item) { <option [value]="item">{{ item }}</option> }</select></label>
+    <label class="field"><span>Location calendar</span><select [value]="branchId() ?? ''" (change)="changeBranch($any($event.target).value)"><option value="">All locations</option>@for (branch of branches(); track branch.id) { <option [value]="branch.id">{{ branch.branchCode }} · {{ branch.branchName }}</option> }</select></label>
+    <label class="field search"><span>Search holidays</span><div><i class="dx-icon dx-icon-search"></i><input type="search" placeholder="Search by holiday name, type or description" [value]="searchText()" (input)="setSearch($any($event.target).value)" /></div></label>
+    <div class="result-count"><strong>{{ visibleHolidays().length }}</strong><span>holidays shown</span></div>
+  </article>
+
+  <article class="calendar panel">
+    <header class="calendar__header"><div><h2>{{ year() }} Holiday Calendar</h2><span>{{ branchId() === null ? 'Organization-wide view' : branchName(branchId()!) }}</span></div><div class="actions"><dx-button [text]="'Delete selected (' + selectedIds().length + ')'" icon="trash" stylingMode="outlined" [disabled]="selectedIds().length === 0 || saving()" (onClick)="retireSelected()"></dx-button><dx-button text="Add holiday" icon="plus" type="default" (onClick)="openAdd()"></dx-button></div></header>
+    @if (loading()) { <div class="state"><dx-load-indicator [height]="42" [width]="42"></dx-load-indicator><strong>Loading holiday calendar</strong></div> }
+    @else if (visibleHolidays().length === 0) { <div class="state"><span class="state__icon"><i class="dx-icon dx-icon-event"></i></span><h2>No holidays found</h2><p>Change the filters or add the first holiday for this calendar.</p></div> }
+    @else {
+      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" aria-label="Select all holidays" [checked]="allVisibleSelected()" (change)="toggleAll($any($event.target).checked)" /></th><th>Date</th><th>Holiday</th><th>Type</th><th>Applicable locations</th><th>Recurring</th><th>Action</th></tr></thead><tbody>
+        @for (holiday of visibleHolidays(); track holiday.id) { @let date = dateParts(holiday.holidayDate); <tr><td><input type="checkbox" [attr.aria-label]="'Select ' + holiday.holidayName" [checked]="selectedIds().includes(holiday.id)" (change)="toggleRow(holiday.id, $any($event.target).checked)" /></td><td><div class="date"><b>{{ date.day }}</b><span><strong>{{ date.month }}</strong><small>{{ date.detail }}</small></span></div></td><td><div class="holiday-name"><strong>{{ holiday.holidayName }}</strong><small>{{ holiday.remarks || 'No additional description' }}</small></div></td><td><span class="type" [attr.data-type]="holiday.holidayType">{{ holidayTypeLabel(holiday.holidayType) }}</span></td><td><div class="locations">@if (holiday.appliesToAllBranches) { <span class="all-locations"><i class="dx-icon dx-icon-map"></i> All locations</span> } @else { @for (id of holiday.branchIds.slice(0, 3); track id) { <span>{{ branchName(id) }}</span> } @if (holiday.branchIds.length > 3) { <span>+{{ holiday.branchIds.length - 3 }}</span> } }</div></td><td><span class="recurring">{{ holiday.isRecurringAnnually ? 'Annual' : 'One time' }}</span></td><td><button class="edit" type="button" (click)="openEdit(holiday)"><i class="dx-icon dx-icon-edit"></i> Edit</button></td></tr> }
+      </tbody></table></div>
+    }
+  </article>
+</section>
+
+@if (modalOpen()) {
+  <div class="modal-backdrop" (mousedown)="$event.target === $event.currentTarget && closeModal()">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="holiday-dialog-title">
+      <header><div><p class="eyebrow">{{ editing() ? 'Calendar entry' : 'New calendar entry' }}</p><h2 id="holiday-dialog-title">{{ editing() ? 'Edit holiday' : 'Add a new holiday' }}</h2></div><button type="button" class="close" aria-label="Close" (click)="closeModal()">×</button></header>
+      <div class="modal__body">
+        <div class="form-grid"><label class="field"><span>Holiday name *</span><input type="text" placeholder="Example: Onam" [ngModel]="form().name" (ngModelChange)="patchForm({ name: $event })" /></label><label class="field"><span>Holiday date *</span><input type="date" [ngModel]="form().date" (ngModelChange)="patchForm({ date: $event })" /></label><label class="field"><span>Holiday type *</span><select [ngModel]="form().type" (ngModelChange)="changeType($event)">@for (type of types; track type) { <option [ngValue]="type">{{ holidayTypeLabel(type) }}</option> }</select></label><label class="repeat"><input type="checkbox" [ngModel]="form().recurring" (ngModelChange)="patchForm({ recurring: $event })" /><span><b>Repeat every year</b><small>Use the same day and month annually</small></span></label></div>
+        <label class="field"><span>Description</span><textarea rows="3" placeholder="Add useful information about this holiday" [ngModel]="form().remarks" (ngModelChange)="patchForm({ remarks: $event })"></textarea></label>
+        <div class="coverage"><div class="coverage__heading"><div><h3>Location coverage</h3><p>Choose where this holiday should be observed.</p></div><span>{{ isRegional() ? 'Regional selection' : 'Organization-wide by policy' }}</span></div><div class="coverage-options"><div class="coverage-card" [class.active]="!isRegional()"><i class="dx-icon dx-icon-building"></i><span><b>All locations</b><small>Government, Festival and Optional holidays</small></span></div><div class="coverage-card" [class.active]="isRegional()"><i class="dx-icon dx-icon-map"></i><span><b>Selected locations</b><small>Required for Regional Holidays</small></span></div></div>
+          @if (isRegional()) { <div class="location-picker"><header><b>Select locations <span>{{ form().branchIds.length }} selected</span></b><div><button type="button" (click)="selectAllLocations()">Select all</button><button type="button" (click)="clearLocations()">Clear</button></div></header><label class="location-search"><i class="dx-icon dx-icon-search"></i><input type="search" placeholder="Find a location" [value]="locationSearch()" (input)="setLocationSearch($any($event.target).value)" /></label><div class="location-grid">@for (branch of filteredBranches(); track branch.id) { <label><input type="checkbox" [checked]="isLocationSelected(branch.id)" (change)="toggleLocation(branch.id, $any($event.target).checked)" /><span><b>{{ branch.branchName }}</b><small>{{ branch.branchCode }}</small></span></label> }</div></div> }
+        </div>
+      </div>
+      <footer><dx-button text="Cancel" stylingMode="outlined" [disabled]="saving()" (onClick)="closeModal()"></dx-button><dx-button [text]="saving() ? 'Saving…' : 'Save holiday'" icon="save" type="default" [disabled]="saving()" (onClick)="save()"></dx-button></footer>
+    </section>
+  </div>
+}
+

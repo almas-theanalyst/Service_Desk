@@ -12,6 +12,7 @@ export interface NavItem {
   readonly icon?: string;
   readonly path?: string;
   readonly capability?: string;
+  readonly capabilities?: readonly string[];
   readonly expanded?: boolean;
   /* Mutable array: DevExtreme's `items` binding takes `any[]` and rejects a
      readonly one. The contents are still treated as constant. */
@@ -69,6 +70,13 @@ export const NAV_ITEMS: NavItem[] = [
     text: 'Service',
     icon: 'toolbox',
     items: [
+      {
+        id: 'report-service',
+        text: 'Report a Service',
+        icon: 'help',
+        path: '/service-desk/report-a-service',
+        capabilities: ['request.raise', 'allocation.manage'],
+      },
       { id: 'service-desk', text: 'Service Desk', icon: 'help', path: '/service-desk' },
       { id: 'service-level', text: 'Service Levels', icon: 'clock', path: '/service-level' },
       { id: 'contracts', text: 'Contracts', icon: 'file', path: '/contracts' },
@@ -106,14 +114,37 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/** The focused portal used by the two regional IT Support accounts. */
+export const IT_SUPPORT_NAV_ITEMS: NavItem[] = [
+  { id: 'dashboard', text: 'Dashboard', icon: 'home', path: '/' },
+  { id: 'my-tickets', text: 'My Tickets', icon: 'help', path: '/my-tickets' },
+  { id: 'operation-hours', text: 'Operation Hours', icon: 'clock', path: '/operation-hours' },
+  { id: 'holidays', text: 'Holiday', icon: 'event', path: '/holidays' },
+  { id: 'sla-service', text: 'SLA Service', icon: 'toolbox', path: '/sla-service' },
+];
+
+/** The focused self-service portal used by the Branch Admin account. */
+export const BRANCH_ADMIN_NAV_ITEMS: NavItem[] = [
+  {
+    id: 'report-service',
+    text: 'Report a Service',
+    icon: 'help',
+    path: '/service-desk/report-a-service',
+    capabilities: ['request.raise', 'allocation.manage'],
+  },
+];
+
 /** The groups open on a first visit, before the user has expanded anything. */
 export const DEFAULT_EXPANDED: readonly string[] = NAV_ITEMS.filter((i) => i.expanded).map(
   (i) => i.id,
 );
 
 /** The group a route lives in, so opening a screen opens its section. */
-export function groupIdForPath(path: string): string | undefined {
-  return NAV_ITEMS.find((group) => group.items?.some((child) => child.path === path))?.id;
+export function groupIdForPath(
+  path: string,
+  items: readonly NavItem[] = NAV_ITEMS,
+): string | undefined {
+  return items.find((group) => group.items?.some((child) => child.path === path))?.id;
 }
 
 export interface NavTreeState {
@@ -137,7 +168,11 @@ export interface NavTreeState {
  * and DevExtreme rebuilds the tree from it — so any state the widget was
  * holding for itself is discarded on the next count update.
  */
-export function buildNavTree(state: NavTreeState): NavNode[] {
+export function buildNavTree(
+  state: NavTreeState,
+  source: readonly NavItem[] = NAV_ITEMS,
+  grantedCapabilities: ReadonlySet<string> = new Set(),
+): NavNode[] {
   const { pinned, badges, expanded, activePath } = state;
 
   const decorate = (item: NavItem): NavNode => {
@@ -161,7 +196,15 @@ export function buildNavTree(state: NavTreeState): NavNode[] {
     };
   };
 
-  const tree = NAV_ITEMS.map(decorate);
+  const visible = (item: NavItem): boolean => {
+    const required = item.capabilities ?? (item.capability ? [item.capability] : []);
+    return required.every((capability) => grantedCapabilities.has(capability));
+  };
+
+  const tree = source.filter(visible).map((item) => {
+    const visibleItems = item.items?.filter(visible);
+    return decorate(visibleItems ? { ...item, items: visibleItems } : item);
+  });
 
   const leaves: NavNode[] = [];
   const collect = (nodes: NavNode[]): void => {

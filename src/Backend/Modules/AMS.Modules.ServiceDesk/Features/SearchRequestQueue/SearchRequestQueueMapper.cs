@@ -16,7 +16,7 @@ public static class SearchRequestQueueMapper
             string.IsNullOrWhiteSpace(request.Priority) ? null : request.Priority.Trim(),
             request.AssignedToUserId,
             request.AssignedTeamId,
-            request.LocationId,
+            request.BranchId,
             request.Unassigned ?? false,
             request.OverdueOnly ?? false,
             request.OpenOnly ?? true,

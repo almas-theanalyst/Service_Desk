@@ -115,7 +115,7 @@ public static class AssetsModuleExtensions
             // R3, and the reason design rule 6 works for stock: two concurrent
             // receipts of the same bulk line at the same place collide here
             // rather than both inserting, and the loser retries as an increment.
-            .Register("UX_AssetHolding_AssetLocation", "Holding.AlreadyAtLocation",
+            .Register("UX_AssetHolding_AssetBranch", "Holding.AlreadyAtBranch",
                 "That asset already has a holding at this branch.")
             .Register("UX_AssetHolding_AssetSite", "Holding.AlreadyAtSite",
                 "That asset already has a holding at this customer site."));

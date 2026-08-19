@@ -17,7 +17,7 @@ public sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
             table.HasCheckConstraint("CK_Asset_QuantityPositive", "([Quantity] > 0)");
             table.HasCheckConstraint("CK_Asset_UnitQuantityIsOne", "([IsBulk] = 1 OR [Quantity] = 1)");
             table.HasCheckConstraint("CK_Asset_BulkHasUom", "([IsBulk] = 0 OR [UnitOfMeasure] IS NOT NULL)");
-            table.HasCheckConstraint("CK_Asset_BulkNotHeld", "([IsBulk] = 0 OR ([CurrentEmployeeId] IS NULL AND [CurrentLocationId] IS NULL))");
+            table.HasCheckConstraint("CK_Asset_BulkNotHeld", "([IsBulk] = 0 OR ([CurrentEmployeeId] IS NULL AND [CurrentBranchId] IS NULL))");
             table.IsTemporal(temporal =>
             {
                 temporal.HasPeriodStart("SysStartTime");
@@ -98,8 +98,8 @@ public sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
             .HasFilter("[SapAssetNumber] IS NOT NULL")
             .HasDatabaseName("UX_Asset_SapNumber");
 
-        builder.HasIndex(x => new { x.CurrentLocationId, x.AssetStatusId })
-            .HasDatabaseName("IX_Asset_LocationStatus");
+        builder.HasIndex(x => new { x.CurrentBranchId, x.AssetStatusId })
+            .HasDatabaseName("IX_Asset_BranchStatus");
 
         builder.HasIndex(x => x.SerialNumber)
             .HasDatabaseName("IX_Asset_Serial");

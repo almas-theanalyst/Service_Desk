@@ -11,7 +11,7 @@ namespace AMS.Modules.Assets.Persistence;
 public sealed class AssetCustody(AssetsDbContext db, IClock clock, ICurrentUser currentUser)
     : IAssetCustody
 {
-    public async Task<bool> ReceiveAtLocationAsync(
+    public async Task<bool> ReceiveAtBranchAsync(
         int assetId,
         int locationId,
         CancellationToken ct)
@@ -22,7 +22,7 @@ public sealed class AssetCustody(AssetsDbContext db, IClock clock, ICurrentUser 
             return false;
         }
 
-        asset.CurrentLocationId = locationId;
+        asset.CurrentBranchId = locationId;
 
         // R2-22: the concurrency token on a temporal table is this, not
         // SysStartTime. Rolling it means a stale editor of the same asset gets
@@ -67,7 +67,7 @@ public sealed class AssetCustody(AssetsDbContext db, IClock clock, ICurrentUser 
 
         if (locationId is not null)
         {
-            asset.CurrentLocationId = locationId;
+            asset.CurrentBranchId = locationId;
         }
 
         if (costCenter is not null)

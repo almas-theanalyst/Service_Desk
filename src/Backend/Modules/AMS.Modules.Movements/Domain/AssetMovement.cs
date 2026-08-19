@@ -18,9 +18,9 @@ public sealed class AssetMovement
 
     public required string MovementType { get; set; }
 
-    public int FromLocationId { get; set; }
+    public int FromBranchId { get; set; }
 
-    public int ToLocationId { get; set; }
+    public int ToBranchId { get; set; }
 
     public required string Status { get; set; }
 

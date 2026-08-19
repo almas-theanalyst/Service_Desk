@@ -77,10 +77,10 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("CurrentEmployeeId")
+                    b.Property<int?>("CurrentBranchId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("CurrentLocationId")
+                    b.Property<int?>("CurrentEmployeeId")
                         .HasColumnType("int");
 
                     b.Property<int?>("DepartmentId")
@@ -94,7 +94,6 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("IsBulk")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_Asset_IsBulk");
 
@@ -127,7 +126,6 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("Quantity")
-                        .ValueGeneratedOnAdd()
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)")
                         .HasDefaultValueSql("1", "DF_Asset_Quantity");
@@ -205,14 +203,14 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.HasIndex("SerialNumber")
                         .HasDatabaseName("IX_Asset_Serial");
 
-                    b.HasIndex("CurrentLocationId", "AssetStatusId")
-                        .HasDatabaseName("IX_Asset_LocationStatus");
+                    b.HasIndex("CurrentBranchId", "AssetStatusId")
+                        .HasDatabaseName("IX_Asset_BranchStatus");
 
                     b.ToTable("Asset", "Assets", t =>
                         {
                             t.HasCheckConstraint("CK_Asset_BulkHasUom", "([IsBulk] = 0 OR [UnitOfMeasure] IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_Asset_BulkNotHeld", "([IsBulk] = 0 OR ([CurrentEmployeeId] IS NULL AND [CurrentLocationId] IS NULL))");
+                            t.HasCheckConstraint("CK_Asset_BulkNotHeld", "([IsBulk] = 0 OR ([CurrentEmployeeId] IS NULL AND [CurrentBranchId] IS NULL))");
 
                             t.HasCheckConstraint("CK_Asset_QuantityPositive", "([Quantity] > 0)");
 
@@ -491,6 +489,13 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<int>("AssetId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BranchNameSnapshot")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int?>("ContractId")
                         .HasColumnType("int");
 
@@ -519,13 +524,6 @@ namespace AMS.Modules.Assets.Persistence.Migrations
 
                     b.Property<int?>("HandoverId")
                         .HasColumnType("int");
-
-                    b.Property<int?>("LocationId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("LocationNameSnapshot")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int?>("MovementId")
                         .HasColumnType("int");
@@ -739,6 +737,9 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.Property<int>("AssetId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -747,9 +748,6 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("CustomerSiteId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("LocationId")
                         .HasColumnType("int");
 
                     b.Property<string>("ModifiedBy")
@@ -772,25 +770,25 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("PK_AssetHolding");
 
-                    b.HasIndex("LocationId")
-                        .HasDatabaseName("IX_AssetHolding_Location")
+                    b.HasIndex("BranchId")
+                        .HasDatabaseName("IX_AssetHolding_Branch")
                         .HasFilter("[OnHandQuantity] > 0");
+
+                    b.HasIndex("AssetId", "BranchId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetHolding_AssetBranch")
+                        .HasFilter("[BranchId] IS NOT NULL");
 
                     b.HasIndex("AssetId", "CustomerSiteId")
                         .IsUnique()
                         .HasDatabaseName("UX_AssetHolding_AssetSite")
                         .HasFilter("[CustomerSiteId] IS NOT NULL");
 
-                    b.HasIndex("AssetId", "LocationId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AssetHolding_AssetLocation")
-                        .HasFilter("[LocationId] IS NOT NULL");
-
                     b.ToTable("AssetHolding", "Assets", t =>
                         {
                             t.HasCheckConstraint("CK_AssetHolding_NonNegative", "([OnHandQuantity] >= 0)");
 
-                            t.HasCheckConstraint("CK_AssetHolding_OnePlaceKind", "(([LocationId] IS NOT NULL AND [CustomerSiteId] IS NULL) OR ([LocationId] IS NULL AND [CustomerSiteId] IS NOT NULL))");
+                            t.HasCheckConstraint("CK_AssetHolding_OnePlaceKind", "(([BranchId] IS NOT NULL AND [CustomerSiteId] IS NULL) OR ([BranchId] IS NULL AND [CustomerSiteId] IS NOT NULL))");
                         });
                 });
 
@@ -1021,17 +1019,14 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsAllocatable")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("1", "DF_AssetType_IsAllocatable");
 
                     b.Property<bool>("IsBulkDefault")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_AssetType_IsBulkDefault");
 
                     b.Property<bool>("IsPhysical")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("1", "DF_AssetType_IsPhysical");
 
@@ -1046,22 +1041,18 @@ namespace AMS.Modules.Assets.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("TracksCalibration")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_AssetType_TracksCalibration");
 
                     b.Property<bool>("TracksHardware")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_AssetType_TracksHardware");
 
                     b.Property<bool>("TracksSoftware")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_AssetType_TracksSoftware");
 
                     b.Property<bool>("TracksVehicle")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_AssetType_TracksVehicle");
 

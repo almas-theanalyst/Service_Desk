@@ -42,11 +42,11 @@ public sealed class SearchHolidaysHandler(ServiceLevelDbContext db)
             query = query.Where(h => h.HolidayType == type);
         }
 
-        if (request.LocationId is { } locationId)
+        if (request.BranchId is { } locationId)
         {
-            query = query.Where(h => h.AppliesToAllLocations
-                || db.HolidayLocations.Any(
-                    l => l.HolidayCalendarId == h.Id && l.LocationId == locationId));
+            query = query.Where(h => h.AppliesToAllBranches
+                || db.HolidayBranches.Any(
+                    l => l.HolidayCalendarId == h.Id && l.BranchId == locationId));
         }
 
         var holidays = await query
@@ -56,15 +56,15 @@ public sealed class SearchHolidaysHandler(ServiceLevelDbContext db)
 
         var ids = holidays.ConvertAll(h => h.Id);
 
-        var attachments = await db.HolidayLocations
+        var attachments = await db.HolidayBranches
             .AsNoTracking()
             .Where(l => ids.Contains(l.HolidayCalendarId))
-            .Select(l => new { l.HolidayCalendarId, l.LocationId })
+            .Select(l => new { l.HolidayCalendarId, l.BranchId })
             .ToListAsync(ct);
 
         var byHoliday = attachments
             .GroupBy(l => l.HolidayCalendarId)
-            .ToDictionary(g => g.Key, g => g.Select(l => l.LocationId).Order().ToList());
+            .ToDictionary(g => g.Key, g => g.Select(l => l.BranchId).Order().ToList());
 
         var rows = holidays.ConvertAll(h => new SearchHolidaysResponse.Row(
             h.Id,
@@ -72,7 +72,7 @@ public sealed class SearchHolidaysHandler(ServiceLevelDbContext db)
             h.HolidayDate,
             h.HolidayYear,
             h.HolidayType,
-            h.AppliesToAllLocations,
+            h.AppliesToAllBranches,
             h.IsRecurringAnnually,
             h.RecurrenceMonth,
             h.RecurrenceDay,

@@ -7,7 +7,7 @@ namespace AMS.Modules.Allocations.Features.RecordHandover;
 /// </summary>
 public sealed record RecordHandoverCommand(
     int AllocationId,
-    int BranchLocationId,
+    int BranchId,
     string ReturnCondition,
     string Remarks,
     IReadOnlyList<string> ImagePaths) : ICommand<RecordHandoverResponse>;

@@ -24,7 +24,7 @@ public sealed record SearchRequestQueueResponse(
     /// <param name="AssignedToUserId">The technician holding it, if any.</param>
     /// <param name="AssignedTeamId">The team it sits with, if any.</param>
     /// <param name="AssignedTeamName">Resolved for display.</param>
-    /// <param name="LocationId">The site.</param>
+    /// <param name="BranchId">The site.</param>
     /// <param name="RequestedByEmployeeId">Who asked.</param>
     /// <param name="ResponseDueOnUtc">When somebody must have replied by.</param>
     /// <param name="ResolutionDueOnUtc">When it must be fixed by. The sort key, after overdue.</param>
@@ -44,7 +44,7 @@ public sealed record SearchRequestQueueResponse(
         int? AssignedToUserId,
         int? AssignedTeamId,
         string? AssignedTeamName,
-        int? LocationId,
+        int? BranchId,
         int RequestedByEmployeeId,
         DateTime? ResponseDueOnUtc,
         DateTime? ResolutionDueOnUtc,

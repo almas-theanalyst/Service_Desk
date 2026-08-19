@@ -15,7 +15,7 @@ public static class SearchAssetsMapper
             request.AssetTypeId,
             request.AssetClassId,
             request.AssetStatusId,
-            request.LocationId,
+            request.BranchId,
             request.EmployeeId,
             request.IsBulk,
             request.IncludeDeleted ?? false,

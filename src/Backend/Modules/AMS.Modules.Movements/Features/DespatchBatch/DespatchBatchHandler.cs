@@ -63,8 +63,8 @@ public sealed class DespatchBatchHandler(
         var batch = new MovementBatch
         {
             BatchNumber = await NextBatchNumberAsync(ct),
-            FromLocationId = request.FromLocationId,
-            ToLocationId = request.ToLocationId,
+            FromBranchId = request.FromBranchId,
+            ToBranchId = request.ToBranchId,
             MovementType = request.MovementType,
             InvoiceNumber = request.InvoiceNumber,
             InvoiceDate = request.InvoiceDate,
@@ -91,8 +91,8 @@ public sealed class DespatchBatchHandler(
                     AssetId = assetId,
                     MovementBatchId = batch.Id,
                     MovementType = request.MovementType,
-                    FromLocationId = request.FromLocationId,
-                    ToLocationId = request.ToLocationId,
+                    FromBranchId = request.FromBranchId,
+                    ToBranchId = request.ToBranchId,
                     Quantity = 1m,
                     Status = MovementStatus.InTransit,
                     CourierName = request.CourierName,
@@ -110,10 +110,10 @@ public sealed class DespatchBatchHandler(
                     new AssetTimelineEntry(
                         assetId,
                         "Despatched",
-                        $"Despatched on consignment {batch.BatchNumber} to branch {request.ToLocationId}.",
+                        $"Despatched on consignment {batch.BatchNumber} to branch {request.ToBranchId}.",
                         clock.UtcNow,
                         currentUser.Username,
-                        LocationId: request.FromLocationId),
+                        BranchId: request.FromBranchId),
                     ct);
             }
 

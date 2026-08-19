@@ -5,7 +5,7 @@ namespace AMS.Modules.Assets.PublicApi;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>Asset.CurrentLocationId</c> lives in <c>[Assets]</c>, and Movements
+/// <c>Asset.CurrentBranchId</c> lives in <c>[Assets]</c>, and Movements
 /// cannot write it: one DbContext maps one schema (01 §2 rule 1), and one
 /// module never references another (rule 2). So Assets publishes this, and the
 /// implementation uses the Assets context — the same arrangement as
@@ -34,7 +34,7 @@ public interface IAssetCustody
     /// what that means — a receipt against an unknown asset is a 404, not an
     /// exception, because it is a thing a user can cause by typing.
     /// </returns>
-    Task<bool> ReceiveAtLocationAsync(int assetId, int locationId, CancellationToken ct);
+    Task<bool> ReceiveAtBranchAsync(int assetId, int locationId, CancellationToken ct);
 
     /// <summary>
     /// Applies a completed transfer to the asset.

@@ -55,8 +55,8 @@ public sealed class AssetTimelineTests(AssetsFixture fixture)
                 {
                     EmployeeId = 7,
                     EmployeeNameSnapshot = "Asha Rao",
-                    LocationId = 3,
-                    LocationNameSnapshot = "Bangalore",
+                    BranchId = 3,
+                    BranchNameSnapshot = "Bangalore",
                 },
                 TestContext.Current.CancellationToken);
 

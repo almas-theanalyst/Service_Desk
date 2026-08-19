@@ -14,7 +14,7 @@ public sealed class MovementBatchConfiguration : IEntityTypeConfiguration<Moveme
     {
         builder.ToTable("MovementBatch", table =>
         {
-            table.HasCheckConstraint("CK_MovementBatch_DifferentBranches", "([FromLocationId] <> [ToLocationId])");
+            table.HasCheckConstraint("CK_MovementBatch_DifferentBranches", "([FromBranchId] <> [ToBranchId])");
             table.HasCheckConstraint("CK_MovementBatch_PositiveCount", "([ItemCount] > 0)");
             table.HasCheckConstraint("CK_MovementBatch_Type", "([MovementType] IN (N'Transfer', N'HandoverToHO'))");
         });
@@ -23,8 +23,8 @@ public sealed class MovementBatchConfiguration : IEntityTypeConfiguration<Moveme
 
         builder.Property(x => x.Id).IsRequired();
         builder.Property(x => x.BatchNumber).HasMaxLength(30).IsRequired();
-        builder.Property(x => x.FromLocationId).IsRequired();
-        builder.Property(x => x.ToLocationId).IsRequired();
+        builder.Property(x => x.FromBranchId).IsRequired();
+        builder.Property(x => x.ToBranchId).IsRequired();
         builder.Property(x => x.MovementType).HasMaxLength(20).IsRequired();
         builder.Property(x => x.InvoiceNumber).HasMaxLength(80).IsRequired();
         builder.Property(x => x.InvoiceDate).IsRequired();
@@ -45,7 +45,7 @@ public sealed class MovementBatchConfiguration : IEntityTypeConfiguration<Moveme
             .IsUnique()
             .HasDatabaseName("UX_MovementBatch_Number");
 
-        builder.HasIndex(x => new { x.ToLocationId, x.ShippedOnUtc })
+        builder.HasIndex(x => new { x.ToBranchId, x.ShippedOnUtc })
             .HasFilter("[ReceivedOnUtc] IS NULL")
             .HasDatabaseName("IX_MovementBatch_Open");
     }

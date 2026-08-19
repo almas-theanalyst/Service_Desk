@@ -27,7 +27,7 @@ public sealed class HolidayCalendarConfiguration : IEntityTypeConfiguration<Holi
         builder.Property(x => x.HolidayDate).IsRequired();
         builder.Property(x => x.HolidayYear).IsRequired();
         builder.Property(x => x.HolidayType).HasMaxLength(20).IsRequired();
-        builder.Property(x => x.AppliesToAllLocations).IsRequired();
+        builder.Property(x => x.AppliesToAllBranches).IsRequired();
         builder.Property(x => x.IsRecurringAnnually).IsRequired().HasDefaultValueSql("0", "DF_HolidayCalendar_IsRecurring").ValueGeneratedNever();
         builder.Property(x => x.Remarks).HasMaxLength(300);
         builder.Property(x => x.IsActive).IsRequired();

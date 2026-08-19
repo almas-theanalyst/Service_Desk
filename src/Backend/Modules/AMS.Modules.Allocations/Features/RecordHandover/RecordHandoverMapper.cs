@@ -12,7 +12,7 @@ public static class RecordHandoverMapper
 
         return new RecordHandoverCommand(
             id,
-            request.BranchLocationId,
+            request.BranchId,
             request.ReturnCondition.Trim(),
             request.Remarks.Trim(),
             request.ImagePaths ?? []);

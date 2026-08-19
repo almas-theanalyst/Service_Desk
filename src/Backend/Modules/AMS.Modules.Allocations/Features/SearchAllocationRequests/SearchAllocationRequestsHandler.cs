@@ -37,7 +37,7 @@ public sealed class SearchAllocationRequestsHandler(AllocationsDbContext db)
             .Skip(request.Skip)
             .Take(request.Take)
             .Select(a => new SearchAllocationRequestsResponse.Row(
-                a.Id, a.AssetId, a.EmployeeId, a.LocationId, a.Status,
+                a.Id, a.AssetId, a.EmployeeId, a.BranchId, a.Status,
                 a.RequestedByUserId, a.RequestedOnUtc, a.DecidedByUserId, a.DecidedOnUtc,
                 a.DecisionRemarks, a.AllocationId))
             .ToListAsync(ct);

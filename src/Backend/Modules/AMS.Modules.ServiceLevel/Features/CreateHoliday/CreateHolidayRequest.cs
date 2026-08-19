@@ -7,7 +7,7 @@ public sealed record CreateHolidayRequest(
     string HolidayName,
     DateOnly HolidayDate,
     string? HolidayType,
-    bool? AppliesToAllLocations,
+    bool? AppliesToAllBranches,
     bool? IsRecurringAnnually,
     string? Remarks,
-    IReadOnlyList<int> LocationIds);
+    IReadOnlyList<int> BranchIds);

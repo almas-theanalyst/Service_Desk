@@ -13,8 +13,8 @@ public sealed record SearchHolidaysResponse(
     /// <param name="HolidayDate">The date it falls on, for the year it was entered.</param>
     /// <param name="HolidayYear">That year. CK_HolidayCalendar_YearMatchesDate keeps the two together.</param>
     /// <param name="HolidayType">Government, Festival, Regional or Optional.</param>
-    /// <param name="AppliesToAllLocations">
-    /// Stored, not inferred from an empty location list: a holiday for
+    /// <param name="AppliesToAllBranches">
+    /// Stored, not inferred from an empty branch list: a holiday for
     /// everybody and a regional one somebody forgot to attach branches to are
     /// different mistakes and must not look identical.
     /// </param>
@@ -23,18 +23,18 @@ public sealed record SearchHolidaysResponse(
     /// <param name="RecurrenceDay">The day of that month.</param>
     /// <param name="Remarks">Anything else.</param>
     /// <param name="IsActive">Whether the calendar observes it.</param>
-    /// <param name="LocationIds">The branches that observe it, when it is not for all of them.</param>
+    /// <param name="BranchIds">The branches that observe it, when it is not for all of them.</param>
     public sealed record Row(
         int Id,
         string HolidayName,
         DateOnly HolidayDate,
         int HolidayYear,
         string HolidayType,
-        bool AppliesToAllLocations,
+        bool AppliesToAllBranches,
         bool IsRecurringAnnually,
         byte? RecurrenceMonth,
         byte? RecurrenceDay,
         string? Remarks,
         bool IsActive,
-        IReadOnlyList<int> LocationIds);
+        IReadOnlyList<int> BranchIds);
 }

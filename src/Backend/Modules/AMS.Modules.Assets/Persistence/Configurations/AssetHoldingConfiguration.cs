@@ -15,7 +15,7 @@ public sealed class AssetHoldingConfiguration : IEntityTypeConfiguration<AssetHo
         builder.ToTable("AssetHolding", table =>
         {
             table.HasCheckConstraint("CK_AssetHolding_NonNegative", "([OnHandQuantity] >= 0)");
-            table.HasCheckConstraint("CK_AssetHolding_OnePlaceKind", "(([LocationId] IS NOT NULL AND [CustomerSiteId] IS NULL) OR ([LocationId] IS NULL AND [CustomerSiteId] IS NOT NULL))");
+            table.HasCheckConstraint("CK_AssetHolding_OnePlaceKind", "(([BranchId] IS NOT NULL AND [CustomerSiteId] IS NULL) OR ([BranchId] IS NULL AND [CustomerSiteId] IS NOT NULL))");
         });
 
         builder.HasKey(x => x.Id).HasName("PK_AssetHolding");
@@ -34,18 +34,18 @@ public sealed class AssetHoldingConfiguration : IEntityTypeConfiguration<AssetHo
             .OnDelete(DeleteBehavior.NoAction)
             .HasConstraintName("FK_AssetHolding_Asset_AssetId");
 
-        builder.HasIndex(x => new { x.AssetId, x.LocationId })
+        builder.HasIndex(x => new { x.AssetId, x.BranchId })
             .IsUnique()
-            .HasFilter("[LocationId] IS NOT NULL")
-            .HasDatabaseName("UX_AssetHolding_AssetLocation");
+            .HasFilter("[BranchId] IS NOT NULL")
+            .HasDatabaseName("UX_AssetHolding_AssetBranch");
 
         builder.HasIndex(x => new { x.AssetId, x.CustomerSiteId })
             .IsUnique()
             .HasFilter("[CustomerSiteId] IS NOT NULL")
             .HasDatabaseName("UX_AssetHolding_AssetSite");
 
-        builder.HasIndex(x => x.LocationId)
+        builder.HasIndex(x => x.BranchId)
             .HasFilter("[OnHandQuantity] > 0")
-            .HasDatabaseName("IX_AssetHolding_Location");
+            .HasDatabaseName("IX_AssetHolding_Branch");
     }
 }

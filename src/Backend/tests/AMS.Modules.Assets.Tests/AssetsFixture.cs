@@ -91,7 +91,7 @@ public sealed class AssetsFixture : IAsyncLifetime
             "That registration number is already on another vehicle.")
         .Register("UX_AssetDepreciationEntry_AssetYear", "Depreciation.YearAlreadySynced",
             "That asset already has a depreciation row for this financial year.")
-        .Register("UX_AssetHolding_AssetLocation", "Holding.AlreadyAtLocation",
+        .Register("UX_AssetHolding_AssetBranch", "Holding.AlreadyAtBranch",
             "That asset already has a holding at this branch.")
         .Register("UX_AssetHolding_AssetSite", "Holding.AlreadyAtSite",
             "That asset already has a holding at this customer site.");

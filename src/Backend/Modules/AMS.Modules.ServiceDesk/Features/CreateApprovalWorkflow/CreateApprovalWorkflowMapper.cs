@@ -14,7 +14,7 @@ public static class CreateApprovalWorkflowMapper
             request.WorkflowName.Trim(),
             string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
             request.ServiceTemplateId,
-            request.LocationId,
+            request.BranchId,
             string.IsNullOrWhiteSpace(request.Priority) ? null : request.Priority.Trim(),
             request.IsDefault ?? false,
             [.. request.Stages.Select((s, index) => new CreateApprovalWorkflowCommand.Stage(

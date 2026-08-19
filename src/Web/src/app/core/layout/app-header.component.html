@@ -1,5 +1,5 @@
 <dx-toolbar class="app-header">
-  <dxi-item location="before">
+  <dxi-item branch="before">
     <div *dxTemplate>
       <dx-button
         icon="menu"
@@ -12,7 +12,7 @@
     </div>
   </dxi-item>
 
-  <dxi-item location="before" cssClass="app-header__search-slot">
+  <dxi-item branch="before" cssClass="app-header__search-slot">
     <div *dxTemplate>
       <dx-text-box
         #searchBox
@@ -28,7 +28,7 @@
         <dxi-button name="clear"></dxi-button>
         <dxi-button
           name="shortcut"
-          location="after"
+          branch="after"
           [options]="{
             text: 'Ctrl K',
             stylingMode: 'text',
@@ -43,7 +43,7 @@
     </div>
   </dxi-item>
 
-  <dxi-item location="after">
+  <dxi-item branch="after">
     <div *dxTemplate>
       <span class="app-header__bell">
         <dx-button
@@ -61,7 +61,7 @@
     </div>
   </dxi-item>
 
-  <dxi-item location="after">
+  <dxi-item branch="after">
     <div *dxTemplate>
       <dx-drop-down-button
         class="app-header__user"

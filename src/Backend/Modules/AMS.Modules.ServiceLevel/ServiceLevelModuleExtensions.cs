@@ -8,10 +8,10 @@ using AMS.Modules.ServiceLevel.Features.SetSlaEscalations;
 using AMS.Modules.ServiceLevel.Features.UpdateSlaPolicy;
 using AMS.Modules.ServiceLevel.Calendar;
 using AMS.Modules.ServiceLevel.Features.CreateHoliday;
-using AMS.Modules.ServiceLevel.Features.GetLocationCalendar;
+using AMS.Modules.ServiceLevel.Features.GetBranchCalendar;
 using AMS.Modules.ServiceLevel.Features.SearchHolidays;
-using AMS.Modules.ServiceLevel.Features.SetHolidayLocations;
-using AMS.Modules.ServiceLevel.Features.SetLocationCalendar;
+using AMS.Modules.ServiceLevel.Features.SetHolidayBranches;
+using AMS.Modules.ServiceLevel.Features.SetBranchCalendar;
 using AMS.Modules.ServiceLevel.Features.UpdateHoliday;
 using AMS.Modules.ServiceLevel.Persistence;
 using AMS.SharedKernel.Messaging;
@@ -82,11 +82,11 @@ public static class ServiceLevelModuleExtensions
             // can be retried while a Sent or Skipped row still blocks a repeat.
             .Register("UX_SlaEscalationLog_OncePerLevel", "SlaEscalation.AlreadyFired",
                 "That escalation has already fired for this ticket.")
-            .Register("UX_LocationOperationalHour_Location", "LocationCalendar.Exists",
+            .Register("UX_BranchOperationalHour_Branch", "BranchCalendar.Exists",
                 "That branch already has a calendar.")
-            .Register("UX_LocationOperationalDay_Day", "LocationCalendar.DayTaken",
+            .Register("UX_BranchOperationalDay_Day", "BranchCalendar.DayTaken",
                 "That weekday is already set for this branch.")
-            .Register("UX_LocationSaturdayRule_Occurrence", "LocationCalendar.SaturdayTaken",
+            .Register("UX_BranchSaturdayRule_Occurrence", "BranchCalendar.SaturdayTaken",
                 "That Saturday occurrence is already set for this branch."));
 
         return services;
@@ -102,14 +102,14 @@ public static class ServiceLevelModuleExtensions
             .AddEndpointFilter<ValidationEndpointFilter>();
 
         // The working week.
-        GetLocationCalendarEndpoint.Map(group);
-        SetLocationCalendarEndpoint.Map(group);
+        GetBranchCalendarEndpoint.Map(group);
+        SetBranchCalendarEndpoint.Map(group);
 
         // The holiday calendar.
         SearchHolidaysEndpoint.Map(group);
         CreateHolidayEndpoint.Map(group);
         UpdateHolidayEndpoint.Map(group);
-        SetHolidayLocationsEndpoint.Map(group);
+        SetHolidayBranchesEndpoint.Map(group);
 
         // Policies and escalation.
         SearchSlaPoliciesEndpoint.Map(group);
@@ -123,13 +123,13 @@ public static class ServiceLevelModuleExtensions
 
     private static void AddHandlers(IServiceCollection services)
     {
-        services.AddScoped<IRequestHandler<GetLocationCalendarQuery, GetLocationCalendarResponse>, GetLocationCalendarHandler>();
-        services.AddScoped<IRequestHandler<SetLocationCalendarCommand, SetLocationCalendarResponse>, SetLocationCalendarHandler>();
+        services.AddScoped<IRequestHandler<GetBranchCalendarQuery, GetBranchCalendarResponse>, GetBranchCalendarHandler>();
+        services.AddScoped<IRequestHandler<SetBranchCalendarCommand, SetBranchCalendarResponse>, SetBranchCalendarHandler>();
 
         services.AddScoped<IRequestHandler<SearchHolidaysQuery, SearchHolidaysResponse>, SearchHolidaysHandler>();
         services.AddScoped<IRequestHandler<CreateHolidayCommand, CreateHolidayResponse>, CreateHolidayHandler>();
         services.AddScoped<IRequestHandler<UpdateHolidayCommand, UpdateHolidayResponse>, UpdateHolidayHandler>();
-        services.AddScoped<IRequestHandler<SetHolidayLocationsCommand, SetHolidayLocationsResponse>, SetHolidayLocationsHandler>();
+        services.AddScoped<IRequestHandler<SetHolidayBranchesCommand, SetHolidayBranchesResponse>, SetHolidayBranchesHandler>();
 
         services.AddScoped<IRequestHandler<SearchSlaPoliciesQuery, SearchSlaPoliciesResponse>, SearchSlaPoliciesHandler>();
         services.AddScoped<IRequestHandler<CreateSlaPolicyCommand, CreateSlaPolicyResponse>, CreateSlaPolicyHandler>();

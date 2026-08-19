@@ -11,7 +11,7 @@ public static class GetGrnQueueMapper
         ArgumentNullException.ThrowIfNull(request);
 
         return new GetGrnQueueQuery(
-            request.ToLocationId,
+            request.ToBranchId,
             request.Skip ?? 0,
             request.Take ?? 50);
     }

@@ -52,7 +52,7 @@ public sealed class TestCurrentUser : ICurrentUser
 /// database standing behind it. What it needs is a time zone and whether the
 /// branch exists; both are answers, not tables.
 /// </remarks>
-public sealed class FakeLocationDirectory : ILocationDirectory
+public sealed class FakeBranchDirectory : IBranchDirectory
 {
     private readonly Dictionary<int, string> _zones = new()
     {
@@ -61,7 +61,7 @@ public sealed class FakeLocationDirectory : ILocationDirectory
         [3] = "GMT Standard Time",
     };
 
-    public FakeLocationDirectory With(int locationId, string timeZoneId)
+    public FakeBranchDirectory With(int locationId, string timeZoneId)
     {
         _zones[locationId] = timeZoneId;
 
@@ -89,7 +89,7 @@ public sealed class ServiceLevelFixture : IAsyncLifetime
 
     public TestCurrentUser CurrentUser { get; } = new();
 
-    public FakeLocationDirectory Locations { get; } = new();
+    public FakeBranchDirectory Branches { get; } = new();
 
     /// <summary>ServiceDesk's tickets, as far as the escalation monitor sees them.</summary>
     public FakeSlaWatchList Tickets { get; } = new();
@@ -123,11 +123,11 @@ public sealed class ServiceLevelFixture : IAsyncLifetime
             "That policy already has an escalation at this level.")
         .Register("UX_SlaEscalationLog_OncePerLevel", "SlaEscalation.AlreadyFired",
             "That escalation has already fired for this ticket.")
-        .Register("UX_LocationOperationalHour_Location", "LocationCalendar.Exists",
+        .Register("UX_BranchOperationalHour_Branch", "BranchCalendar.Exists",
             "That branch already has a calendar.")
-        .Register("UX_LocationOperationalDay_Day", "LocationCalendar.DayTaken",
+        .Register("UX_BranchOperationalDay_Day", "BranchCalendar.DayTaken",
             "That weekday is already set for this branch.")
-        .Register("UX_LocationSaturdayRule_Occurrence", "LocationCalendar.SaturdayTaken",
+        .Register("UX_BranchSaturdayRule_Occurrence", "BranchCalendar.SaturdayTaken",
             "That Saturday occurrence is already set for this branch.");
 
     public async ValueTask InitializeAsync()
@@ -165,11 +165,11 @@ public sealed class ServiceLevelFixture : IAsyncLifetime
         DELETE FROM [ServiceLevel].[SlaEscalationLog];
         DELETE FROM [ServiceLevel].[SlaEscalation];
         DELETE FROM [ServiceLevel].[SlaPolicy];
-        DELETE FROM [ServiceLevel].[HolidayLocation];
+        DELETE FROM [ServiceLevel].[HolidayBranch];
         DELETE FROM [ServiceLevel].[HolidayCalendar];
-        DELETE FROM [ServiceLevel].[LocationSaturdayRule];
-        DELETE FROM [ServiceLevel].[LocationOperationalDay];
-        DELETE FROM [ServiceLevel].[LocationOperationalHour];
+        DELETE FROM [ServiceLevel].[BranchSaturdayRule];
+        DELETE FROM [ServiceLevel].[BranchOperationalDay];
+        DELETE FROM [ServiceLevel].[BranchOperationalHour];
         """);
 
     public async Task ExecuteAsync(string sql)

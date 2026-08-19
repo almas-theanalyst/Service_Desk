@@ -9,7 +9,7 @@ public sealed class AssetHolding
 
     public int AssetId { get; set; }
 
-    public int? LocationId { get; set; }
+    public int? BranchId { get; set; }
 
     public int? CustomerSiteId { get; set; }
 

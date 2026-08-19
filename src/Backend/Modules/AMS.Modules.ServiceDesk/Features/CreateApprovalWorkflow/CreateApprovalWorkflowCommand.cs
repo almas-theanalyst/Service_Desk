@@ -9,7 +9,7 @@ public sealed record CreateApprovalWorkflowCommand(
     string WorkflowName,
     string? Description,
     int? ServiceTemplateId,
-    int? LocationId,
+    int? BranchId,
     string? Priority,
     bool IsDefault,
     IReadOnlyList<CreateApprovalWorkflowCommand.Stage> Stages) : ICommand<CreateApprovalWorkflowResponse>
@@ -36,10 +36,10 @@ public sealed record CreateApprovalWorkflowCommand(
         IReadOnlyList<Rule> Rules);
 
     /// <summary>One way of finding approvers for a level.</summary>
-    /// <param name="ResolverType">User, Role, Capability, EmployeeManager, RequesterManager, LocationBranchAdmin or CustomEmail.</param>
+    /// <param name="ResolverType">User, Role, Capability, EmployeeManager, RequesterManager, BranchAdmin or CustomEmail.</param>
     /// <param name="ResolverUserId">Identity.User, id only. Required for User.</param>
     /// <param name="ResolverRoleId">Identity.Role, id only. Required for Role.</param>
-    /// <param name="ResolverCapabilityName">Required for Capability and LocationBranchAdmin.</param>
+    /// <param name="ResolverCapabilityName">Required for Capability and BranchAdmin.</param>
     /// <param name="ResolverEmail">Required for CustomEmail — an approver with no login.</param>
     /// <param name="DisplayName">What to call them when the resolver cannot say.</param>
     /// <param name="IsRequired">Whether an All level must wait for this one.</param>

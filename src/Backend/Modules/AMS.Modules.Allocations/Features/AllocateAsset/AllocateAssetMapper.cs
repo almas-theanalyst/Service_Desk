@@ -13,7 +13,7 @@ public static class AllocateAssetMapper
         return new AllocateAssetCommand(
             request.AssetId,
             request.EmployeeId,
-            request.LocationId,
+            request.BranchId,
             request.ExpectedReturnDate,
             request.ApprovalId,
             string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim());

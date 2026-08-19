@@ -6,5 +6,5 @@ namespace AMS.Modules.ServiceLevel.Features.SearchHolidays;
 public sealed record SearchHolidaysRequest(
     int? Year,
     string? HolidayType,
-    int? LocationId,
+    int? BranchId,
     bool? ActiveOnly);

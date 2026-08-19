@@ -55,7 +55,7 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
-                    b.Property<int>("FromLocationId")
+                    b.Property<int>("FromBranchId")
                         .HasColumnType("int");
 
                     b.Property<int?>("HandoverId")
@@ -116,7 +116,7 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<int>("ToLocationId")
+                    b.Property<int>("ToBranchId")
                         .HasColumnType("int");
 
                     b.Property<string>("TrackingNumber")
@@ -132,12 +132,12 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                     b.HasIndex("MovementBatchId")
                         .HasDatabaseName("IX_AssetMovement_Batch");
 
-                    b.HasIndex("Status", "ToLocationId")
+                    b.HasIndex("Status", "ToBranchId")
                         .HasDatabaseName("IX_AssetMovement_Incoming");
 
                     b.ToTable("AssetMovement", "Movements", t =>
                         {
-                            t.HasCheckConstraint("CK_AssetMovement_DifferentBranches", "([FromLocationId] <> [ToLocationId])");
+                            t.HasCheckConstraint("CK_AssetMovement_DifferentBranches", "([FromBranchId] <> [ToBranchId])");
 
                             t.HasCheckConstraint("CK_AssetMovement_QuantityPositive", "([Quantity] > 0)");
 
@@ -185,7 +185,7 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
-                    b.Property<int>("FromLocationId")
+                    b.Property<int>("FromBranchId")
                         .HasColumnType("int");
 
                     b.Property<DateOnly>("InvoiceDate")
@@ -228,7 +228,7 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                     b.Property<DateTime>("ShippedOnUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("ToLocationId")
+                    b.Property<int>("ToBranchId")
                         .HasColumnType("int");
 
                     b.Property<string>("TrackingNumber")
@@ -242,13 +242,13 @@ namespace AMS.Modules.Movements.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_MovementBatch_Number");
 
-                    b.HasIndex("ToLocationId", "ShippedOnUtc")
+                    b.HasIndex("ToBranchId", "ShippedOnUtc")
                         .HasDatabaseName("IX_MovementBatch_Open")
                         .HasFilter("[ReceivedOnUtc] IS NULL");
 
                     b.ToTable("MovementBatch", "Movements", t =>
                         {
-                            t.HasCheckConstraint("CK_MovementBatch_DifferentBranches", "([FromLocationId] <> [ToLocationId])");
+                            t.HasCheckConstraint("CK_MovementBatch_DifferentBranches", "([FromBranchId] <> [ToBranchId])");
 
                             t.HasCheckConstraint("CK_MovementBatch_PositiveCount", "([ItemCount] > 0)");
 

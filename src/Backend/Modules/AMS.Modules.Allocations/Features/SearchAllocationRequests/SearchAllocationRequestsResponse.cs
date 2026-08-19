@@ -13,7 +13,7 @@ public sealed record SearchAllocationRequestsResponse(
     /// <param name="Id">The request.</param>
     /// <param name="AssetId">The asset asked for. Id only — Assets is another module.</param>
     /// <param name="EmployeeId">Who it is for.</param>
-    /// <param name="LocationId">The branch it would sit at.</param>
+    /// <param name="BranchId">The branch it would sit at.</param>
     /// <param name="Status">Pending, Approved or Rejected.</param>
     /// <param name="RequestedByUserId">Who raised it.</param>
     /// <param name="RequestedOnUtc">When.</param>
@@ -25,7 +25,7 @@ public sealed record SearchAllocationRequestsResponse(
         int Id,
         int AssetId,
         int EmployeeId,
-        int? LocationId,
+        int? BranchId,
         string Status,
         int RequestedByUserId,
         DateTime RequestedOnUtc,

@@ -93,7 +93,7 @@ public sealed class SubmitForApprovalHandler(
         }
 
         var ticketContext = new ApprovalContext(
-            ticket.RequestedByEmployeeId, ticket.OnBehalfOfEmployeeId, ticket.LocationId);
+            ticket.RequestedByEmployeeId, ticket.OnBehalfOfEmployeeId, ticket.BranchId);
 
         var rules = await db.ApprovalStageApproverRules
             .Where(r => r.ApprovalWorkflowStageId == stages[0].Id)
@@ -242,7 +242,7 @@ public sealed class SubmitForApprovalHandler(
             .Where(w => w.EffectiveFromUtc == null || w.EffectiveFromUtc <= now)
             .Where(w => w.EffectiveToUtc == null || w.EffectiveToUtc > now)
             .Where(w => w.ServiceTemplateId == null || w.ServiceTemplateId == ticket.ServiceTemplateId)
-            .Where(w => w.LocationId == null || w.LocationId == ticket.LocationId)
+            .Where(w => w.BranchId == null || w.BranchId == ticket.BranchId)
             .Where(w => w.Priority == null || w.Priority == ticket.Priority)
             .ToListAsync(ct);
 
@@ -255,7 +255,7 @@ public sealed class SubmitForApprovalHandler(
 
     private static int Specificity(ApprovalWorkflowDefinition w) =>
         (w.ServiceTemplateId is null ? 0 : 4)
-        + (w.LocationId is null ? 0 : 2)
+        + (w.BranchId is null ? 0 : 2)
         + (w.Priority is null ? 0 : 1);
 
 }

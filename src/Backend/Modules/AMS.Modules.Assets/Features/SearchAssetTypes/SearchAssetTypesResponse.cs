@@ -12,7 +12,7 @@ public sealed record SearchAssetTypesResponse(
     /// <param name="TypeName">Unique, enforced by UX_AssetType_Name.</param>
     /// <param name="ParentAssetTypeId">Null at the root of the tree.</param>
     /// <param name="IsAllocatable">Whether an asset of this type can be issued to a person.</param>
-    /// <param name="IsPhysical">0 for software and licences: no serial, no location, no verification.</param>
+    /// <param name="IsPhysical">0 for software and licences: no serial, no branch, no verification.</param>
     /// <param name="IsBulkDefault">Whether new assets of this type default to a bulk line.</param>
     /// <param name="TracksHardware">Whether the hardware detail record applies.</param>
     /// <param name="TracksSoftware">Whether the software detail record applies.</param>

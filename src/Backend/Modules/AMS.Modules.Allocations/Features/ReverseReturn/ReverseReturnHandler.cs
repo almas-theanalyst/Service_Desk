@@ -88,7 +88,7 @@ public sealed class ReverseReturnHandler(
                 clock.UtcNow,
                 currentUser.Username,
                 EmployeeId: allocation.EmployeeId,
-                LocationId: allocation.LocationId,
+                BranchId: allocation.BranchId,
                 AllocationId: allocation.Id),
             ct);
 

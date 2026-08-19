@@ -1,0 +1,41 @@
+<button class="clock-field" type="button" [disabled]="disabled()" [attr.aria-label]="ariaLabel()" (click)="show()">
+  <span [class.clock-field__placeholder]="!value()">{{ displayValue() }}</span>
+  <i class="dx-icon dx-icon-clock" aria-hidden="true"></i>
+</button>
+
+@if (open()) {
+  <div class="clock-backdrop" role="presentation" (mousedown)="close()">
+    <section class="clock-dialog" role="dialog" aria-modal="true" [attr.aria-label]="ariaLabel()" (mousedown)="$event.stopPropagation()">
+      <header class="clock-dialog__header">
+        <div class="clock-dialog__time">
+          <button type="button" [class.active]="stage() === 'hour'" (click)="stage.set('hour')">{{ selectedHour() }}</button>
+          <b>:</b>
+          <button type="button" [class.active]="stage() === 'minute'" (click)="stage.set('minute')">{{ selectedMinute().toString().padStart(2, '0') }}</button>
+        </div>
+        <div class="period-picker">
+          <button type="button" [class.active]="period() === 'AM'" (click)="period.set('AM')">AM</button>
+          <button type="button" [class.active]="period() === 'PM'" (click)="period.set('PM')">PM</button>
+        </div>
+      </header>
+
+      <div class="clock-face">
+        <span class="clock-face__center"></span>
+        @if (stage() === 'hour') {
+          @for (item of hours; track item.value) {
+            <button type="button" [class.selected]="selectedHour() === (item.value || 12)" [style.transform]="item.transform" (click)="chooseHour(item.value)">{{ item.label }}</button>
+          }
+        } @else {
+          @for (item of minutes; track item.value) {
+            <button type="button" [class.selected]="selectedMinute() === item.value * 5" [style.transform]="item.transform" (click)="chooseMinute(item.value)">{{ item.label }}</button>
+          }
+        }
+      </div>
+
+      <footer class="clock-dialog__actions">
+        @if (allowClear()) { <button type="button" class="clear" (click)="clear()">Clear</button> }
+        <button type="button" (click)="close()">Cancel</button>
+        <button type="button" class="apply" (click)="apply()">Set time</button>
+      </footer>
+    </section>
+  </div>
+}

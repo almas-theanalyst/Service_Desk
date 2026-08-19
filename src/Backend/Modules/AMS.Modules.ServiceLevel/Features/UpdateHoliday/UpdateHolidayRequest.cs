@@ -7,7 +7,7 @@ public sealed record UpdateHolidayRequest(
     string HolidayName,
     DateOnly HolidayDate,
     string? HolidayType,
-    bool? AppliesToAllLocations,
+    bool? AppliesToAllBranches,
     bool? IsRecurringAnnually,
     string? Remarks,
     bool? IsActive);

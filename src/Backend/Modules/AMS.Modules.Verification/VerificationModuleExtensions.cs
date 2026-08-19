@@ -61,7 +61,7 @@ public static class VerificationModuleExtensions
             // R3: a bulk line is counted once per PLACE, not once per cycle.
             // Counting the same line at four branches is the correct answer.
             .Register("UX_PhysicalVerification_OneBulkCountPerPlacePerCycle", "Verification.AlreadyCounted",
-                "This line has already been counted at that location in the current cycle."));
+                "This line has already been counted at that branch in the current cycle."));
 
         return services;
     }

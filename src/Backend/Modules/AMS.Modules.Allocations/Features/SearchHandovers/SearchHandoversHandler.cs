@@ -23,9 +23,9 @@ public sealed class SearchHandoversHandler(AllocationsDbContext db, ICurrentUser
             query = query.Where(h => h.Status == request.Status);
         }
 
-        if (request.BranchLocationId.HasValue)
+        if (request.BranchId.HasValue)
         {
-            query = query.Where(h => h.BranchLocationId == request.BranchLocationId.Value);
+            query = query.Where(h => h.BranchId == request.BranchId.Value);
         }
 
         // A handover always has a branch - it is the store holding it - so
@@ -33,7 +33,7 @@ public sealed class SearchHandoversHandler(AllocationsDbContext db, ICurrentUser
         if (!currentUser.HasAllBranches)
         {
             var branches = currentUser.BranchIds;
-            query = query.Where(h => branches.Contains(h.BranchLocationId));
+            query = query.Where(h => branches.Contains(h.BranchId));
         }
 
         var total = await query.CountAsync(ct);
@@ -44,7 +44,7 @@ public sealed class SearchHandoversHandler(AllocationsDbContext db, ICurrentUser
             .Skip(request.Skip)
             .Take(request.Take)
             .Select(h => new SearchHandoversResponse.Row(
-                h.Id, h.AllocationId, h.AssetId, h.FromEmployeeId, h.BranchLocationId,
+                h.Id, h.AllocationId, h.AssetId, h.FromEmployeeId, h.BranchId,
                 h.Status, h.ReturnCondition, h.Remarks, h.HandedOverOnUtc,
                 db.AssetReturnImages.Count(i => i.HandoverId == h.Id)))
             .ToListAsync(ct);

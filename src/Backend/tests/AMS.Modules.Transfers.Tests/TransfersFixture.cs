@@ -111,7 +111,7 @@ public sealed class TransfersFixture : IAsyncLifetime
             AssetTypeId = type.Id,
             AssetStatusId = status.Id,
             CurrentEmployeeId = employeeId,
-            CurrentLocationId = locationId,
+            CurrentBranchId = locationId,
             DepartmentId = departmentId,
             CostCenter = costCenter,
             IsDeleted = false,
@@ -125,12 +125,12 @@ public sealed class TransfersFixture : IAsyncLifetime
     }
 
     /// <summary>The asset's custody as the register now has it.</summary>
-    public async Task<(int? Employee, int? Location, int? Department, string? CostCenter)>
+    public async Task<(int? Employee, int? Branch, int? Department, string? CostCenter)>
         CustodyOfAsync(int assetId)
     {
         await using var context = NewAssetsContext();
         var a = await context.Assets.AsNoTracking().SingleAsync(x => x.Id == assetId);
-        return (a.CurrentEmployeeId, a.CurrentLocationId, a.DepartmentId, a.CostCenter);
+        return (a.CurrentEmployeeId, a.CurrentBranchId, a.DepartmentId, a.CostCenter);
     }
 
     public async Task<string[]> TimelineOfAsync(int assetId)

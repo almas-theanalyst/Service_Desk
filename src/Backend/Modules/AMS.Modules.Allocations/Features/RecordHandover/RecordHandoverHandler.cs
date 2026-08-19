@@ -77,7 +77,7 @@ public sealed class RecordHandoverHandler(
             AllocationId = allocation.Id,
             AssetId = allocation.AssetId,
             FromEmployeeId = allocation.EmployeeId,
-            BranchLocationId = request.BranchLocationId,
+            BranchId = request.BranchId,
             Status = HandoverStatus.HandedOver,
             ReturnCondition = request.ReturnCondition,
             Remarks = request.Remarks,
@@ -104,7 +104,7 @@ public sealed class RecordHandoverHandler(
                 clock.UtcNow,
                 currentUser.Username,
                 EmployeeId: allocation.EmployeeId,
-                LocationId: request.BranchLocationId,
+                BranchId: request.BranchId,
                 AllocationId: allocation.Id),
             ct);
 

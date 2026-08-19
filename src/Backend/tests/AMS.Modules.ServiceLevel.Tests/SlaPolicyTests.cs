@@ -4,7 +4,7 @@ using AMS.Modules.ServiceLevel.Features.CreateHoliday;
 using AMS.Modules.ServiceLevel.Features.CreateSlaPolicy;
 using AMS.Modules.ServiceLevel.Features.SearchEscalationLog;
 using AMS.Modules.ServiceLevel.Features.SearchSlaPolicies;
-using AMS.Modules.ServiceLevel.Features.SetLocationCalendar;
+using AMS.Modules.ServiceLevel.Features.SetBranchCalendar;
 using AMS.Modules.ServiceLevel.Features.SetSlaEscalations;
 using AMS.Modules.ServiceLevel.Features.UpdateSlaPolicy;
 using AMS.Modules.ServiceLevel.PublicApi;
@@ -447,7 +447,7 @@ public sealed class SlaPolicyTests(ServiceLevelFixture fixture)
     {
         var context = fixture.NewContext();
 
-        return new SlaCalculator(context, new CalendarLoader(context, fixture.Locations));
+        return new SlaCalculator(context, new CalendarLoader(context, fixture.Branches));
     }
 
     private Task<SlaTargets?> ComputeAsync(string priority, int? locationId, DateTime raisedUtc) =>
@@ -522,18 +522,18 @@ public sealed class SlaPolicyTests(ServiceLevelFixture fixture)
             TestContext.Current.CancellationToken);
     }
 
-    private Task<Result<SetLocationCalendarResponse>> SetCalendarAsync(int locationId)
+    private Task<Result<SetBranchCalendarResponse>> SetCalendarAsync(int locationId)
     {
         var context = fixture.NewContext();
 
-        var handler = new SetLocationCalendarHandler(
-            context, fixture.Locations, new CalendarLoader(context, fixture.Locations),
+        var handler = new SetBranchCalendarHandler(
+            context, fixture.Branches, new CalendarLoader(context, fixture.Branches),
             fixture.Clock, fixture.CurrentUser, fixture.SqlErrors);
 
         return handler.HandleAsync(
-            new SetLocationCalendarCommand(
+            new SetBranchCalendarCommand(
                 locationId, false, new TimeOnly(9, 0), new TimeOnly(18, 0), null, null, 0, false,
-                [.. Enumerable.Range(0, 7).Select(day => new SetLocationCalendarCommand.Day(
+                [.. Enumerable.Range(0, 7).Select(day => new SetBranchCalendarCommand.Day(
                     (byte)day, day is >= 1 and <= 5, CalendarDayType.Standard,
                     null, null, null, null))],
                 []),

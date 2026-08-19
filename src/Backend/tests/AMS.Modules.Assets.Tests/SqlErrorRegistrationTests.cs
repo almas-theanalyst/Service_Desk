@@ -79,10 +79,10 @@ public sealed class SqlErrorRegistrationTests(AssetsFixture fixture)
         var error = fixture.SqlErrors.Translate(
             SharedKernel.Persistence.SqlErrorTranslator.DuplicateKeyInIndex,
             "Cannot insert duplicate key row in object 'Assets.AssetHolding' with unique index "
-            + "'UX_AssetHolding_AssetLocation'.");
+            + "'UX_AssetHolding_AssetBranch'.");
 
         error.ShouldNotBeNull();
-        error.Code.ShouldBe("Holding.AlreadyAtLocation");
+        error.Code.ShouldBe("Holding.AlreadyAtBranch");
     }
 
     [Fact]

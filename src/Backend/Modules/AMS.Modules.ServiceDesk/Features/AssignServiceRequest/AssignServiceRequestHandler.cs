@@ -91,7 +91,7 @@ public sealed class AssignServiceRequestHandler(
             if (next is not null)
             {
                 var minutes = await sla.OperationalMinutesAsync(
-                    ticket.LocationId, SlaClock.SinceLastCalculated(ticket), now,
+                    ticket.BranchId, SlaClock.SinceLastCalculated(ticket), now,
                     ticket.SlaPolicyId, ct);
 
                 SlaClock.Charge(ticket, current, next, now, minutes);

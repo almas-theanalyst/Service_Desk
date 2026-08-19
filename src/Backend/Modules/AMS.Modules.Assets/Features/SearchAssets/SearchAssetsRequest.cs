@@ -8,7 +8,7 @@ public sealed record SearchAssetsRequest(
     int? AssetTypeId,
     int? AssetClassId,
     int? AssetStatusId,
-    int? LocationId,
+    int? BranchId,
     int? EmployeeId,
     bool? IsBulk,
     bool? IncludeDeleted,

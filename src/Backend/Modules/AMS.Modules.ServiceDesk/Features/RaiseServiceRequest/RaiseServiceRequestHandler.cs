@@ -136,7 +136,7 @@ public sealed class RaiseServiceRequestHandler(
         // Null is an ordinary answer: a site with no SLA policy configured
         // still raises tickets, and a ticket with no due date is never overdue.
         var targets = await sla.ComputeTargetsAsync(
-            new SlaTargetRequest(priority, request.LocationId, now), ct);
+            new SlaTargetRequest(priority, request.BranchId, now), ct);
 
         var ticket = new ServiceRequest
         {
@@ -153,7 +153,7 @@ public sealed class RaiseServiceRequestHandler(
             ManualAssetText = request.ManualAssetText,
             RequestedByEmployeeId = request.RequestedByEmployeeId,
             OnBehalfOfEmployeeId = request.OnBehalfOfEmployeeId,
-            LocationId = request.LocationId,
+            BranchId = request.BranchId,
             AssignedTeamId = teamId,
             SlaPolicyId = targets?.SlaPolicyId,
             // Not the same as when it was raised. A ticket logged at ten at

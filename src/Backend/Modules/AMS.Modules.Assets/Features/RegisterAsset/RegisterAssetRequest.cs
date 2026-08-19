@@ -12,7 +12,7 @@ public sealed record RegisterAssetRequest(
     string? Make,
     string? Model,
     int AssetStatusId,
-    int? CurrentLocationId,
+    int? CurrentBranchId,
     int? DepartmentId,
     string? CostCenter,
     DateOnly? AcquisitionDate,

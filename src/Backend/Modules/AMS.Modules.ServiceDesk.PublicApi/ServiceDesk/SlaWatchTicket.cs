@@ -7,7 +7,7 @@ namespace AMS.Modules.ServiceDesk.PublicApi.ServiceDesk;
 /// <param name="Priority">Low, Medium, High or Critical.</param>
 /// <param name="StatusName">Where it is, for the message.</param>
 /// <param name="SlaPolicyId">Which policy judges it. Never null here — a ticket without one is not watched.</param>
-/// <param name="LocationId">The branch, whose calendar decides what a minute is.</param>
+/// <param name="BranchId">The branch, whose calendar decides what a minute is.</param>
 /// <param name="ResponseDueOnUtc">When somebody must have replied by.</param>
 /// <param name="ResolutionDueOnUtc">When it must be fixed by.</param>
 /// <param name="FirstResponseOnUtc">
@@ -28,7 +28,7 @@ public sealed record SlaWatchTicket(
     string Priority,
     string StatusName,
     int SlaPolicyId,
-    int? LocationId,
+    int? BranchId,
     DateTime? ResponseDueOnUtc,
     DateTime? ResolutionDueOnUtc,
     DateTime? FirstResponseOnUtc,

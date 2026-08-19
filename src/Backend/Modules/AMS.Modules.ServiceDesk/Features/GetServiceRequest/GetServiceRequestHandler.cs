@@ -119,7 +119,7 @@ public sealed class GetServiceRequestHandler(ServiceDeskDbContext db)
             ticket.ManualAssetText,
             ticket.RequestedByEmployeeId,
             ticket.OnBehalfOfEmployeeId,
-            ticket.LocationId,
+            ticket.BranchId,
             ticket.AssignedToUserId,
             ticket.AssignedTeamId,
             teamName,

@@ -58,9 +58,9 @@ public sealed class ReceiveMovementHandler(
         }
 
         // The asset moves through the contract, not through this module's
-        // context: Asset.CurrentLocationId lives in [Assets] (01 rule 4a).
-        var moved = await custody.ReceiveAtLocationAsync(
-            movement.AssetId, movement.ToLocationId, ct);
+        // context: Asset.CurrentBranchId lives in [Assets] (01 rule 4a).
+        var moved = await custody.ReceiveAtBranchAsync(
+            movement.AssetId, movement.ToBranchId, ct);
         if (!moved)
         {
             return Error.NotFound("Asset", movement.AssetId);
@@ -80,11 +80,11 @@ public sealed class ReceiveMovementHandler(
                 movement.AssetId,
                 "Received",
                 request.ReceiptRemarks is null
-                    ? $"Received at branch {movement.ToLocationId}."
-                    : $"Received at branch {movement.ToLocationId}: {request.ReceiptRemarks}",
+                    ? $"Received at branch {movement.ToBranchId}."
+                    : $"Received at branch {movement.ToBranchId}: {request.ReceiptRemarks}",
                 clock.UtcNow,
                 currentUser.Username,
-                LocationId: movement.ToLocationId,
+                BranchId: movement.ToBranchId,
                 MovementId: movement.Id),
             ct);
 
@@ -123,6 +123,6 @@ public sealed class ReceiveMovementHandler(
         }
 
         return new ReceiveMovementResponse(
-            movement.Id, movement.AssetId, movement.ToLocationId, batchComplete);
+            movement.Id, movement.AssetId, movement.ToBranchId, batchComplete);
     }
 }

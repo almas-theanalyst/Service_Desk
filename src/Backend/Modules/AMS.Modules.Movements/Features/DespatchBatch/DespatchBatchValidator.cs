@@ -18,9 +18,9 @@ public sealed class DespatchBatchValidator : AbstractValidator<DespatchBatchRequ
     public DespatchBatchValidator()
     {
         RuleFor(x => x.MovementType).NotEmpty().MaximumLength(20);
-        RuleFor(x => x.FromLocationId).GreaterThan(0);
-        RuleFor(x => x.ToLocationId).GreaterThan(0);
-        RuleFor(x => x.ToLocationId).NotEqual(x => x.FromLocationId)
+        RuleFor(x => x.FromBranchId).GreaterThan(0);
+        RuleFor(x => x.ToBranchId).GreaterThan(0);
+        RuleFor(x => x.ToBranchId).NotEqual(x => x.FromBranchId)
             .WithMessage("A consignment cannot be sent to the branch it is leaving.");
         // Held once on the consignment rather than repeated on each asset:
         // three rows carrying one invoice number is three chances to edit one.

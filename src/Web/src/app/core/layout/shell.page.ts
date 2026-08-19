@@ -49,6 +49,8 @@ export class ShellPage {
 
   /** The signed-in user, for the header. */
   protected readonly displayName = this.auth.displayName;
+  protected readonly username = computed(() => this.auth.session()?.username ?? '');
+  protected readonly capabilities = this.auth.capabilities;
 
   /** Phones: the drawer floats over the content instead of squeezing it. */
   protected readonly isHandset = mediaQuery(BREAKPOINT.handset);

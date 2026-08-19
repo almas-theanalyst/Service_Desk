@@ -78,7 +78,7 @@ public sealed class DeleteAssetHandler(
                     : $"Removed from the register: {request.Reason}",
                 clock.UtcNow,
                 currentUser.Username,
-                LocationId: asset.CurrentLocationId),
+                BranchId: asset.CurrentBranchId),
             ct);
 
         try

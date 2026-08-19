@@ -179,7 +179,7 @@ public sealed class AssetRegisterTests(AssetsFixture fixture)
     [Fact]
     public async Task A_branch_administrator_sees_their_own_branches_and_the_unplaced_stock()
     {
-        // Bulk lines have no single location and an asset in transit belongs to
+        // Bulk lines have no single branch and an asset in transit belongs to
         // neither end. Hiding those would make stock invisible to the only
         // people who could act on it.
         await fixture.ResetAsync();
@@ -481,7 +481,7 @@ public sealed class AssetRegisterTests(AssetsFixture fixture)
         context.AssetHoldings.Add(new Modules.Assets.Domain.AssetHolding
         {
             AssetId = assetId,
-            LocationId = locationId,
+            BranchId = locationId,
             OnHandQuantity = quantity,
             CreatedOnUtc = fixture.Clock.UtcNow,
             CreatedBy = "test",

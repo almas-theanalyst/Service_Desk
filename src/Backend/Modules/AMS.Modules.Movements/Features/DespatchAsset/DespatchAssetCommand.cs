@@ -8,8 +8,8 @@ namespace AMS.Modules.Movements.Features.DespatchAsset;
 public sealed record DespatchAssetCommand(
     int AssetId,
     string MovementType,
-    int FromLocationId,
-    int ToLocationId,
+    int FromBranchId,
+    int ToBranchId,
     decimal Quantity,
     int? HandoverId,
     string? CourierName,

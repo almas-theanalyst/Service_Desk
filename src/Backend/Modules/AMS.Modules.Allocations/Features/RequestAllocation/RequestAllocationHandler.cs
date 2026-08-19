@@ -48,7 +48,7 @@ public sealed class RequestAllocationHandler(
         {
             AssetId = request.AssetId,
             EmployeeId = request.EmployeeId,
-            LocationId = request.LocationId,
+            BranchId = request.BranchId,
             Status = ApprovalStatus.Pending,
             RequestedByUserId = currentUser.Id,
             RequestedOnUtc = clock.UtcNow,

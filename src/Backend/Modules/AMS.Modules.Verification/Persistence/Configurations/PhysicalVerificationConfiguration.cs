@@ -52,12 +52,12 @@ public sealed class PhysicalVerificationConfiguration : IEntityTypeConfiguration
             .HasFilter("[IsBulkCount] = 0")
             .HasDatabaseName("UX_PhysicalVerification_OnePerUnitAssetPerCycle");
 
-        builder.HasIndex(x => new { x.PhysicalVerificationCycleId, x.AssetId, x.LocationId })
+        builder.HasIndex(x => new { x.PhysicalVerificationCycleId, x.AssetId, x.BranchId })
             .IsUnique()
             .HasFilter("[IsBulkCount] = 1")
             .HasDatabaseName("UX_PhysicalVerification_OneBulkCountPerPlacePerCycle");
 
-        builder.HasIndex(x => new { x.LocationId, x.WorkingCondition })
+        builder.HasIndex(x => new { x.BranchId, x.WorkingCondition })
             .HasDatabaseName("IX_PhysicalVerification_Exceptions");
 
         builder.HasIndex(x => x.ClientCaptureId)

@@ -15,13 +15,13 @@ public sealed class ServiceLevelDbContext(DbContextOptions<ServiceLevelDbContext
 
     public DbSet<HolidayCalendar> HolidayCalendars => Set<HolidayCalendar>();
 
-    public DbSet<HolidayLocation> HolidayLocations => Set<HolidayLocation>();
+    public DbSet<HolidayBranch> HolidayBranches => Set<HolidayBranch>();
 
-    public DbSet<LocationOperationalDay> LocationOperationalDays => Set<LocationOperationalDay>();
+    public DbSet<BranchOperationalDay> BranchOperationalDays => Set<BranchOperationalDay>();
 
-    public DbSet<LocationOperationalHour> LocationOperationalHours => Set<LocationOperationalHour>();
+    public DbSet<BranchOperationalHour> BranchOperationalHours => Set<BranchOperationalHour>();
 
-    public DbSet<LocationSaturdayRule> LocationSaturdayRules => Set<LocationSaturdayRule>();
+    public DbSet<BranchSaturdayRule> BranchSaturdayRules => Set<BranchSaturdayRule>();
 
     public DbSet<SlaEscalation> SlaEscalations => Set<SlaEscalation>();
 

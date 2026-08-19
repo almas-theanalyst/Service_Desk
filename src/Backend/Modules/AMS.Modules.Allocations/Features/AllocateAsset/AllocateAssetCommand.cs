@@ -8,7 +8,7 @@ namespace AMS.Modules.Allocations.Features.AllocateAsset;
 public sealed record AllocateAssetCommand(
     int AssetId,
     int EmployeeId,
-    int? LocationId,
+    int? BranchId,
     DateOnly? ExpectedReturnDate,
     int? ApprovalId,
     string? Remarks) : ICommand<AllocateAssetResponse>;

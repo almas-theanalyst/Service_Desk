@@ -15,7 +15,7 @@ public sealed class HolidayCalendar
 
     public required string HolidayType { get; set; }
 
-    public bool AppliesToAllLocations { get; set; }
+    public bool AppliesToAllBranches { get; set; }
 
     public bool IsRecurringAnnually { get; set; }
 

@@ -67,7 +67,7 @@ public sealed class AllocateAssetHandler(
         {
             AssetId = request.AssetId,
             EmployeeId = request.EmployeeId,
-            LocationId = request.LocationId,
+            BranchId = request.BranchId,
             AllocatedOnUtc = clock.UtcNow,
             ExpectedReturnDate = request.ExpectedReturnDate,
             Remarks = request.Remarks,
@@ -106,7 +106,7 @@ public sealed class AllocateAssetHandler(
                     clock.UtcNow,
                     currentUser.Username,
                     EmployeeId: request.EmployeeId,
-                    LocationId: request.LocationId,
+                    BranchId: request.BranchId,
                     AllocationId: allocation.Id),
                 ct);
 

@@ -63,7 +63,7 @@ public sealed class CreateApprovalWorkflowHandler(
             VersionNumber = version + 1,
             Description = request.Description,
             ServiceTemplateId = request.ServiceTemplateId,
-            LocationId = request.LocationId,
+            BranchId = request.BranchId,
             Priority = request.Priority,
             // Not default yet, whatever was asked for: an unpublished default
             // would take the one live default slot
@@ -214,7 +214,7 @@ public sealed class CreateApprovalWorkflowHandler(
             ResolverType.Role when rule.ResolverRoleId is null => "a role",
             ResolverType.Capability when string.IsNullOrWhiteSpace(rule.ResolverCapabilityName)
                 => "a capability name",
-            ResolverType.LocationBranchAdmin when string.IsNullOrWhiteSpace(rule.ResolverCapabilityName)
+            ResolverType.BranchAdmin when string.IsNullOrWhiteSpace(rule.ResolverCapabilityName)
                 => "a capability name",
             ResolverType.CustomEmail when string.IsNullOrWhiteSpace(rule.ResolverEmail)
                 => "an e-mail address",

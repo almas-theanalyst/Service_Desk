@@ -17,7 +17,7 @@ public static class UpdateHolidayMapper
             request.HolidayName.Trim(),
             request.HolidayDate,
             string.IsNullOrWhiteSpace(request.HolidayType) ? HolidayType.Government : request.HolidayType.Trim(),
-            request.AppliesToAllLocations ?? false,
+            request.AppliesToAllBranches ?? false,
             request.IsRecurringAnnually ?? false,
             string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim(),
             request.IsActive ?? true);

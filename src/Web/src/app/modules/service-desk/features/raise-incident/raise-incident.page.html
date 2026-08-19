@@ -1,0 +1,232 @@
+<section class="incident-page">
+  <header class="incident-hero">
+    <div>
+      <p class="incident-hero__eyebrow">Service Desk</p>
+      <h1>Report an Incident</h1>
+      <p>Create and submit an IT support incident for an employee in your branch.</p>
+    </div>
+    <button class="button button--light" type="button" (click)="cancel()">
+      <i class="dx-icon dx-icon-chevronleft" aria-hidden="true"></i>
+      Back
+    </button>
+  </header>
+
+  @if (submittedTicket(); as ticketNumber) {
+    <aside class="success-banner" role="status">
+      <i class="dx-icon dx-icon-check" aria-hidden="true"></i>
+      <div>
+        <strong>Incident submitted successfully</strong>
+        <span>Your reference number is {{ ticketNumber }}.</span>
+      </div>
+    </aside>
+  }
+
+  <form class="incident-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="context-strip" aria-label="Request context">
+      <span><i class="dx-icon dx-icon-user"></i> {{ requester() }}</span>
+      <span><i class="dx-icon dx-icon-map"></i> {{ siteName() }}</span>
+      <span><i class="dx-icon dx-icon-clock"></i> New request · Open</span>
+    </div>
+    @if (loading()) {
+      <div class="loading-state" role="status">
+        <span class="loading-state__spinner"></span>
+        Loading your branch information…
+      </div>
+    }
+
+    <fieldset [disabled]="loading() || submitting()">
+      <section class="form-section">
+        <header class="form-section__header">
+          <span class="form-section__number">1</span>
+          <div>
+            <h2>Requester &amp; Asset Information</h2>
+            <p>Identify the employee and the affected asset.</p>
+          </div>
+        </header>
+
+        <div class="form-grid form-grid--two">
+          <label class="field">
+            <span>Requester</span>
+            <input [value]="requester()" readonly />
+          </label>
+          <label class="field">
+            <span>Organisation Name</span>
+            <input [value]="organization" readonly />
+          </label>
+          <label class="field">
+            <span>Username <b>*</b></span>
+            <select formControlName="employeeId" (change)="employeeChanged()">
+              <option [ngValue]="null">-- Select Employee --</option>
+              @for (employee of employees(); track employee.id) {
+                <option [ngValue]="employee.id">
+                  {{ employee.fullName }} ({{ employee.employeeCode }})
+                </option>
+              }
+            </select>
+            @if (invalid('employeeId')) {
+              <small class="field__error">Select an employee from your branch.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Asset(s)</span>
+            <select formControlName="assetId">
+              <option [ngValue]="null">
+                {{ loadingAssets() ? 'Loading assets…' : '-- Select Asset --' }}
+              </option>
+              @for (asset of assets(); track asset.id) {
+                <option [ngValue]="asset.id">
+                  {{ asset.assetNumber }} — {{ asset.assetName }}
+                </option>
+              }
+            </select>
+            @if (
+              form.controls.employeeId.value !== null && !loadingAssets() && assets().length === 0
+            ) {
+              <small class="field__hint">No currently assigned assets were found.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Manual Asset Entry</span>
+            <input
+              formControlName="manualAsset"
+              placeholder="Enter asset tag or details if not listed"
+            />
+          </label>
+          <label class="field">
+            <span>Mobile Number <b>*</b></span>
+            <input
+              formControlName="mobileNumber"
+              inputmode="tel"
+              placeholder="Enter contact number"
+            />
+            @if (invalid('mobileNumber')) {
+              <small class="field__error">Enter a valid contact number.</small>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <header class="form-section__header">
+          <span class="form-section__number">2</span>
+          <div>
+            <h2>Ticket Classification</h2>
+            <p>Classify the request and confirm its branch.</p>
+          </div>
+        </header>
+
+        <div class="form-grid form-grid--two">
+          <label class="field">
+            <span>Category <b>*</b></span>
+            <input formControlName="category" placeholder="Enter category" />
+            @if (invalid('category')) {
+              <small class="field__error">Category is required.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Subcategory <b>*</b></span>
+            <input formControlName="subCategory" placeholder="Enter subcategory" />
+            @if (invalid('subCategory')) {
+              <small class="field__error">Subcategory is required.</small>
+            }
+          </label>
+        </div>
+        <div class="form-grid form-grid--three">
+          <label class="field">
+            <span>Priority</span>
+            <select formControlName="priority">
+              @for (priority of priorities; track priority) {
+                <option [value]="priority">{{ priority }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <input value="Open" readonly />
+          </label>
+          <label class="field">
+            <span>Site</span>
+            <input [value]="siteName()" readonly />
+          </label>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <header class="form-section__header">
+          <span class="form-section__number">3</span>
+          <div>
+            <h2>Issue Details</h2>
+            <p>Give IT Support enough detail to begin work quickly.</p>
+          </div>
+        </header>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Subject <b>*</b></span>
+            <input formControlName="subject" placeholder="Enter a short issue summary" />
+            @if (invalid('subject')) {
+              <small class="field__error">Subject is required.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Description <b>*</b></span>
+            <textarea
+              formControlName="description"
+              rows="6"
+              placeholder="Explain what happened, when it started, and any troubleshooting already tried"
+            ></textarea>
+            @if (invalid('description')) {
+              <small class="field__error">Description is required.</small>
+            }
+          </label>
+          <div class="field">
+            <span>Attachments</span>
+            <label class="file-picker">
+              <i class="dx-icon dx-icon-attach" aria-hidden="true"></i>
+              <span>
+                <strong>Choose supporting files</strong>
+                <small>PNG, JPG, PDF, Word, Excel or TXT · maximum 5 files · 10 MB each</small>
+              </span>
+              <input
+                type="file"
+                multiple
+                accept=".png,.jpg,.jpeg,.pdf,.doc,.docx,.xls,.xlsx,.txt"
+                (change)="filesChanged($event)"
+              />
+            </label>
+            @if (files().length > 0) {
+              <ul class="file-list">
+                @for (file of files(); track file.name; let index = $index) {
+                  <li>
+                    <span>
+                      <i class="dx-icon dx-icon-doc"></i>
+                      <span class="file-list__detail">
+                        <strong>{{ file.name }}</strong>
+                        <small>{{ fileSize(file.size) }}</small>
+                      </span>
+                    </span>
+                    <button type="button" aria-label="Remove file" (click)="removeFile(index)">
+                      <i class="dx-icon dx-icon-close"></i>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      </section>
+
+      <footer class="form-actions">
+        <button class="button button--primary" type="submit" [disabled]="submitting()">
+          @if (submitting()) {
+            Submitting…
+          } @else {
+            Add Request
+          }
+        </button>
+        <button class="button" type="button" (click)="reset()">Reset</button>
+        <button class="button button--danger" type="button" (click)="cancel()">Cancel</button>
+      </footer>
+    </fieldset>
+  </form>
+</section>

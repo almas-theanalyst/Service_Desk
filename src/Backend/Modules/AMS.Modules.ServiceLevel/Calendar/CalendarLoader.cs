@@ -21,7 +21,7 @@ namespace AMS.Modules.ServiceLevel.Calendar;
 /// expects.
 /// </para>
 /// </remarks>
-public sealed class CalendarLoader(ServiceLevelDbContext db, ILocationDirectory locations)
+public sealed class CalendarLoader(ServiceLevelDbContext db, IBranchDirectory branches)
 {
     private readonly Dictionary<int, CalendarSnapshot> _cache = [];
 
@@ -36,11 +36,11 @@ public sealed class CalendarLoader(ServiceLevelDbContext db, ILocationDirectory 
             return cached;
         }
 
-        var timeZone = Resolve(await locations.TimeZoneOfAsync(locationId, ct));
+        var timeZone = Resolve(await branches.TimeZoneOfAsync(locationId, ct));
 
-        var hours = await db.LocationOperationalHours
+        var hours = await db.BranchOperationalHours
             .AsNoTracking()
-            .SingleOrDefaultAsync(h => h.LocationId == locationId && h.IsActive, ct);
+            .SingleOrDefaultAsync(h => h.BranchId == locationId && h.IsActive, ct);
 
         var holidays = await LoadHolidaysAsync(locationId, ct);
 
@@ -61,14 +61,14 @@ public sealed class CalendarLoader(ServiceLevelDbContext db, ILocationDirectory 
         }
         else
         {
-            var days = await db.LocationOperationalDays
+            var days = await db.BranchOperationalDays
                 .AsNoTracking()
-                .Where(d => d.LocationOperationalHourId == hours.Id)
+                .Where(d => d.BranchOperationalHourId == hours.Id)
                 .ToListAsync(ct);
 
-            var saturdays = await db.LocationSaturdayRules
+            var saturdays = await db.BranchSaturdayRules
                 .AsNoTracking()
-                .Where(s => s.LocationOperationalHourId == hours.Id && s.IsWorking)
+                .Where(s => s.BranchOperationalHourId == hours.Id && s.IsWorking)
                 .Select(s => (int)s.Occurrence)
                 .ToListAsync(ct);
 
@@ -103,9 +103,9 @@ public sealed class CalendarLoader(ServiceLevelDbContext db, ILocationDirectory 
     /// a fallback.
     /// </remarks>
     public async Task<bool> IsConfiguredAsync(int locationId, CancellationToken ct) =>
-        await db.LocationOperationalHours
+        await db.BranchOperationalHours
             .AsNoTracking()
-            .AnyAsync(h => h.LocationId == locationId && h.IsActive, ct);
+            .AnyAsync(h => h.BranchId == locationId && h.IsActive, ct);
 
     /// <summary>Forgets a branch, so the next read sees an edit.</summary>
     public void Forget(int locationId) => _cache.Remove(locationId);
@@ -120,7 +120,7 @@ public sealed class CalendarLoader(ServiceLevelDbContext db, ILocationDirectory 
     /// answer than a branch that silently never opens on Wednesdays.
     /// </remarks>
     private static CalendarDay Day(
-        IReadOnlyList<Domain.LocationOperationalDay> rows,
+        IReadOnlyList<Domain.BranchOperationalDay> rows,
         DayOfWeek day)
     {
         var row = rows.FirstOrDefault(d => d.DayOfWeek == (byte)day);
@@ -146,9 +146,9 @@ public sealed class CalendarLoader(ServiceLevelDbContext db, ILocationDirectory 
     /// attached to it.
     /// </summary>
     /// <remarks>
-    /// <c>AppliesToAllLocations</c> is stored rather than inferred from "no
-    /// rows in HolidayLocation", because an all-location holiday and a regional
-    /// holiday somebody forgot to attach locations to are different mistakes
+    /// <c>AppliesToAllBranches</c> is stored rather than inferred from "no
+    /// rows in HolidayBranch", because an all-branch holiday and a regional
+    /// holiday somebody forgot to attach branches to are different mistakes
     /// and must not look identical. This reads the flag.
     /// </remarks>
     private async Task<(HashSet<DateOnly> Fixed, HashSet<(int, int)> Recurring)>
@@ -157,9 +157,9 @@ public sealed class CalendarLoader(ServiceLevelDbContext db, ILocationDirectory 
         var rows = await db.HolidayCalendars
             .AsNoTracking()
             .Where(h => h.IsActive)
-            .Where(h => h.AppliesToAllLocations
-                || db.HolidayLocations.Any(
-                    l => l.HolidayCalendarId == h.Id && l.LocationId == locationId))
+            .Where(h => h.AppliesToAllBranches
+                || db.HolidayBranches.Any(
+                    l => l.HolidayCalendarId == h.Id && l.BranchId == locationId))
             .Select(h => new
             {
                 h.HolidayDate,

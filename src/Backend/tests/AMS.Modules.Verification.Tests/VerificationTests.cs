@@ -176,7 +176,7 @@ public sealed class VerificationTests(VerificationFixture fixture)
         await SubmitAsync(10, locationId: 7, holderEmployeeId: 501);
 
         var row = (await SearchAsync()).Value.Rows.Single();
-        row.LocationId.ShouldBe(7);
+        row.BranchId.ShouldBe(7);
         row.HolderEmployeeId.ShouldBe(501);
     }
 
@@ -189,7 +189,7 @@ public sealed class VerificationTests(VerificationFixture fixture)
         await SubmitAsync(10);
 
         var row = (await SearchAsync()).Value.Rows.Single();
-        row.LocationId.ShouldBe(1);
+        row.BranchId.ShouldBe(1);
         row.HolderEmployeeId.ShouldBe(500);
     }
 
@@ -304,7 +304,7 @@ public sealed class VerificationTests(VerificationFixture fixture)
     [Fact]
     public async Task A_bulk_count_has_to_say_where_it_was_counted()
     {
-        // The uniqueness rule for a count is per PLACE. With no location,
+        // The uniqueness rule for a count is per PLACE. With no branch,
         // counting the same line at four branches would look like one place
         // counted four times.
         await fixture.ResetAsync();

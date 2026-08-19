@@ -44,7 +44,7 @@ public sealed class SlaEscalationMonitor(
     /// <remarks>
     /// <c>SlaEscalation</c> has a <c>RecipientType</c> of BranchAdmin but no
     /// capability column to say which capability makes somebody one — unlike
-    /// the approval workflow's <c>LocationBranchAdmin</c> rule, which carries
+    /// the approval workflow's <c>BranchAdmin</c> rule, which carries
     /// its own. So the module picks the capability that defines the role FOR
     /// TICKETS: whoever may work them at that branch is who an unworked ticket
     /// escalates to.
@@ -203,7 +203,7 @@ public sealed class SlaEscalationMonitor(
             return dueOnUtc.AddMinutes(extra);
         }
 
-        var calendar = await calendars.LoadAsync(ticket.LocationId ?? 0, ct);
+        var calendar = await calendars.LoadAsync(ticket.BranchId ?? 0, ct);
 
         return OperationalCalendar.AddOperationalMinutes(
             SlaCalendar.AsSeenBy(calendar, policy), dueOnUtc, extra);
@@ -225,7 +225,7 @@ public sealed class SlaEscalationMonitor(
             ct),
 
         EscalationRecipient.BranchAdmin => From(
-            await users.WithCapabilityAsync(BranchAdminCapability, ticket.LocationId, ct)),
+            await users.WithCapabilityAsync(BranchAdminCapability, ticket.BranchId, ct)),
 
         EscalationRecipient.Manager => await ManagerAsync(ticket, ct),
 

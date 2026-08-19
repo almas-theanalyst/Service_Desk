@@ -16,6 +16,8 @@
       [class.shell__nav--floating]="isHandset()"
       [compact]="!isHandset() && !navOpened()"
       [badges]="navBadges()"
+      [username]="username()"
+      [capabilities]="capabilities()"
       (navigated)="onNavigated()"
     ></ams-side-nav>
   </div>

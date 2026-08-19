@@ -4,7 +4,7 @@ namespace AMS.Modules.Transfers.Domain;
 /// <remarks>
 /// Constrained by CK_AssetTransferRequest_TypePair, which pairs each type with
 /// the destination column it requires — so a Branch transfer with no
-/// ToLocationId is refused by the database, not just by a form.
+/// ToBranchId is refused by the database, not just by a form.
 /// </remarks>
 public static class TransferType
 {

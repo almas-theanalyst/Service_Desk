@@ -5,10 +5,60 @@ import { AuthApi } from './auth.api';
 import type { Session, SignInResponse, VerifyMfaCodeResponse } from './auth.models';
 
 const SESSION_KEY = 'ams.session';
+const CAPABILITY_CLAIM = 'ams:cap';
+const EMPLOYEE_CLAIM = 'ams:eid';
+const BRANCH_CLAIM = 'ams:branch';
+const ALL_BRANCHES_CLAIM = 'ams:all-branches';
+
+function readClaims(accessToken: string | undefined): Record<string, unknown> {
+  if (!accessToken) {
+    return {};
+  }
+
+  try {
+    const payload = accessToken.split('.')[1];
+    if (!payload) {
+      return {};
+    }
+
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='))) as Record<
+      string,
+      unknown
+    >;
+  } catch {
+    return {};
+  }
+}
+
+function readCapabilities(accessToken: string | undefined): readonly string[] {
+  const value = readClaims(accessToken)[CAPABILITY_CLAIM];
+  if (typeof value === 'string') {
+    return [value];
+  }
+
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function readNumberClaim(accessToken: string | undefined, claim: string): number | null {
+  const value = readClaims(accessToken)[claim];
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function readNumberClaims(accessToken: string | undefined, claim: string): readonly number[] {
+  const value = readClaims(accessToken)[claim];
+  const values = Array.isArray(value) ? value : value === undefined ? [] : [value];
+  return values
+    .map((item) => (typeof item === 'number' ? item : Number(item)))
+    .filter((item) => Number.isInteger(item) && item > 0);
+}
 
 function load(): Session | null {
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
+    const raw = sessionStorage.getItem(SESSION_KEY);
     if (raw === null) {
       return null;
     }
@@ -22,9 +72,9 @@ function load(): Session | null {
 function save(session: Session | null): void {
   try {
     if (session === null) {
-      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
     } else {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     }
   } catch {
     // Private mode: the session simply does not outlive the tab.
@@ -61,6 +111,22 @@ export class AuthStore {
   });
 
   readonly displayName = computed(() => this.sessionState()?.displayName ?? '');
+  readonly capabilities = computed(() => readCapabilities(this.sessionState()?.accessToken));
+  readonly employeeId = computed(() =>
+    readNumberClaim(this.sessionState()?.accessToken, EMPLOYEE_CLAIM),
+  );
+  readonly branchIds = computed(() =>
+    readNumberClaims(this.sessionState()?.accessToken, BRANCH_CLAIM),
+  );
+  readonly hasAllBranches = computed(() => {
+    const value = readClaims(this.sessionState()?.accessToken)[ALL_BRANCHES_CLAIM];
+    return value === true || value === 'true';
+  });
+
+  hasCapabilities(required: readonly string[]): boolean {
+    const granted = new Set(this.capabilities());
+    return required.every((capability) => granted.has(capability));
+  }
 
   /** True when the signed-in user must change their password before anything else. */
   readonly mustChangePassword = computed(() => this.sessionState()?.mustChangePassword ?? false);
@@ -124,7 +190,7 @@ export class AuthStore {
    * Confirms a restored session against the server, and takes the server's word
    * for the display name and the password flag.
    *
-   * A token in localStorage proves only that a sign-in once succeeded. It says
+   * A token in sessionStorage proves only that a sign-in once succeeded. It says
    * nothing about whether the account has since been locked, or the password
    * reset, or the token revoked — and the client's own expiry check cannot know
    * any of that. A 401 here is handled by the interceptor, which ends the

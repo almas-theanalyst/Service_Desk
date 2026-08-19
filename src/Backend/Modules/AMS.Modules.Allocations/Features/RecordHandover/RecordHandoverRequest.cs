@@ -4,7 +4,7 @@ namespace AMS.Modules.Allocations.Features.RecordHandover;
 /// The HTTP wire shape. Never a domain entity in either direction (docs/01 §3).
 /// </summary>
 public sealed record RecordHandoverRequest(
-    int BranchLocationId,
+    int BranchId,
     string ReturnCondition,
     string Remarks,
     IReadOnlyList<string>? ImagePaths);

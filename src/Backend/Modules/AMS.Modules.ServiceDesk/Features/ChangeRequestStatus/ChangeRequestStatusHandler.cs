@@ -84,7 +84,7 @@ public sealed class ChangeRequestStatusHandler(
         // working week. This is what makes "a ticket held over a weekend
         // consumes nothing" true rather than aspirational.
         var minutes = await sla.OperationalMinutesAsync(
-            ticket.LocationId, SlaClock.SinceLastCalculated(ticket), now, ticket.SlaPolicyId, ct);
+            ticket.BranchId, SlaClock.SinceLastCalculated(ticket), now, ticket.SlaPolicyId, ct);
 
         SlaClock.Charge(ticket, current, target, now, minutes);
 

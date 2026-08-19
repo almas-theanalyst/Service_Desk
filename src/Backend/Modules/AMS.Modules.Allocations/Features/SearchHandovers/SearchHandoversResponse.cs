@@ -14,7 +14,7 @@ public sealed record SearchHandoversResponse(
     /// <param name="AllocationId">The allocation it closed.</param>
     /// <param name="AssetId">The asset. Id only.</param>
     /// <param name="FromEmployeeId">Who gave it back.</param>
-    /// <param name="BranchLocationId">Which store is holding it.</param>
+    /// <param name="BranchId">Which store is holding it.</param>
     /// <param name="Status">HandedOver, InTransitToHo, ReceivedAtHo or Cancelled.</param>
     /// <param name="ReturnCondition">Good, MinorDamage, Damaged, NotWorking or Missing.</param>
     /// <param name="Remarks">Mandatory. What state it came back in, in words.</param>
@@ -25,7 +25,7 @@ public sealed record SearchHandoversResponse(
         int AllocationId,
         int AssetId,
         int FromEmployeeId,
-        int BranchLocationId,
+        int BranchId,
         string Status,
         string ReturnCondition,
         string Remarks,

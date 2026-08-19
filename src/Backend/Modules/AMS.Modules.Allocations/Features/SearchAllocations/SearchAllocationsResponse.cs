@@ -13,7 +13,7 @@ public sealed record SearchAllocationsResponse(
     /// <param name="Id">The allocation.</param>
     /// <param name="AssetId">The asset. Id only.</param>
     /// <param name="EmployeeId">Who is accountable.</param>
-    /// <param name="LocationId">The branch.</param>
+    /// <param name="BranchId">The branch.</param>
     /// <param name="AllocatedOnUtc">When it was issued.</param>
     /// <param name="ExpectedReturnDate">For a temporary issue. Null means indefinite.</param>
     /// <param name="ReturnRequestedOnUtc">When the employee asked to give it back.</param>
@@ -27,7 +27,7 @@ public sealed record SearchAllocationsResponse(
         int Id,
         int AssetId,
         int EmployeeId,
-        int? LocationId,
+        int? BranchId,
         DateTime AllocatedOnUtc,
         DateOnly? ExpectedReturnDate,
         DateTime? ReturnRequestedOnUtc,

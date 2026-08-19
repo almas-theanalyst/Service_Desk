@@ -6,5 +6,5 @@ namespace AMS.Modules.Allocations.Features.RequestAllocation;
 public sealed record RequestAllocationRequest(
     int AssetId,
     int EmployeeId,
-    int? LocationId,
+    int? BranchId,
     string? Remarks);

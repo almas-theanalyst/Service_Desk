@@ -7,7 +7,7 @@ public sealed record CreateApprovalWorkflowRequest(
     string WorkflowName,
     string? Description,
     int? ServiceTemplateId,
-    int? LocationId,
+    int? BranchId,
     string? Priority,
     bool? IsDefault,
     IReadOnlyList<CreateApprovalWorkflowRequest.Stage> Stages)

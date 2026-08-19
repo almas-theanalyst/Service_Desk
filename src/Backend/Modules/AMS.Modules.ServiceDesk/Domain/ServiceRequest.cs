@@ -33,7 +33,7 @@ public sealed class ServiceRequest
 
     public int? OnBehalfOfEmployeeId { get; set; }
 
-    public int? LocationId { get; set; }
+    public int? BranchId { get; set; }
 
     public int? AssignedToUserId { get; set; }
 

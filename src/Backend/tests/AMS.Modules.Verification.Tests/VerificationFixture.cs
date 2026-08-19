@@ -85,7 +85,7 @@ public sealed class VerificationFixture : IAsyncLifetime
         .Register("UX_PhysicalVerification_OnePerUnitAssetPerCycle", "Verification.AlreadyVerified",
             "Somebody has already verified this asset in the current cycle.")
         .Register("UX_PhysicalVerification_OneBulkCountPerPlacePerCycle", "Verification.AlreadyCounted",
-            "This line has already been counted at that location in the current cycle.");
+            "This line has already been counted at that branch in the current cycle.");
 
     public async ValueTask InitializeAsync()
     {

@@ -1,7 +1,7 @@
 namespace AMS.Modules.ServiceLevel.Calendar;
 
 /// <summary>One branch's calendar, flattened into what the arithmetic needs.</summary>
-/// <param name="LocationId">The branch.</param>
+/// <param name="BranchId">The branch.</param>
 /// <param name="TimeZone">
 /// Where it stands. Everything in this record is LOCAL to it; the only instants
 /// in this module are the ones crossing its edge.
@@ -23,7 +23,7 @@ namespace AMS.Modules.ServiceLevel.Calendar;
 /// <param name="FixedHolidays">Dates that are not worked, this year.</param>
 /// <param name="RecurringHolidays">Month and day pairs that are not worked, any year.</param>
 public sealed record CalendarSnapshot(
-    int LocationId,
+    int BranchId,
     TimeZoneInfo TimeZone,
     bool IsRoundTheClock,
     TimeOnly StandardStart,
@@ -88,7 +88,7 @@ public sealed record CalendarDay(
     TimeOnly? BreakStart,
     TimeOnly? BreakEnd);
 
-/// <summary>How a weekday gets its hours. CK_LocationOperationalDay_DayType.</summary>
+/// <summary>How a weekday gets its hours. CK_BranchOperationalDay_DayType.</summary>
 public static class CalendarDayType
 {
     /// <summary>Inherit the standard window, as it stands now.</summary>

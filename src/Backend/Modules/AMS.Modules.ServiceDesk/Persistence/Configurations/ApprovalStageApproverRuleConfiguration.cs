@@ -14,8 +14,8 @@ public sealed class ApprovalStageApproverRuleConfiguration : IEntityTypeConfigur
     {
         builder.ToTable("ApprovalStageApproverRule", table =>
         {
-            table.HasCheckConstraint("CK_ApprovalStageApproverRule_ResolverType", "([ResolverType] IN ( N'User', N'Role', N'Capability', N'EmployeeManager', N'RequesterManager', N'LocationBranchAdmin', N'CustomEmail' ))");
-            table.HasCheckConstraint("CK_ApprovalStageApproverRule_Value", "( ([ResolverType] = N'User' AND [ResolverUserId] IS NOT NULL) OR ([ResolverType] = N'Role' AND [ResolverRoleId] IS NOT NULL) OR ([ResolverType] = N'Capability' AND [ResolverCapabilityName] IS NOT NULL) OR ([ResolverType] = N'EmployeeManager') OR ([ResolverType] = N'RequesterManager') OR ([ResolverType] = N'LocationBranchAdmin' AND [ResolverCapabilityName] IS NOT NULL) OR ([ResolverType] = N'CustomEmail' AND [ResolverEmail] IS NOT NULL) )");
+            table.HasCheckConstraint("CK_ApprovalStageApproverRule_ResolverType", "([ResolverType] IN ( N'User', N'Role', N'Capability', N'EmployeeManager', N'RequesterManager', N'BranchAdmin', N'CustomEmail' ))");
+            table.HasCheckConstraint("CK_ApprovalStageApproverRule_Value", "( ([ResolverType] = N'User' AND [ResolverUserId] IS NOT NULL) OR ([ResolverType] = N'Role' AND [ResolverRoleId] IS NOT NULL) OR ([ResolverType] = N'Capability' AND [ResolverCapabilityName] IS NOT NULL) OR ([ResolverType] = N'EmployeeManager') OR ([ResolverType] = N'RequesterManager') OR ([ResolverType] = N'BranchAdmin' AND [ResolverCapabilityName] IS NOT NULL) OR ([ResolverType] = N'CustomEmail' AND [ResolverEmail] IS NOT NULL) )");
         });
 
         builder.HasKey(x => x.Id).HasName("PK_ApprovalStageApproverRule");

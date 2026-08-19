@@ -22,9 +22,9 @@ public sealed record SearchAssetsResponse(
     /// <param name="StatusName">Where it is in its life.</param>
     /// <param name="Make">Promoted onto the asset in Revision 3: a chair has a make too.</param>
     /// <param name="Model">As above.</param>
-    /// <param name="CurrentLocationId">
+    /// <param name="CurrentBranchId">
     /// The branch holding it, <b>id only</b>. Null on a bulk line, which has no
-    /// single location — its balances live in AssetHolding, one per place.
+    /// single branch — its balances live in AssetHolding, one per place.
     ///
     /// An id and not a name because <c>[Organization]</c> is another module:
     /// rule 2 forbids the join and there is no read contract to ask through.
@@ -50,7 +50,7 @@ public sealed record SearchAssetsResponse(
         string StatusName,
         string? Make,
         string? Model,
-        int? CurrentLocationId,
+        int? CurrentBranchId,
         int? CurrentEmployeeId,
         bool IsBulk,
         decimal Quantity,

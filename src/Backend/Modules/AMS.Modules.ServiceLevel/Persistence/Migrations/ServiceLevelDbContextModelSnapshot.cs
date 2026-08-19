@@ -23,6 +23,211 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.BranchOperationalDay", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BranchOperationalHourId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly?>("BreakEndTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly?>("BreakStartTime")
+                        .HasColumnType("time");
+
+                    b.Property<byte>("DayOfWeek")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("DayType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<TimeOnly?>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<bool>("IsWorkingDay")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id")
+                        .HasName("PK_BranchOperationalDay");
+
+                    b.HasIndex("BranchOperationalHourId", "DayOfWeek")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BranchOperationalDay_Day");
+
+                    b.ToTable("BranchOperationalDay", "ServiceLevel", t =>
+                        {
+                            t.HasCheckConstraint("CK_BranchOperationalDay_CustomBreak", "(([BreakStartTime] IS NULL AND [BreakEndTime] IS NULL) OR ([BreakStartTime] IS NOT NULL AND [BreakEndTime] IS NOT NULL AND [BreakEndTime] > [BreakStartTime]))");
+
+                            t.HasCheckConstraint("CK_BranchOperationalDay_CustomTimes", "([DayType] <> N'Custom' OR ([StartTime] IS NOT NULL AND [EndTime] IS NOT NULL AND [EndTime] > [StartTime]))");
+
+                            t.HasCheckConstraint("CK_BranchOperationalDay_DayOfWeek", "([DayOfWeek] BETWEEN 0 AND 6)");
+
+                            t.HasCheckConstraint("CK_BranchOperationalDay_DayType", "([DayType] IN (N'Standard', N'Custom', N'TwentyFourHour'))");
+                        });
+                });
+
+            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.BranchOperationalHour", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly?>("BreakEndTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly?>("BreakStartTime")
+                        .HasColumnType("time");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()", "DF_BranchOperationalHour_ConcurrencyStamp");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DeferFinalMinutes")
+                        .HasColumnType("int")
+                        .HasDefaultValueSql("30", "DF_BranchOperationalHour_DeferFinalMinutes");
+
+                    b.Property<bool>("DeferNewTicketsOnFriday")
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_BranchOperationalHour_DeferOnFriday");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRoundTheClock")
+                        .HasColumnType("bit")
+                        .HasDefaultValueSql("0", "DF_BranchOperationalHour_IsRoundTheClock");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<TimeOnly>("StandardEndTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("StandardStartTime")
+                        .HasColumnType("time");
+
+                    b.Property<DateTime>("SysEndTime")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysEndTime");
+
+                    b.Property<DateTime>("SysStartTime")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("SysStartTime");
+
+                    b.HasKey("Id")
+                        .HasName("PK_BranchOperationalHour");
+
+                    b.HasIndex("BranchId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BranchOperationalHour_Branch");
+
+                    b.ToTable("BranchOperationalHour", "ServiceLevel", t =>
+                        {
+                            t.HasCheckConstraint("CK_BranchOperationalHour_BreakInside", "([IsRoundTheClock] = 1 OR [BreakStartTime] IS NULL OR ([BreakStartTime] >= [StandardStartTime] AND [BreakEndTime] <= [StandardEndTime]))");
+
+                            t.HasCheckConstraint("CK_BranchOperationalHour_BreakPair", "(([BreakStartTime] IS NULL AND [BreakEndTime] IS NULL) OR ([BreakStartTime] IS NOT NULL AND [BreakEndTime] IS NOT NULL AND [BreakEndTime] > [BreakStartTime]))");
+
+                            t.HasCheckConstraint("CK_BranchOperationalHour_DeferMinutes", "([DeferFinalMinutes] BETWEEN 0 AND 480)");
+
+                            t.HasCheckConstraint("CK_BranchOperationalHour_Window", "([IsRoundTheClock] = 1 OR [StandardEndTime] > [StandardStartTime])");
+                        });
+
+                    b.ToTable(tb => tb.IsTemporal(ttb =>
+                            {
+                                ttb.UseHistoryTable("BranchOperationalHourHistory", "ServiceLevel");
+                                ttb
+                                    .HasPeriodStart("SysStartTime")
+                                    .HasColumnName("SysStartTime");
+                                ttb
+                                    .HasPeriodEnd("SysEndTime")
+                                    .HasColumnName("SysEndTime");
+                            }));
+                });
+
+            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.BranchSaturdayRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BranchOperationalHourId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsWorking")
+                        .HasColumnType("bit");
+
+                    b.Property<byte>("Occurrence")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_BranchSaturdayRule");
+
+                    b.HasIndex("BranchOperationalHourId", "Occurrence")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BranchSaturdayRule_Occurrence");
+
+                    b.ToTable("BranchSaturdayRule", "ServiceLevel", t =>
+                        {
+                            t.HasCheckConstraint("CK_BranchSaturdayRule_Occurrence", "([Occurrence] BETWEEN 1 AND 5)");
+                        });
+                });
+
+            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.HolidayBranch", b =>
+                {
+                    b.Property<int>("HolidayCalendarId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("HolidayCalendarId", "BranchId")
+                        .HasName("PK_HolidayBranch");
+
+                    b.HasIndex("BranchId")
+                        .HasDatabaseName("IX_HolidayBranch_BranchId");
+
+                    b.ToTable("HolidayBranch", "ServiceLevel");
+                });
+
             modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.HolidayCalendar", b =>
                 {
                     b.Property<int>("Id")
@@ -31,7 +236,7 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("AppliesToAllLocations")
+                    b.Property<bool>("AppliesToAllBranches")
                         .HasColumnType("bit");
 
                     b.Property<string>("CreatedBy")
@@ -61,7 +266,6 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsRecurringAnnually")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_HolidayCalendar_IsRecurring");
 
@@ -102,214 +306,6 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                             t.HasCheckConstraint("CK_HolidayCalendar_Year", "([HolidayYear] BETWEEN 2000 AND 2100)");
 
                             t.HasCheckConstraint("CK_HolidayCalendar_YearMatchesDate", "([HolidayYear] = YEAR([HolidayDate]))");
-                        });
-                });
-
-            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.HolidayLocation", b =>
-                {
-                    b.Property<int>("HolidayCalendarId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("CreatedOnUtc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("HolidayCalendarId", "LocationId")
-                        .HasName("PK_HolidayLocation");
-
-                    b.HasIndex("LocationId")
-                        .HasDatabaseName("IX_HolidayLocation_LocationId");
-
-                    b.ToTable("HolidayLocation", "ServiceLevel");
-                });
-
-            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.LocationOperationalDay", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<TimeOnly?>("BreakEndTime")
-                        .HasColumnType("time");
-
-                    b.Property<TimeOnly?>("BreakStartTime")
-                        .HasColumnType("time");
-
-                    b.Property<byte>("DayOfWeek")
-                        .HasColumnType("tinyint");
-
-                    b.Property<string>("DayType")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<TimeOnly?>("EndTime")
-                        .HasColumnType("time");
-
-                    b.Property<bool>("IsWorkingDay")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("LocationOperationalHourId")
-                        .HasColumnType("int");
-
-                    b.Property<TimeOnly?>("StartTime")
-                        .HasColumnType("time");
-
-                    b.HasKey("Id")
-                        .HasName("PK_LocationOperationalDay");
-
-                    b.HasIndex("LocationOperationalHourId", "DayOfWeek")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LocationOperationalDay_Day");
-
-                    b.ToTable("LocationOperationalDay", "ServiceLevel", t =>
-                        {
-                            t.HasCheckConstraint("CK_LocationOperationalDay_CustomBreak", "(([BreakStartTime] IS NULL AND [BreakEndTime] IS NULL) OR ([BreakStartTime] IS NOT NULL AND [BreakEndTime] IS NOT NULL AND [BreakEndTime] > [BreakStartTime]))");
-
-                            t.HasCheckConstraint("CK_LocationOperationalDay_CustomTimes", "([DayType] <> N'Custom' OR ([StartTime] IS NOT NULL AND [EndTime] IS NOT NULL AND [EndTime] > [StartTime]))");
-
-                            t.HasCheckConstraint("CK_LocationOperationalDay_DayOfWeek", "([DayOfWeek] BETWEEN 0 AND 6)");
-
-                            t.HasCheckConstraint("CK_LocationOperationalDay_DayType", "([DayType] IN (N'Standard', N'Custom', N'TwentyFourHour'))");
-                        });
-                });
-
-            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.LocationOperationalHour", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<TimeOnly?>("BreakEndTime")
-                        .HasColumnType("time");
-
-                    b.Property<TimeOnly?>("BreakStartTime")
-                        .HasColumnType("time");
-
-                    b.Property<Guid>("ConcurrencyStamp")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasDefaultValueSql("NEWID()", "DF_LocationOperationalHour_ConcurrencyStamp");
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("CreatedOnUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("DeferFinalMinutes")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValueSql("30", "DF_LocationOperationalHour_DeferFinalMinutes");
-
-                    b.Property<bool>("DeferNewTicketsOnFriday")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValueSql("0", "DF_LocationOperationalHour_DeferOnFriday");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsRoundTheClock")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValueSql("0", "DF_LocationOperationalHour_IsRoundTheClock");
-
-                    b.Property<int>("LocationId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ModifiedBy")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime?>("ModifiedOnUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<TimeOnly>("StandardEndTime")
-                        .HasColumnType("time");
-
-                    b.Property<TimeOnly>("StandardStartTime")
-                        .HasColumnType("time");
-
-                    b.Property<DateTime>("SysEndTime")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("datetime2")
-                        .HasColumnName("SysEndTime");
-
-                    b.Property<DateTime>("SysStartTime")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("datetime2")
-                        .HasColumnName("SysStartTime");
-
-                    b.HasKey("Id")
-                        .HasName("PK_LocationOperationalHour");
-
-                    b.HasIndex("LocationId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LocationOperationalHour_Location");
-
-                    b.ToTable("LocationOperationalHour", "ServiceLevel", t =>
-                        {
-                            t.HasCheckConstraint("CK_LocationOperationalHour_BreakInside", "([IsRoundTheClock] = 1 OR [BreakStartTime] IS NULL OR ([BreakStartTime] >= [StandardStartTime] AND [BreakEndTime] <= [StandardEndTime]))");
-
-                            t.HasCheckConstraint("CK_LocationOperationalHour_BreakPair", "(([BreakStartTime] IS NULL AND [BreakEndTime] IS NULL) OR ([BreakStartTime] IS NOT NULL AND [BreakEndTime] IS NOT NULL AND [BreakEndTime] > [BreakStartTime]))");
-
-                            t.HasCheckConstraint("CK_LocationOperationalHour_DeferMinutes", "([DeferFinalMinutes] BETWEEN 0 AND 480)");
-
-                            t.HasCheckConstraint("CK_LocationOperationalHour_Window", "([IsRoundTheClock] = 1 OR [StandardEndTime] > [StandardStartTime])");
-                        });
-
-                    b.ToTable(tb => tb.IsTemporal(ttb =>
-                            {
-                                ttb.UseHistoryTable("LocationOperationalHourHistory", "ServiceLevel");
-                                ttb
-                                    .HasPeriodStart("SysStartTime")
-                                    .HasColumnName("SysStartTime");
-                                ttb
-                                    .HasPeriodEnd("SysEndTime")
-                                    .HasColumnName("SysEndTime");
-                            }));
-                });
-
-            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.LocationSaturdayRule", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("IsWorking")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("LocationOperationalHourId")
-                        .HasColumnType("int");
-
-                    b.Property<byte>("Occurrence")
-                        .HasColumnType("tinyint");
-
-                    b.HasKey("Id")
-                        .HasName("PK_LocationSaturdayRule");
-
-                    b.HasIndex("LocationOperationalHourId", "Occurrence")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LocationSaturdayRule_Occurrence");
-
-                    b.ToTable("LocationSaturdayRule", "ServiceLevel", t =>
-                        {
-                            t.HasCheckConstraint("CK_LocationSaturdayRule_Occurrence", "([Occurrence] BETWEEN 1 AND 5)");
                         });
                 });
 
@@ -489,7 +485,6 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("NearDueWarningMinutes")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValueSql("30", "DF_SlaPolicy_NearDueWarningMinutes");
 
@@ -507,17 +502,14 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("RespectHolidays")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("1", "DF_SlaPolicy_RespectHolidays");
 
                     b.Property<bool>("RespectOperationalHours")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("1", "DF_SlaPolicy_RespectOperationalHours");
 
                     b.Property<bool>("RespectWeekends")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("1", "DF_SlaPolicy_RespectWeekends");
 
@@ -569,34 +561,34 @@ namespace AMS.Modules.ServiceLevel.Persistence.Migrations
                             }));
                 });
 
-            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.HolidayLocation", b =>
+            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.BranchOperationalDay", b =>
+                {
+                    b.HasOne("AMS.Modules.ServiceLevel.Domain.BranchOperationalHour", null)
+                        .WithMany()
+                        .HasForeignKey("BranchOperationalHourId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_BranchOperationalDay_BranchOperationalHour_BranchOperationalHourId");
+                });
+
+            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.BranchSaturdayRule", b =>
+                {
+                    b.HasOne("AMS.Modules.ServiceLevel.Domain.BranchOperationalHour", null)
+                        .WithMany()
+                        .HasForeignKey("BranchOperationalHourId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_BranchSaturdayRule_BranchOperationalHour_BranchOperationalHourId");
+                });
+
+            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.HolidayBranch", b =>
                 {
                     b.HasOne("AMS.Modules.ServiceLevel.Domain.HolidayCalendar", null)
                         .WithMany()
                         .HasForeignKey("HolidayCalendarId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("FK_HolidayLocation_HolidayCalendar_HolidayCalendarId");
-                });
-
-            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.LocationOperationalDay", b =>
-                {
-                    b.HasOne("AMS.Modules.ServiceLevel.Domain.LocationOperationalHour", null)
-                        .WithMany()
-                        .HasForeignKey("LocationOperationalHourId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_LocationOperationalDay_LocationOperationalHour_LocationOperationalHourId");
-                });
-
-            modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.LocationSaturdayRule", b =>
-                {
-                    b.HasOne("AMS.Modules.ServiceLevel.Domain.LocationOperationalHour", null)
-                        .WithMany()
-                        .HasForeignKey("LocationOperationalHourId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_LocationSaturdayRule_LocationOperationalHour_LocationOperationalHourId");
+                        .HasConstraintName("FK_HolidayBranch_HolidayCalendar_HolidayCalendarId");
                 });
 
             modelBuilder.Entity("AMS.Modules.ServiceLevel.Domain.SlaEscalation", b =>

@@ -21,9 +21,9 @@ public sealed class AssetEvent
 
     public string? EmployeeNameSnapshot { get; set; }
 
-    public int? LocationId { get; set; }
+    public int? BranchId { get; set; }
 
-    public string? LocationNameSnapshot { get; set; }
+    public string? BranchNameSnapshot { get; set; }
 
     public int? AllocationId { get; set; }
 

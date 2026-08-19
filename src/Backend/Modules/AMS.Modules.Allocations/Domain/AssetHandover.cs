@@ -13,7 +13,7 @@ public sealed class AssetHandover
 
     public int FromEmployeeId { get; set; }
 
-    public int BranchLocationId { get; set; }
+    public int BranchId { get; set; }
 
     public required string Status { get; set; }
 

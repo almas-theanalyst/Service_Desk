@@ -31,7 +31,7 @@ public sealed class CreateHolidayHandler(
 
         var invalid = HolidayRules.Validate(
             request.HolidayType, request.HolidayDate,
-            request.AppliesToAllLocations, request.LocationIds);
+            request.AppliesToAllBranches, request.BranchIds);
 
         if (invalid is not null)
         {
@@ -49,7 +49,7 @@ public sealed class CreateHolidayHandler(
             // send both could send two that disagree.
             HolidayYear = request.HolidayDate.Year,
             HolidayType = request.HolidayType,
-            AppliesToAllLocations = request.AppliesToAllLocations,
+            AppliesToAllBranches = request.AppliesToAllBranches,
             IsRecurringAnnually = request.IsRecurringAnnually,
             RecurrenceMonth = request.IsRecurringAnnually ? (byte)request.HolidayDate.Month : null,
             RecurrenceDay = request.IsRecurringAnnually ? (byte)request.HolidayDate.Day : null,
@@ -76,14 +76,14 @@ public sealed class CreateHolidayHandler(
             throw;
         }
 
-        if (!request.AppliesToAllLocations)
+        if (!request.AppliesToAllBranches)
         {
-            foreach (var locationId in request.LocationIds.Distinct())
+            foreach (var locationId in request.BranchIds.Distinct())
             {
-                db.HolidayLocations.Add(new HolidayLocation
+                db.HolidayBranches.Add(new HolidayBranch
                 {
                     HolidayCalendarId = holiday.Id,
-                    LocationId = locationId,
+                    BranchId = locationId,
                     CreatedOnUtc = now,
                     CreatedBy = currentUser.Username,
                 });
@@ -96,7 +96,7 @@ public sealed class CreateHolidayHandler(
             holiday.Id,
             holiday.HolidayName,
             holiday.HolidayDate,
-            request.AppliesToAllLocations ? 0 : request.LocationIds.Distinct().Count());
+            request.AppliesToAllBranches ? 0 : request.BranchIds.Distinct().Count());
     }
 }
 
@@ -127,12 +127,12 @@ public static class HolidayRules
         }
 
         // A regional holiday attached to nothing is observed nowhere, which
-        // looks exactly like it working. The stored AppliesToAllLocations flag
+        // looks exactly like it working. The stored AppliesToAllBranches flag
         // exists so the two mistakes cannot be confused; this stops the second
         // one being made silently.
         return !appliesToAll && locationIds.Count == 0
             ? Error.Validation(
-                "Holiday.NoLocations",
+                "Holiday.NoBranches",
                 "Name the branches that observe it, or mark it as applying to all of them.")
             : null;
     }

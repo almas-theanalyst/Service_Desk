@@ -45,7 +45,7 @@ public sealed class EmployeeDirectoryTests(OrganizationFixture fixture)
 
         var row = (await SearchAsync(search: "Reportee")).Value.Rows.Single();
         row.DepartmentName.ShouldBe("IT");
-        row.LocationName.ShouldBe("Bangalore");
+        row.BranchName.ShouldBe("Bangalore");
         row.ReportingManagerName.ShouldBe("Manager Person");
     }
 
@@ -294,7 +294,7 @@ public sealed class EmployeeDirectoryTests(OrganizationFixture fixture)
 
     // ------------------------------------------------------------ helpers
 
-    private async Task<(int DepartmentId, int LocationId)> SeedMasterDataAsync()
+    private async Task<(int DepartmentId, int BranchId)> SeedMasterDataAsync()
     {
         await using var context = fixture.NewContext();
 
@@ -305,10 +305,10 @@ public sealed class EmployeeDirectoryTests(OrganizationFixture fixture)
             CreatedOnUtc = fixture.Clock.UtcNow,
             CreatedBy = "test",
         };
-        var location = new Domain.Location
+        var branch = new Domain.Branch
         {
-            LocationCode = "BLR",
-            LocationName = "Bangalore",
+            BranchCode = "BLR",
+            BranchName = "Bangalore",
             TimeZoneId = "India Standard Time",
             IsHeadOffice = false,
             IsActive = true,
@@ -317,10 +317,10 @@ public sealed class EmployeeDirectoryTests(OrganizationFixture fixture)
         };
 
         context.Departments.Add(department);
-        context.Locations.Add(location);
+        context.Branches.Add(branch);
         await context.SaveChangesAsync();
 
-        return (department.Id, location.Id);
+        return (department.Id, branch.Id);
     }
 
     private async Task<Result<CreateEmployeeResponse>> CreateAsync(

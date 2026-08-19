@@ -9,7 +9,7 @@ public sealed record CreateHolidayCommand(
     string HolidayName,
     DateOnly HolidayDate,
     string HolidayType,
-    bool AppliesToAllLocations,
+    bool AppliesToAllBranches,
     bool IsRecurringAnnually,
     string? Remarks,
-    IReadOnlyList<int> LocationIds) : ICommand<CreateHolidayResponse>;
+    IReadOnlyList<int> BranchIds) : ICommand<CreateHolidayResponse>;

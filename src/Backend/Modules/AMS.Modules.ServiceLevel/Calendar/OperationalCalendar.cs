@@ -326,7 +326,7 @@ public static class OperationalCalendar
             || lunchStart <= start || lunchEnd >= end)
         {
             // A break that covers or falls outside the window removes nothing
-            // useful; CK_LocationOperationalHour_BreakInside stops the outside
+            // useful; CK_BranchOperationalHour_BreakInside stops the outside
             // case reaching here at all.
             return [(start, end)];
         }

@@ -49,7 +49,7 @@ public sealed class MovementTests(MovementsFixture fixture)
 
         await DespatchAsync(asset);
 
-        (await fixture.LocationOfAsync(asset)).ShouldBe(Chennai, "the branch changes on receipt, not despatch");
+        (await fixture.BranchOfAsync(asset)).ShouldBe(Chennai, "the branch changes on receipt, not despatch");
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class MovementTests(MovementsFixture fixture)
         var received = await ReceiveAsync(movement.Value.Id);
 
         received.IsSuccess.ShouldBeTrue();
-        (await fixture.LocationOfAsync(asset)).ShouldBe(Bangalore);
+        (await fixture.BranchOfAsync(asset)).ShouldBe(Bangalore);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class MovementTests(MovementsFixture fixture)
 
         queue.TotalCount.ShouldBe(1);
         queue.Rows.Single().DaysInTransit.ShouldBe(9);
-        queue.Rows.Single().ToLocationId.ShouldBe(Bangalore);
+        queue.Rows.Single().ToBranchId.ShouldBe(Bangalore);
     }
 
     [Fact]
@@ -348,7 +348,7 @@ public sealed class MovementTests(MovementsFixture fixture)
 
         second.IsSuccess.ShouldBeTrue();
         (await ReceiveAsync(second.Value.Id)).IsSuccess.ShouldBeTrue();
-        (await fixture.LocationOfAsync(asset)).ShouldBe(HeadOffice);
+        (await fixture.BranchOfAsync(asset)).ShouldBe(HeadOffice);
     }
 
     // -------------------------------------------------------------- helpers

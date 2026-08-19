@@ -1,0 +1,95 @@
+<section class="report-service">
+  <header class="report-service__hero">
+    <div class="report-service__hero-content">
+      <h1 class="report-service__title">Service Desk</h1>
+      <p class="report-service__subtitle">
+        Fast, simple IT support from one secure place. Tell us what you need and we will guide you
+        to the right team.
+      </p>
+      <div class="report-service__assurances" aria-label="Service assurances">
+        <span><i class="dx-icon dx-icon-check"></i> Easy to submit</span>
+        <span><i class="dx-icon dx-icon-clock"></i> Track every request</span>
+        <span><i class="dx-icon dx-icon-user"></i> Expert IT support</span>
+      </div>
+    </div>
+    <div class="report-service__hero-mark" aria-hidden="true">
+      <i class="dx-icon dx-icon-toolbox"></i>
+    </div>
+  </header>
+
+  <article class="report-service__panel">
+    <div class="report-service__intro">
+      <div>
+        <p class="report-service__step">Step 1 of 2</p>
+        <h2>How can we help?</h2>
+        <p>Choose the option that best describes your request.</p>
+      </div>
+
+      <dx-text-box
+        class="report-service__search"
+        mode="search"
+        stylingMode="outlined"
+        placeholder="Search service options"
+        [showClearButton]="true"
+        [value]="search()"
+        (valueChange)="search.set($event)"
+        inputAttr='{ "aria-label": "Search service options" }'
+      ></dx-text-box>
+    </div>
+
+    <div class="report-service__options">
+      @for (option of visibleOptions(); track option.id) {
+        <article
+          class="service-option"
+          [class.service-option--selected]="selectedId() === option.id"
+          role="button"
+          tabindex="0"
+          (click)="selectOption(option)"
+          (keydown.enter)="selectOption(option)"
+        >
+          <span
+            class="service-option__icon"
+            [class.service-option__icon--success]="option.type === 'success'"
+          >
+            <i class="dx-icon dx-icon-{{ option.icon }}"></i>
+          </span>
+          <div class="service-option__content">
+            <h3>{{ option.title }}</h3>
+            <p>{{ option.description }}</p>
+            <ul class="service-option__examples" aria-label="Examples">
+              @for (example of option.examples; track example) {
+                <li>{{ example }}</li>
+              }
+            </ul>
+            <div class="service-option__meta">
+              <i class="dx-icon dx-icon-clock"></i>
+              <span>{{ option.response }}</span>
+            </div>
+            <dx-button
+              [text]="option.action"
+              [type]="option.type"
+              stylingMode="contained"
+              (onClick)="selectOption(option)"
+            ></dx-button>
+          </div>
+        </article>
+      } @empty {
+        <p class="report-service__empty">No service option matches your search.</p>
+      }
+    </div>
+
+    @if (selectedOption(); as selected) {
+      <aside class="report-service__next" aria-live="polite">
+        <span class="report-service__next-icon">
+          <i class="dx-icon dx-icon-check"></i>
+        </span>
+        <div>
+          <strong>{{ selected.title }} selected</strong>
+          <p>
+            You are ready to continue. The next step will collect the details needed by IT Support.
+          </p>
+        </div>
+      </aside>
+    }
+  </article>
+</section>

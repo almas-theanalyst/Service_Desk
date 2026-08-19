@@ -13,7 +13,7 @@ public static class SearchAllocationsMapper
         return new SearchAllocationsQuery(
             request.AssetId,
             request.EmployeeId,
-            request.LocationId,
+            request.BranchId,
             request.OpenOnly ?? true,
             request.OverdueOnly ?? false,
             request.Skip ?? 0,

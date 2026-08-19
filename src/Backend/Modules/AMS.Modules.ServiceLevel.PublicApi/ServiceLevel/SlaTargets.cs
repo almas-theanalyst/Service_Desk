@@ -26,12 +26,12 @@ public sealed record SlaTargets(
 
 /// <summary>Everything the calculator needs about a ticket.</summary>
 /// <param name="Priority">Low, Medium, High or Critical. Chooses the policy.</param>
-/// <param name="LocationId">
+/// <param name="BranchId">
 /// The branch, whose calendar decides what a minute is. Null means the working
 /// week nobody configured: Monday to Friday.
 /// </param>
 /// <param name="RaisedOnUtc">When the ticket arrived.</param>
-public sealed record SlaTargetRequest(string Priority, int? LocationId, DateTime RaisedOnUtc);
+public sealed record SlaTargetRequest(string Priority, int? BranchId, DateTime RaisedOnUtc);
 
 /// <summary>
 /// What "on time" means for a ticket, and how many minutes have actually

@@ -4,7 +4,7 @@ using AMS.Modules.ServiceLevel.Calendar;
 using AMS.Modules.ServiceLevel.Domain;
 using AMS.Modules.ServiceLevel.Escalation;
 using AMS.Modules.ServiceLevel.Features.CreateSlaPolicy;
-using AMS.Modules.ServiceLevel.Features.SetLocationCalendar;
+using AMS.Modules.ServiceLevel.Features.SetBranchCalendar;
 using AMS.Modules.ServiceLevel.Features.SetSlaEscalations;
 using AMS.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
@@ -256,7 +256,7 @@ public sealed class SlaEscalationTests(ServiceLevelFixture fixture)
         await fixture.ResetAsync();
         var policy = await PolicyWithLadderAsync(
             Rung(EscalationType.Resolution, 1, 100, EscalationRecipient.BranchAdmin));
-        Watch(Ticket(policy, resolutionDue: Now.AddHours(-1)) with { LocationId = 2 });
+        Watch(Ticket(policy, resolutionDue: Now.AddHours(-1)) with { BranchId = 2 });
 
         await RunAsync();
 
@@ -421,7 +421,7 @@ public sealed class SlaEscalationTests(ServiceLevelFixture fixture)
             Priority: SlaPriority.Medium,
             StatusName: "In Progress",
             SlaPolicyId: policyId,
-            LocationId: 1,
+            BranchId: 1,
             ResponseDueOnUtc: responseDue,
             ResolutionDueOnUtc: resolutionDue,
             FirstResponseOnUtc: null,
@@ -491,26 +491,26 @@ public sealed class SlaEscalationTests(ServiceLevelFixture fixture)
             fixture.Notifier,
             fixture.Users,
             fixture.Employees,
-            new CalendarLoader(context, fixture.Locations),
+            new CalendarLoader(context, fixture.Branches),
             fixture.Clock);
 
         return monitor.RunAsync(TestContext.Current.CancellationToken);
     }
 
-    private Task<Result<SetLocationCalendarResponse>> SetCalendarAsync(
+    private Task<Result<SetBranchCalendarResponse>> SetCalendarAsync(
         int locationId, bool roundTheClock = false)
     {
         var context = fixture.NewContext();
 
-        var handler = new SetLocationCalendarHandler(
-            context, fixture.Locations, new CalendarLoader(context, fixture.Locations),
+        var handler = new SetBranchCalendarHandler(
+            context, fixture.Branches, new CalendarLoader(context, fixture.Branches),
             fixture.Clock, fixture.CurrentUser, fixture.SqlErrors);
 
         return handler.HandleAsync(
-            new SetLocationCalendarCommand(
+            new SetBranchCalendarCommand(
                 locationId, roundTheClock, new TimeOnly(9, 0), new TimeOnly(18, 0),
                 null, null, 0, false,
-                [.. Enumerable.Range(0, 7).Select(day => new SetLocationCalendarCommand.Day(
+                [.. Enumerable.Range(0, 7).Select(day => new SetBranchCalendarCommand.Day(
                     (byte)day, day is >= 1 and <= 5, CalendarDayType.Standard,
                     null, null, null, null))],
                 []),

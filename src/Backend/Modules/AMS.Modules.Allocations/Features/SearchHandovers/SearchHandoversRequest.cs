@@ -5,6 +5,6 @@ namespace AMS.Modules.Allocations.Features.SearchHandovers;
 /// </summary>
 public sealed record SearchHandoversRequest(
     string? Status,
-    int? BranchLocationId,
+    int? BranchId,
     int? Skip,
     int? Take);

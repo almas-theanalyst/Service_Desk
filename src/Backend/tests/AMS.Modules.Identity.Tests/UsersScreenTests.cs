@@ -202,10 +202,10 @@ public sealed class UsersScreenTests(IdentityFixture fixture)
     // -------------------------------------------------- ResetUserPassword
 
     [Fact]
-    public async Task A_reset_forces_a_change_and_clears_the_failure_count()
+    public async Task A_reset_forces_a_change_and_unlocks_the_account()
     {
         await fixture.ResetAsync();
-        var user = await fixture.AddUserAsync("laura");
+        var user = await fixture.AddUserAsync("laura", isLocked: true);
         await fixture.ExecuteAsync($"UPDATE [Identity].[User] SET [FailedLoginAttempts] = 3 WHERE [Id] = {user.Id};");
 
         var result = await ResetPasswordAsync(user.Id, "a temporary passphrase");
@@ -213,6 +213,7 @@ public sealed class UsersScreenTests(IdentityFixture fixture)
         result.Value.MustChangePassword.ShouldBeTrue();
 
         var reloaded = await fixture.ReloadAsync(user.Id);
+        reloaded.IsLocked.ShouldBeFalse();
         reloaded.FailedLoginAttempts.ShouldBe(0);
         fixture.Hasher.Verify("a temporary passphrase", reloaded.PasswordHash).ShouldBeTrue();
     }

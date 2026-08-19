@@ -22,8 +22,8 @@ namespace AMS.Modules.Assets.PublicApi;
 /// <param name="PerformedBy">The username that did it.</param>
 /// <param name="EmployeeId">The employee involved, if any. Id only.</param>
 /// <param name="EmployeeNameSnapshot">Their name AS IT WAS. Survives them leaving.</param>
-/// <param name="LocationId">The branch involved, if any. Id only.</param>
-/// <param name="LocationNameSnapshot">Its name AS IT WAS. Survives a rename.</param>
+/// <param name="BranchId">The branch involved, if any. Id only.</param>
+/// <param name="BranchNameSnapshot">Its name AS IT WAS. Survives a rename.</param>
 /// <param name="AllocationId">The allocation this came from, if any.</param>
 /// <param name="MovementId">The shipment this came from, if any.</param>
 /// <param name="ServiceRequestId">The ticket this came from, if any.</param>
@@ -38,8 +38,8 @@ public sealed record AssetTimelineEntry(
     string PerformedBy,
     int? EmployeeId = null,
     string? EmployeeNameSnapshot = null,
-    int? LocationId = null,
-    string? LocationNameSnapshot = null,
+    int? BranchId = null,
+    string? BranchNameSnapshot = null,
     int? AllocationId = null,
     int? MovementId = null,
     int? ServiceRequestId = null,

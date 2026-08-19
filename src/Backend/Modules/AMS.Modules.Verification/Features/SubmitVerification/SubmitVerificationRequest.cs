@@ -15,7 +15,7 @@ public sealed record SubmitVerificationRequest(
     decimal? GpsLatitude,
     decimal? GpsLongitude,
     string? PhotoPath,
-    int? LocationId,
+    int? BranchId,
     int? HolderEmployeeId,
     DateTime? VerifiedOnUtc,
     string? Remarks);

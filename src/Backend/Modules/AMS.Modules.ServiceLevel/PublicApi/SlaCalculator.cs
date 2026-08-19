@@ -35,7 +35,7 @@ public sealed class SlaCalculator(ServiceLevelDbContext db, CalendarLoader calen
             return null;
         }
 
-        var calendar = await calendars.LoadAsync(request.LocationId ?? 0, ct);
+        var calendar = await calendars.LoadAsync(request.BranchId ?? 0, ct);
 
         if (!SlaCalendar.RespectsCalendar(policy))
         {

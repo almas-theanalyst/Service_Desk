@@ -20,7 +20,7 @@ namespace AMS.Modules.ServiceDesk.Features.GetServiceRequest;
 /// <param name="ManualAssetText">What the requester typed when the asset is not on record.</param>
 /// <param name="RequestedByEmployeeId">Who asked.</param>
 /// <param name="OnBehalfOfEmployeeId">Who it is for, when somebody raised it for them.</param>
-/// <param name="LocationId">The site.</param>
+/// <param name="BranchId">The site.</param>
 /// <param name="AssignedToUserId">The technician, if one holds it.</param>
 /// <param name="AssignedTeamId">The team, if it sits with a team rather than a person.</param>
 /// <param name="AssignedTeamName">Resolved for display.</param>
@@ -56,7 +56,7 @@ public sealed record GetServiceRequestResponse(
     string? ManualAssetText,
     int RequestedByEmployeeId,
     int? OnBehalfOfEmployeeId,
-    int? LocationId,
+    int? BranchId,
     int? AssignedToUserId,
     int? AssignedTeamId,
     string? AssignedTeamName,

@@ -23,7 +23,7 @@ namespace AMS.Modules.Assets.Features.SearchAssets;
 /// </para>
 /// <para>
 /// A branch administrator sees their own branches, and also every asset that
-/// belongs to no branch — bulk lines have no single location, and an asset in
+/// belongs to no branch — bulk lines have no single branch, and an asset in
 /// transit belongs to neither end. Hiding those would make stock invisible to
 /// the only people who could act on it.
 /// </para>
@@ -49,8 +49,8 @@ public sealed class SearchAssetsHandler(AssetsDbContext db, ICurrentUser current
         if (!currentUser.HasAllBranches)
         {
             var branches = currentUser.BranchIds;
-            query = query.Where(a => a.CurrentLocationId == null
-                                  || branches.Contains(a.CurrentLocationId.Value));
+            query = query.Where(a => a.CurrentBranchId == null
+                                  || branches.Contains(a.CurrentBranchId.Value));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Search))
@@ -78,9 +78,9 @@ public sealed class SearchAssetsHandler(AssetsDbContext db, ICurrentUser current
             query = query.Where(a => a.AssetStatusId == request.AssetStatusId.Value);
         }
 
-        if (request.LocationId.HasValue)
+        if (request.BranchId.HasValue)
         {
-            query = query.Where(a => a.CurrentLocationId == request.LocationId.Value);
+            query = query.Where(a => a.CurrentBranchId == request.BranchId.Value);
         }
 
         if (request.EmployeeId.HasValue)
@@ -109,7 +109,7 @@ public sealed class SearchAssetsHandler(AssetsDbContext db, ICurrentUser current
                 db.AssetStatuses.Where(s => s.Id == a.AssetStatusId).Select(s => s.StatusName).First(),
                 a.Make,
                 a.Model,
-                a.CurrentLocationId,
+                a.CurrentBranchId,
                 a.CurrentEmployeeId,
                 a.IsBulk,
                 a.Quantity,

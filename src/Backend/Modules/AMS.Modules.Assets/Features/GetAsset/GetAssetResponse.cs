@@ -39,7 +39,7 @@ public sealed record GetAssetResponse(
     /// <param name="StatusName">Its name, for the header.</param>
     /// <param name="Make">Promoted onto the asset in Revision 3.</param>
     /// <param name="Model">As above.</param>
-    /// <param name="CurrentLocationId">Branch, id only — Organization is another module.</param>
+    /// <param name="CurrentBranchId">Branch, id only — Organization is another module.</param>
     /// <param name="CurrentEmployeeId">Holder, id only.</param>
     /// <param name="DepartmentId">Id only.</param>
     /// <param name="CostCenter">As stored.</param>
@@ -71,7 +71,7 @@ public sealed record GetAssetResponse(
         string StatusName,
         string? Make,
         string? Model,
-        int? CurrentLocationId,
+        int? CurrentBranchId,
         int? CurrentEmployeeId,
         int? DepartmentId,
         string? CostCenter,

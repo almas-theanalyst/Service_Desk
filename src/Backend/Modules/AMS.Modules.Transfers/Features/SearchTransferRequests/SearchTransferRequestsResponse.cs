@@ -18,8 +18,8 @@ public sealed record SearchTransferRequestsResponse(
     /// <param name="ToEmployeeId">Who should hold it.</param>
     /// <param name="FromDepartmentId">The department it was in.</param>
     /// <param name="ToDepartmentId">The department it should be in.</param>
-    /// <param name="FromLocationId">The branch it was at.</param>
-    /// <param name="ToLocationId">The branch it should be at.</param>
+    /// <param name="FromBranchId">The branch it was at.</param>
+    /// <param name="ToBranchId">The branch it should be at.</param>
     /// <param name="FromCostCenter">The cost centre carrying it.</param>
     /// <param name="ToCostCenter">The cost centre that should.</param>
     /// <param name="RequestedByUserId">Who raised it.</param>
@@ -39,8 +39,8 @@ public sealed record SearchTransferRequestsResponse(
         int? ToEmployeeId,
         int? FromDepartmentId,
         int? ToDepartmentId,
-        int? FromLocationId,
-        int? ToLocationId,
+        int? FromBranchId,
+        int? ToBranchId,
         string? FromCostCenter,
         string? ToCostCenter,
         int RequestedByUserId,

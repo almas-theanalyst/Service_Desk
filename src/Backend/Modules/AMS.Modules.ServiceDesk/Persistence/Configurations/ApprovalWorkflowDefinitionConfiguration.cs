@@ -49,7 +49,7 @@ public sealed class ApprovalWorkflowDefinitionConfiguration : IEntityTypeConfigu
             .HasFilter("[IsDefault] = 1 AND [IsActive] = 1")
             .HasDatabaseName("UX_ApprovalWorkflowDefinition_OneActiveDefault");
 
-        builder.HasIndex(x => new { x.ServiceTemplateId, x.LocationId, x.Priority, x.EffectiveFromUtc })
+        builder.HasIndex(x => new { x.ServiceTemplateId, x.BranchId, x.Priority, x.EffectiveFromUtc })
             .HasFilter("[IsActive] = 1 AND [IsPublished] = 1")
             .HasDatabaseName("IX_ApprovalWorkflowDefinition_Match");
     }

@@ -28,7 +28,7 @@ public sealed class Asset
 
     public int AssetStatusId { get; set; }
 
-    public int? CurrentLocationId { get; set; }
+    public int? CurrentBranchId { get; set; }
 
     public int? CurrentEmployeeId { get; set; }
 

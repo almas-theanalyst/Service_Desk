@@ -11,7 +11,7 @@ public sealed record SearchRequestQueueQuery(
     string? Priority,
     int? AssignedToUserId,
     int? AssignedTeamId,
-    int? LocationId,
+    int? BranchId,
     bool Unassigned,
     bool OverdueOnly,
     bool OpenOnly,

@@ -16,9 +16,12 @@ import type { ItemClickEvent } from 'devextreme/ui/tree_view';
 import { filter, map } from 'rxjs';
 
 import {
+  BRANCH_ADMIN_NAV_ITEMS,
   buildNavTree,
   DEFAULT_EXPANDED,
   groupIdForPath,
+  IT_SUPPORT_NAV_ITEMS,
+  NAV_ITEMS,
   type NavBadges,
   type NavNode,
 } from './nav-items';
@@ -69,6 +72,10 @@ export class SideNavComponent {
   /** Counts keyed by nav id. Groups display the sum of their children's. */
   readonly badges = input<NavBadges>({});
 
+  /** Used only to select the focused regional IT Support portal navigation. */
+  readonly username = input('');
+  readonly capabilities = input<readonly string[]>([]);
+
   /** Emitted on a leaf click so the shell can close an overlay drawer. */
   readonly navigated = output<NavNode>();
 
@@ -92,13 +99,33 @@ export class SideNavComponent {
       expansion state on every rebuild. */
   private readonly expanded = signal<ReadonlySet<string>>(new Set(DEFAULT_EXPANDED));
 
+  private readonly source = computed(() => {
+    const capabilities = new Set(this.capabilities());
+    const usesBranchAdminPortal =
+      capabilities.has('allocation.manage') &&
+      capabilities.has('verification.run') &&
+      !capabilities.has('organization.manage');
+
+    if (usesBranchAdminPortal) {
+      return BRANCH_ADMIN_NAV_ITEMS;
+    }
+
+    return ['itsupportsouth', 'itsupportnorth'].includes(this.username().toLowerCase())
+      ? IT_SUPPORT_NAV_ITEMS
+      : NAV_ITEMS;
+  });
+
   protected readonly items = computed(() =>
-    buildNavTree({
-      pinned: new Set(this.pins()),
-      badges: this.badges(),
-      expanded: this.expanded(),
-      activePath: this.activePath(),
-    }),
+    buildNavTree(
+      {
+        pinned: new Set(this.pins()),
+        badges: this.badges(),
+        expanded: this.expanded(),
+        activePath: this.activePath(),
+      },
+      this.source(),
+      new Set(this.capabilities()),
+    ),
   );
 
   constructor() {
@@ -106,7 +133,7 @@ export class SideNavComponent {
        the computed instead would make the active group impossible to collapse,
        because every rebuild would re-open it under the user. */
     effect(() => {
-      const owner = groupIdForPath(this.activePath());
+      const owner = groupIdForPath(this.activePath(), this.source());
       if (owner === undefined) {
         return;
       }

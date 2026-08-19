@@ -61,7 +61,7 @@ public sealed class PersistenceConventionTests
 
     /// <summary>The five system-versioned tables (R2-1).</summary>
     private static readonly string[] TemporalEntities =
-        ["Employee", "Asset", "Contract", "SlaPolicy", "LocationOperationalHour"];
+        ["Employee", "Asset", "Contract", "SlaPolicy", "BranchOperationalHour"];
 
     /// <summary>
     /// R2-1: SQL Server forbids a rowversion column on a system-versioned

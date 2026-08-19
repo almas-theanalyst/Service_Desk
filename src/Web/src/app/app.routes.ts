@@ -32,6 +32,27 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', component: HomePage },
+      {
+        path: 'service-desk',
+        loadChildren: () =>
+          import('./modules/service-desk/service-desk.routes').then(
+            (module) => module.SERVICE_DESK_ROUTES,
+          ),
+      },
+      {
+        path: 'operation-hours',
+        loadChildren: () =>
+          import('./modules/service-level/service-level.routes').then(
+            (module) => module.SERVICE_LEVEL_ROUTES,
+          ),
+      },
+      {
+        path: 'holidays',
+        loadChildren: () =>
+          import('./modules/service-level/service-level.routes').then(
+            (module) => module.HOLIDAY_ROUTES,
+          ),
+      },
       /* Every module route the menu lists, until that module has its own. A
          lazy loadChildren line above this one takes precedence, so modules
          drop out of the placeholder as they land. */

@@ -108,7 +108,7 @@ public sealed class MovementsFixture : IAsyncLifetime
             AssetName = "A laptop",
             AssetTypeId = type.Id,
             AssetStatusId = status.Id,
-            CurrentLocationId = locationId,
+            CurrentBranchId = locationId,
             IsDeleted = false,
             ConcurrencyStamp = Guid.NewGuid(),
             CreatedOnUtc = Clock.UtcNow,
@@ -120,12 +120,12 @@ public sealed class MovementsFixture : IAsyncLifetime
     }
 
     /// <summary>Where the register says an asset currently is.</summary>
-    public async Task<int?> LocationOfAsync(int assetId)
+    public async Task<int?> BranchOfAsync(int assetId)
     {
         await using var context = NewAssetsContext();
         return await context.Assets
             .Where(a => a.Id == assetId)
-            .Select(a => a.CurrentLocationId)
+            .Select(a => a.CurrentBranchId)
             .SingleAsync();
     }
 

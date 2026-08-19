@@ -13,8 +13,8 @@ public static class DespatchAssetMapper
         return new DespatchAssetCommand(
             request.AssetId,
             request.MovementType.Trim(),
-            request.FromLocationId,
-            request.ToLocationId,
+            request.FromBranchId,
+            request.ToBranchId,
             request.Quantity ?? 1m,
             request.HandoverId,
             string.IsNullOrWhiteSpace(request.CourierName) ? null : request.CourierName.Trim(),

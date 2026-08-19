@@ -5,8 +5,8 @@ namespace AMS.Modules.Movements.Features.DespatchBatch;
 /// </summary>
 public sealed record DespatchBatchRequest(
     string MovementType,
-    int FromLocationId,
-    int ToLocationId,
+    int FromBranchId,
+    int ToBranchId,
     string InvoiceNumber,
     DateOnly InvoiceDate,
     string CourierName,

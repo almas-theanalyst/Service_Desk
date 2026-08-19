@@ -1,0 +1,186 @@
+<section class="operational-hours">
+  <header class="operational-hours__hero">
+    <div>
+      <p class="operational-hours__eyebrow">Service desk configuration</p>
+      <h1>Operational Hours</h1>
+      <p>Configure reliable branch schedules for ticket response and SLA calculations.</p>
+      <div class="operational-hours__assurances">
+        <span><i class="dx-icon dx-icon-clock"></i> Local branch time</span>
+        <span><i class="dx-icon dx-icon-event"></i> Flexible working days</span>
+        <span><i class="dx-icon dx-icon-check"></i> SLA-ready schedules</span>
+      </div>
+    </div>
+    <div class="operational-hours__hero-status">
+      <span class="operational-hours__pulse"></span>
+      Configuration workspace
+    </div>
+  </header>
+
+  <article class="branch-selector panel">
+    <div class="section-heading section-heading--compact">
+      <span class="section-heading__icon"><i class="dx-icon dx-icon-map"></i></span>
+      <div>
+        <h2>Branch location</h2>
+        <p>Choose the branch whose operational calendar you want to maintain.</p>
+      </div>
+    </div>
+
+    <label class="field branch-selector__field">
+      <span>Operational hours for</span>
+      <select
+        [value]="selectedBranchId() ?? ''"
+        [disabled]="loadingBranches()"
+        (change)="selectBranch($any($event.target).value)"
+      >
+        <option value="">Select a branch location</option>
+        @for (branch of branches(); track branch.id) {
+          <option [value]="branch.id">{{ branch.branchCode }} · {{ branch.branchName }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="branch-selector__state" [class.branch-selector__state--saved]="configured()">
+      @if (selectedBranch(); as branch) {
+        <strong>{{ branch.branchName }}</strong>
+        <span>{{ configured() ? 'Saved configuration' : 'Using system defaults' }}</span>
+      } @else if (loadingBranches()) {
+        <dx-load-indicator [height]="24" [width]="24"></dx-load-indicator>
+        <span>Loading locations</span>
+      }
+    </div>
+  </article>
+
+  @if (selectedBranchId() === null) {
+    <article class="empty-state panel">
+      <span class="empty-state__icon"><i class="dx-icon dx-icon-clock"></i></span>
+      <h2>Select a service location</h2>
+      <p>Each branch keeps an independent operational schedule and Saturday calendar.</p>
+      <div class="empty-state__steps" aria-label="Configuration steps">
+        <span><b>1</b> Set standard hours</span>
+        <span><b>2</b> Choose working days</span>
+        <span><b>3</b> Select Saturdays</span>
+      </div>
+    </article>
+  } @else if (loadingCalendar()) {
+    <article class="loading-state panel">
+      <dx-load-indicator [height]="42" [width]="42"></dx-load-indicator>
+      <strong>Loading operational calendar</strong>
+    </article>
+  } @else {
+    <article class="panel schedule-card">
+      <div class="section-heading">
+        <span class="section-heading__number">1</span>
+        <div>
+          <h2>Standard working hours</h2>
+          <p>Define one schedule and apply it instantly to every selected working day.</p>
+        </div>
+        <span class="metric-chip">{{ formatMinutes(standardNetMinutes()) }} net</span>
+      </div>
+
+      <div class="schedule-card__body">
+        <div class="mode-picker" aria-label="Operating mode">
+          <label [class.mode-picker__option--active]="!isRoundTheClock()">
+            <input
+              type="radio"
+              name="operatingMode"
+              [checked]="!isRoundTheClock()"
+              (change)="setRoundTheClock(false)"
+            />
+            <span><b>Standard hours</b><small>Fixed business window</small></span>
+          </label>
+          <label [class.mode-picker__option--active]="isRoundTheClock()">
+            <input
+              type="radio"
+              name="operatingMode"
+              [checked]="isRoundTheClock()"
+              (change)="setRoundTheClock(true)"
+            />
+            <span><b>Round the clock</b><small>24-hour operation</small></span>
+          </label>
+        </div>
+
+        <div class="time-grid" [class.time-grid--disabled]="isRoundTheClock()">
+          <label class="field"><span>Start time</span><ams-time-clock-picker ariaLabel="Set standard start time" [value]="standardStart()" [disabled]="isRoundTheClock()" (valueChange)="setStandard('start', $event)" /></label>
+          <label class="field"><span>End time</span><ams-time-clock-picker ariaLabel="Set standard end time" [value]="standardEnd()" [disabled]="isRoundTheClock()" (valueChange)="setStandard('end', $event)" /></label>
+          <label class="field"><span>Break starts</span><ams-time-clock-picker ariaLabel="Set standard break start" [value]="breakStart()" [disabled]="isRoundTheClock()" [allowClear]="true" (valueChange)="setStandard('breakStart', $event)" /></label>
+          <label class="field"><span>Break ends</span><ams-time-clock-picker ariaLabel="Set standard break end" [value]="breakEnd()" [disabled]="isRoundTheClock()" [allowClear]="true" (valueChange)="setStandard('breakEnd', $event)" /></label>
+        </div>
+      </div>
+
+      <footer class="schedule-card__footer">
+        <span><i class="dx-icon dx-icon-info"></i> Custom day schedules remain editable after applying.</span>
+        <dx-button text="Apply to all working days" icon="repeat" stylingMode="outlined" type="default" (onClick)="applyStandardHours()"></dx-button>
+      </footer>
+    </article>
+
+    <article class="panel working-days">
+      <div class="section-heading">
+        <span class="section-heading__number">2</span>
+        <div>
+          <h2>Working days</h2>
+          <p>Switch days on or off, or give an individual day a custom schedule.</p>
+        </div>
+        <span class="metric-chip">{{ workingDayCount() }} working days</span>
+      </div>
+
+      <div class="working-days__table" role="table" aria-label="Weekly operational schedule">
+        <div class="working-days__header" role="row">
+          <span>Working day</span><span>Schedule type</span><span>Start</span><span>End</span><span>Break starts</span><span>Break ends</span><span>Net hours</span>
+        </div>
+        @for (day of days(); track day.dayOfWeek; let index = $index) {
+          <div class="day-row" [class.day-row--off]="!day.isWorkingDay" role="row">
+            <div class="day-row__name">
+              <label class="switch"><input type="checkbox" [checked]="day.isWorkingDay" (change)="toggleDay(index, $any($event.target).checked)" /><span></span></label>
+              <div><strong>{{ day.dayName }}</strong><small>{{ dayShortNames[day.dayOfWeek] }}</small></div>
+            </div>
+            <select [value]="day.dayType" [disabled]="!day.isWorkingDay || isRoundTheClock()" (change)="changeDayType(index, $any($event.target).value)">
+              <option value="Standard">Standard hours</option>
+              <option value="Custom">Custom hours</option>
+              <option value="TwentyFourHour">24 hours</option>
+            </select>
+            @if (!day.isWorkingDay) {
+              <div class="day-row__closed">Non-working day</div>
+            } @else if (isRoundTheClock() || day.dayType === 'TwentyFourHour') {
+              <div class="day-row__always">Open all day</div>
+            } @else {
+              <ams-time-clock-picker [ariaLabel]="'Set ' + day.dayName + ' start time'" [value]="day.dayType === 'Custom' ? day.startTime : standardStart()" [disabled]="day.dayType !== 'Custom'" (valueChange)="changeDayTime(index, 'startTime', $event)" />
+              <ams-time-clock-picker [ariaLabel]="'Set ' + day.dayName + ' end time'" [value]="day.dayType === 'Custom' ? day.endTime : standardEnd()" [disabled]="day.dayType !== 'Custom'" (valueChange)="changeDayTime(index, 'endTime', $event)" />
+              <ams-time-clock-picker [ariaLabel]="'Set ' + day.dayName + ' break start'" [value]="day.dayType === 'Custom' ? day.breakStartTime : breakStart()" [disabled]="day.dayType !== 'Custom'" [allowClear]="true" (valueChange)="changeDayTime(index, 'breakStartTime', $event)" />
+              <ams-time-clock-picker [ariaLabel]="'Set ' + day.dayName + ' break end'" [value]="day.dayType === 'Custom' ? day.breakEndTime : breakEnd()" [disabled]="day.dayType !== 'Custom'" [allowClear]="true" (valueChange)="changeDayTime(index, 'breakEndTime', $event)" />
+            }
+            <strong class="day-row__net">{{ displayNetHours(day) }}</strong>
+          </div>
+        }
+      </div>
+    </article>
+
+    <article #workingSaturdaysSection class="panel working-saturdays" [class.working-saturdays--disabled]="!saturdayEnabled()">
+      <div class="section-heading">
+        <span class="section-heading__number">3</span>
+        <div>
+          <h2>Working Saturdays</h2>
+          <p>Select the Saturday occurrences that are operational each month.</p>
+        </div>
+        <span class="metric-chip">{{ workingSaturdays().length }} selected</span>
+      </div>
+      <div class="info-banner"><i class="dx-icon dx-icon-info"></i><span>Saturday hours follow the Saturday row above. Switch Saturday on before choosing occurrences.</span></div>
+      <div class="saturday-grid">
+        @for (occurrence of [1, 2, 3, 4, 5]; track occurrence) {
+          <label [class.saturday-option--active]="isSaturdaySelected(occurrence)">
+            <input type="checkbox" [checked]="isSaturdaySelected(occurrence)" [disabled]="!saturdayEnabled()" (change)="toggleSaturday(occurrence, $any($event.target).checked)" />
+            <span class="saturday-option__number">{{ occurrence }}</span>
+            <span><b>{{ ['First', 'Second', 'Third', 'Fourth', 'Fifth'][occurrence - 1] }} Saturday</b><small>of every month</small></span>
+          </label>
+        }
+      </div>
+    </article>
+
+    <footer class="save-bar panel">
+      <div>
+        <strong>{{ selectedBranch()?.branchName }} operational hours</strong>
+        <span>{{ dirty() ? 'Unsaved changes' : configured() ? 'Configuration is up to date' : 'Ready to configure' }} · {{ supportName() }}</span>
+      </div>
+      <dx-button text="Save configuration" icon="save" type="default" stylingMode="contained" [disabled]="saving() || !dirty()" (onClick)="save()"></dx-button>
+    </footer>
+  }
+</section>

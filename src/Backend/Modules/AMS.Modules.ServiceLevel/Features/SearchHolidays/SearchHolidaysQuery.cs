@@ -8,5 +8,5 @@ namespace AMS.Modules.ServiceLevel.Features.SearchHolidays;
 public sealed record SearchHolidaysQuery(
     int? Year,
     string? HolidayType,
-    int? LocationId,
+    int? BranchId,
     bool ActiveOnly) : IQuery<SearchHolidaysResponse>;

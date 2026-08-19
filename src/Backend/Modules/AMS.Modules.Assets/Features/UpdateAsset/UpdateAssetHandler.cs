@@ -65,7 +65,7 @@ public sealed class UpdateAssetHandler(
         // Allocations' to change, and the shape rules still have to see it.
         var shape = AssetShape.Validate(
             request.IsBulk, request.Quantity, request.UnitOfMeasure,
-            request.CurrentLocationId, asset.CurrentEmployeeId, type);
+            request.CurrentBranchId, asset.CurrentEmployeeId, type);
         if (shape is not null)
         {
             return shape;
@@ -91,7 +91,7 @@ public sealed class UpdateAssetHandler(
         asset.Make = request.Make;
         asset.Model = request.Model;
         asset.AssetStatusId = request.AssetStatusId;
-        asset.CurrentLocationId = request.CurrentLocationId;
+        asset.CurrentBranchId = request.CurrentBranchId;
         asset.DepartmentId = request.DepartmentId;
         asset.CostCenter = request.CostCenter;
         asset.AcquisitionDate = request.AcquisitionDate;
@@ -124,7 +124,7 @@ public sealed class UpdateAssetHandler(
                     $"Status changed from {from ?? "unknown"} to {to}.",
                     clock.UtcNow,
                     currentUser.Username,
-                    LocationId: request.CurrentLocationId),
+                    BranchId: request.CurrentBranchId),
                 ct);
         }
 

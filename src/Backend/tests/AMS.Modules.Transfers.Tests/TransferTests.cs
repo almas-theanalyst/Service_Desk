@@ -46,11 +46,11 @@ public sealed class TransferTests(TransfersFixture fixture)
             "AST-0002", employeeId: Alice, locationId: Chennai,
             departmentId: 7, costCenter: "CC-100");
 
-        await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
 
         var row = (await SearchAsync()).Value.Rows.Single();
         row.FromEmployeeId.ShouldBe(Alice);
-        row.FromLocationId.ShouldBe(Chennai);
+        row.FromBranchId.ShouldBe(Chennai);
         row.FromDepartmentId.ShouldBe(7);
         row.FromCostCenter.ShouldBe("CC-100");
     }
@@ -62,11 +62,11 @@ public sealed class TransferTests(TransfersFixture fixture)
         // reason the two capabilities are separate.
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0003", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
 
         await DecideAsync(transfer.Value.Id, approved: true);
 
-        (await fixture.CustodyOfAsync(asset)).Location.ShouldBe(Chennai);
+        (await fixture.CustodyOfAsync(asset)).Branch.ShouldBe(Chennai);
     }
 
     [Fact]
@@ -74,14 +74,14 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0004", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await DecideAsync(transfer.Value.Id, approved: true);
 
         var completed = await CompleteAsync(transfer.Value.Id);
 
         completed.IsSuccess.ShouldBeTrue();
         completed.Value.Status.ShouldBe(TransferStatus.Completed);
-        (await fixture.CustodyOfAsync(asset)).Location.ShouldBe(Bangalore);
+        (await fixture.CustodyOfAsync(asset)).Branch.ShouldBe(Bangalore);
         (await fixture.TimelineOfAsync(asset)).ShouldBe(["Transferred"]);
     }
 
@@ -102,7 +102,7 @@ public sealed class TransferTests(TransfersFixture fixture)
         var custody = await fixture.CustodyOfAsync(asset);
         custody.CostCenter.ShouldBe("CC-200");
         custody.Employee.ShouldBe(Alice, "an unrelated column must not move");
-        custody.Location.ShouldBe(Chennai);
+        custody.Branch.ShouldBe(Chennai);
         custody.Department.ShouldBe(7);
     }
 
@@ -124,7 +124,7 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0007", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
 
         await DecideAsync(transfer.Value.Id, approved: false, remarks: "Branch is closing.");
 
@@ -142,7 +142,7 @@ public sealed class TransferTests(TransfersFixture fixture)
         var branch = await fixture.AddAssetAsync("AST-0008", locationId: Chennai);
         var cost = await fixture.AddAssetAsync("AST-0009", costCenter: "CC-100");
 
-        var a = await RaiseAsync(branch, TransferType.Branch, toLocationId: Bangalore);
+        var a = await RaiseAsync(branch, TransferType.Branch, toBranchId: Bangalore);
         await DecideAsync(a.Value.Id, approved: true);
         (await CompleteAsync(a.Value.Id)).Value.SapSyncStatus.ShouldBe(SapSyncStatus.Pending);
 
@@ -174,7 +174,7 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0012", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await DecideAsync(transfer.Value.Id, approved: true);
 
         (await SearchAsync()).Value.Rows.Single()
@@ -229,7 +229,7 @@ public sealed class TransferTests(TransfersFixture fixture)
         // would overwrite the first with values captured before it happened.
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0015", locationId: Chennai);
-        await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
 
         var second = await RaiseAsync(asset, TransferType.Employee, toEmployeeId: Bob);
 
@@ -242,7 +242,7 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0016", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await DecideAsync(transfer.Value.Id, approved: true);
 
         (await DecideAsync(transfer.Value.Id, approved: false)).Error!.Code
@@ -254,7 +254,7 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0017", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
 
         var result = await CompleteAsync(transfer.Value.Id);
 
@@ -267,7 +267,7 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0018", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await DecideAsync(transfer.Value.Id, approved: true);
         await CompleteAsync(transfer.Value.Id);
 
@@ -283,7 +283,7 @@ public sealed class TransferTests(TransfersFixture fixture)
         // is a NEW transfer the other way, which is the only true version.
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0019", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await DecideAsync(transfer.Value.Id, approved: true);
         await CompleteAsync(transfer.Value.Id);
 
@@ -298,14 +298,14 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0020", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await DecideAsync(transfer.Value.Id, approved: true);
 
         var result = await CancelAsync(transfer.Value.Id, "Branch reopened.");
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Status.ShouldBe(TransferStatus.Cancelled);
-        (await fixture.CustodyOfAsync(asset)).Location.ShouldBe(Chennai, "nothing was applied");
+        (await fixture.CustodyOfAsync(asset)).Branch.ShouldBe(Chennai, "nothing was applied");
     }
 
     [Fact]
@@ -313,7 +313,7 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0021", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await CancelAsync(transfer.Value.Id, "Mistake.");
 
         (await CancelAsync(transfer.Value.Id, "Again.")).IsSuccess.ShouldBeTrue();
@@ -324,7 +324,7 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0022", locationId: Chennai);
-        var first = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var first = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await CancelAsync(first.Value.Id, "Wrong branch.");
 
         (await RaiseAsync(asset, TransferType.Employee, toEmployeeId: Bob)).IsSuccess.ShouldBeTrue();
@@ -335,7 +335,7 @@ public sealed class TransferTests(TransfersFixture fixture)
     {
         await fixture.ResetAsync();
         var asset = await fixture.AddAssetAsync("AST-0023", locationId: Chennai);
-        var transfer = await RaiseAsync(asset, TransferType.Branch, toLocationId: Bangalore);
+        var transfer = await RaiseAsync(asset, TransferType.Branch, toBranchId: Bangalore);
         await DecideAsync(transfer.Value.Id, approved: true);
 
         await using (var assets = fixture.NewAssetsContext())
@@ -355,8 +355,8 @@ public sealed class TransferTests(TransfersFixture fixture)
         var leaving = await fixture.AddAssetAsync("AST-0024", locationId: Chennai);
         var arriving = await fixture.AddAssetAsync("AST-0025", locationId: 9);
         var placeless = await fixture.AddAssetAsync("AST-0026", costCenter: "CC-100");
-        await RaiseAsync(leaving, TransferType.Branch, toLocationId: Bangalore);
-        await RaiseAsync(arriving, TransferType.Branch, toLocationId: Chennai);
+        await RaiseAsync(leaving, TransferType.Branch, toBranchId: Bangalore);
+        await RaiseAsync(arriving, TransferType.Branch, toBranchId: Chennai);
         await RaiseAsync(placeless, TransferType.CostCenter, toCostCenter: "CC-200");
 
         fixture.CurrentUser.HasAllBranches = false;
@@ -372,7 +372,7 @@ public sealed class TransferTests(TransfersFixture fixture)
         string transferType,
         int? toEmployeeId = null,
         int? toDepartmentId = null,
-        int? toLocationId = null,
+        int? toBranchId = null,
         string? toCostCenter = null)
     {
         var context = fixture.NewContext();
@@ -383,7 +383,7 @@ public sealed class TransferTests(TransfersFixture fixture)
         return handler.HandleAsync(
             new RaiseTransferCommand(
                 assetId, transferType, toEmployeeId, toDepartmentId,
-                toLocationId, toCostCenter, null),
+                toBranchId, toCostCenter, null),
             TestContext.Current.CancellationToken);
     }
 

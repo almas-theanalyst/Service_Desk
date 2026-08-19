@@ -12,7 +12,7 @@ public static class SearchHandoversMapper
 
         return new SearchHandoversQuery(
             string.IsNullOrWhiteSpace(request.Status) ? null : request.Status.Trim(),
-            request.BranchLocationId,
+            request.BranchId,
             request.Skip ?? 0,
             request.Take ?? 50);
     }

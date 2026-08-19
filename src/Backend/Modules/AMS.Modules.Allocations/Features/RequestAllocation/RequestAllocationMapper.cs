@@ -13,7 +13,7 @@ public static class RequestAllocationMapper
         return new RequestAllocationCommand(
             request.AssetId,
             request.EmployeeId,
-            request.LocationId,
+            request.BranchId,
             string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim());
     }
 }

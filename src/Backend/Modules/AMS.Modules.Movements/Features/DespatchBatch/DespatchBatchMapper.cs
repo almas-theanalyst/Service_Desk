@@ -12,8 +12,8 @@ public static class DespatchBatchMapper
 
         return new DespatchBatchCommand(
             request.MovementType.Trim(),
-            request.FromLocationId,
-            request.ToLocationId,
+            request.FromBranchId,
+            request.ToBranchId,
             request.InvoiceNumber.Trim(),
             request.InvoiceDate,
             request.CourierName.Trim(),

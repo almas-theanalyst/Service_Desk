@@ -7,7 +7,7 @@ namespace AMS.Modules.Verification.Features.SearchVerifications;
 /// </summary>
 public sealed record SearchVerificationsQuery(
     int? CycleId,
-    int? LocationId,
+    int? BranchId,
     string? WorkingCondition,
     bool ExceptionsOnly,
     bool MismatchesOnly,

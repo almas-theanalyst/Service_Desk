@@ -25,7 +25,7 @@ public sealed record SearchVerificationsResponse(
     /// <param name="WorkingCondition">Good, MinorDamage, Damaged, NotWorking or Missing.</param>
     /// <param name="HasQrMismatch">Whether the scanned tag belonged to a different asset.</param>
     /// <param name="SerialVerified">Whether the serial was checked as well as the tag.</param>
-    /// <param name="LocationId">Where it was found.</param>
+    /// <param name="BranchId">Where it was found.</param>
     /// <param name="HolderEmployeeId">Who had it.</param>
     /// <param name="GpsLatitude">Where the phone was.</param>
     /// <param name="GpsLongitude">Likewise.</param>
@@ -44,7 +44,7 @@ public sealed record SearchVerificationsResponse(
         string WorkingCondition,
         bool HasQrMismatch,
         bool SerialVerified,
-        int? LocationId,
+        int? BranchId,
         int? HolderEmployeeId,
         decimal? GpsLatitude,
         decimal? GpsLongitude,

@@ -78,7 +78,7 @@ public sealed class ServiceRequestConfiguration : IEntityTypeConfiguration<Servi
             .IsUnique()
             .HasDatabaseName("UX_ServiceRequest_Number");
 
-        builder.HasIndex(x => new { x.RequestStatusId, x.LocationId, x.Priority })
+        builder.HasIndex(x => new { x.RequestStatusId, x.BranchId, x.Priority })
             .HasDatabaseName("IX_ServiceRequest_Queue");
 
         builder.HasIndex(x => x.RequestedByEmployeeId)

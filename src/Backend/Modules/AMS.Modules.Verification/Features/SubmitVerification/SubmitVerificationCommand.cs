@@ -17,7 +17,7 @@ public sealed record SubmitVerificationCommand(
     decimal? GpsLatitude,
     decimal? GpsLongitude,
     string? PhotoPath,
-    int? LocationId,
+    int? BranchId,
     int? HolderEmployeeId,
     DateTime? VerifiedOnUtc,
     string? Remarks) : ICommand<SubmitVerificationResponse>;

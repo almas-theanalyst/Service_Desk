@@ -113,8 +113,8 @@ public sealed class SubmitVerificationHandler(
             PhotoPath = request.PhotoPath,
             // What the phone saw, falling back to what the register says. A
             // bulk line counted at a branch is counted THERE, and the register
-            // has no single location for it.
-            LocationId = request.LocationId ?? asset.CurrentLocationId,
+            // has no single branch for it.
+            BranchId = request.BranchId ?? asset.CurrentBranchId,
             HolderEmployeeId = request.HolderEmployeeId ?? asset.CurrentEmployeeId,
             VerifiedByUserId = currentUser.Id,
             // The device's clock, not the server's: the capture happened when
@@ -189,10 +189,10 @@ public sealed class SubmitVerificationHandler(
                 "A bulk count without a number is not a count.");
         }
 
-        if (request.LocationId is null && asset.CurrentLocationId is null)
+        if (request.BranchId is null && asset.CurrentBranchId is null)
         {
             // UX_PhysicalVerification_OneBulkCountPerPlacePerCycle is on
-            // (cycle, asset, location). With no location, counting the same
+            // (cycle, asset, branch). With no branch, counting the same
             // line at four branches would look like one place counted four
             // times.
             return Error.Validation(

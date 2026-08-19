@@ -30,9 +30,9 @@ public sealed class SearchVerificationsHandler(VerificationDbContext db)
             query = query.Where(v => v.PhysicalVerificationCycleId == cycleId);
         }
 
-        if (request.LocationId is { } locationId)
+        if (request.BranchId is { } locationId)
         {
-            query = query.Where(v => v.LocationId == locationId);
+            query = query.Where(v => v.BranchId == locationId);
         }
 
         if (request.WorkingCondition is { } condition)
@@ -81,7 +81,7 @@ public sealed class SearchVerificationsHandler(VerificationDbContext db)
                 v.WorkingCondition,
                 v.HasQrMismatch,
                 v.SerialVerified,
-                v.LocationId,
+                v.BranchId,
                 v.HolderEmployeeId,
                 v.GpsLatitude,
                 v.GpsLongitude,

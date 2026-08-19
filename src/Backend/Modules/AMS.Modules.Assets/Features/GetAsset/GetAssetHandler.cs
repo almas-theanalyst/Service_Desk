@@ -44,7 +44,7 @@ public sealed class GetAssetHandler(AssetsDbContext db, ICurrentUser currentUser
         var type = core.Type;
 
         if (!currentUser.HasAllBranches
-            && a.CurrentLocationId is { } branch
+            && a.CurrentBranchId is { } branch
             && !currentUser.BranchIds.Contains(branch))
         {
             // A 404 and not a 403: telling somebody an asset exists at a branch
@@ -58,7 +58,7 @@ public sealed class GetAssetHandler(AssetsDbContext db, ICurrentUser currentUser
             a.AssetClassId, core.ClassName,
             a.AssetStatusId, core.StatusName,
             a.Make, a.Model,
-            a.CurrentLocationId, a.CurrentEmployeeId, a.DepartmentId, a.CostCenter,
+            a.CurrentBranchId, a.CurrentEmployeeId, a.DepartmentId, a.CostCenter,
             a.AcquisitionDate, a.QrCodeValue, a.BarcodeValue,
             a.IsBulk, a.Quantity, a.UnitOfMeasure,
             a.CapitalisedFromAssetId, a.SplitFromAssetId,

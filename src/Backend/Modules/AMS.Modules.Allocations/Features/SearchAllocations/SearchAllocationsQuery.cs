@@ -8,7 +8,7 @@ namespace AMS.Modules.Allocations.Features.SearchAllocations;
 public sealed record SearchAllocationsQuery(
     int? AssetId,
     int? EmployeeId,
-    int? LocationId,
+    int? BranchId,
     bool OpenOnly,
     bool OverdueOnly,
     int Skip,

@@ -10,6 +10,6 @@ public sealed record RaiseTransferCommand(
     string TransferType,
     int? ToEmployeeId,
     int? ToDepartmentId,
-    int? ToLocationId,
+    int? ToBranchId,
     string? ToCostCenter,
     string? Remarks) : ICommand<RaiseTransferResponse>;

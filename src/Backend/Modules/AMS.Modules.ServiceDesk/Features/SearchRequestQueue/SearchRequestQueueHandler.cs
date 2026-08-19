@@ -61,9 +61,9 @@ public sealed class SearchRequestQueueHandler(ServiceDeskDbContext db)
             query = query.Where(x => x.Request.AssignedTeamId == teamId);
         }
 
-        if (request.LocationId is { } locationId)
+        if (request.BranchId is { } locationId)
         {
-            query = query.Where(x => x.Request.LocationId == locationId);
+            query = query.Where(x => x.Request.BranchId == locationId);
         }
 
         // Nobody holds it. Not "no team" — a ticket sitting with a team is
@@ -126,7 +126,7 @@ public sealed class SearchRequestQueueHandler(ServiceDeskDbContext db)
                     .Where(t => t.Id == x.Request.AssignedTeamId)
                     .Select(t => t.TeamName)
                     .FirstOrDefault(),
-                x.Request.LocationId,
+                x.Request.BranchId,
                 x.Request.RequestedByEmployeeId,
                 x.Request.ResponseDueOnUtc,
                 x.Request.ResolutionDueOnUtc,

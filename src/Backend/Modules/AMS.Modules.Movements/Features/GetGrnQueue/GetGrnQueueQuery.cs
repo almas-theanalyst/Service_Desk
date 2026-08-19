@@ -6,6 +6,6 @@ namespace AMS.Modules.Movements.Features.GetGrnQueue;
 /// Pending receipts at the destination. Catalogue screen: GRN Queue.
 /// </summary>
 public sealed record GetGrnQueueQuery(
-    int? ToLocationId,
+    int? ToBranchId,
     int Skip,
     int Take) : IQuery<GetGrnQueueResponse>;

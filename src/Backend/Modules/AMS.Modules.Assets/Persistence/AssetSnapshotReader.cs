@@ -17,7 +17,7 @@ public sealed class AssetSnapshotReader(AssetsDbContext db) : IAssetSnapshot
                 a.Id,
                 a.AssetNumber,
                 a.CurrentEmployeeId,
-                a.CurrentLocationId,
+                a.CurrentBranchId,
                 a.DepartmentId,
                 a.CostCenter,
                 a.IsBulk))

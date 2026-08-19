@@ -109,3 +109,11 @@ Desktop.ini
 
 # Playwright MCP scratch output. Not part of the build.
 .playwright-mcp/
+
+# Codex runtime logs and local data-processing scratch folders.
+.codex-*.log
+.codex-api*.log
+.codex-web*.log
+.codex-db-import/
+.codex-live-asset-clean/
+.codex-live-assets/

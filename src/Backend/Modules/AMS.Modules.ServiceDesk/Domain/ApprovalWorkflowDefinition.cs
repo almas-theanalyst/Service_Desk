@@ -15,7 +15,7 @@ public sealed class ApprovalWorkflowDefinition
 
     public int? ServiceTemplateId { get; set; }
 
-    public int? LocationId { get; set; }
+    public int? BranchId { get; set; }
 
     public string? Priority { get; set; }
 

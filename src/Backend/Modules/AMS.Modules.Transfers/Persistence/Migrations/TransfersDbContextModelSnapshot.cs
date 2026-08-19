@@ -50,6 +50,9 @@ namespace AMS.Modules.Transfers.Persistence.Migrations
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("FromBranchId")
+                        .HasColumnType("int");
+
                     b.Property<string>("FromCostCenter")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
@@ -58,9 +61,6 @@ namespace AMS.Modules.Transfers.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<int?>("FromEmployeeId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("FromLocationId")
                         .HasColumnType("int");
 
                     b.Property<string>("ModifiedBy")
@@ -99,6 +99,9 @@ namespace AMS.Modules.Transfers.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<int?>("ToBranchId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ToCostCenter")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
@@ -107,9 +110,6 @@ namespace AMS.Modules.Transfers.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<int?>("ToEmployeeId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("ToLocationId")
                         .HasColumnType("int");
 
                     b.Property<string>("TransferType")
@@ -124,7 +124,7 @@ namespace AMS.Modules.Transfers.Persistence.Migrations
                         .HasDatabaseName("IX_AssetTransferRequest_SapPending")
                         .HasFilter("[SapSyncStatus] = 'Pending'");
 
-                    b.HasIndex("Status", "FromLocationId")
+                    b.HasIndex("Status", "FromBranchId")
                         .HasDatabaseName("IX_AssetTransferRequest_Queue");
 
                     b.ToTable("AssetTransferRequest", "Transfers", t =>
@@ -133,7 +133,7 @@ namespace AMS.Modules.Transfers.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_AssetTransferRequest_Status", "([Status] IN (N'Pending', N'Approved', N'Rejected', N'Completed', N'Cancelled'))");
 
-                            t.HasCheckConstraint("CK_AssetTransferRequest_TypePair", "(([TransferType] = 'Employee' AND [ToEmployeeId] IS NOT NULL) OR ([TransferType] = 'Department' AND [ToDepartmentId] IS NOT NULL) OR ([TransferType] = 'Branch' AND [ToLocationId] IS NOT NULL) OR ([TransferType] = 'CostCenter' AND [ToCostCenter] IS NOT NULL))");
+                            t.HasCheckConstraint("CK_AssetTransferRequest_TypePair", "(([TransferType] = 'Employee' AND [ToEmployeeId] IS NOT NULL) OR ([TransferType] = 'Department' AND [ToDepartmentId] IS NOT NULL) OR ([TransferType] = 'Branch' AND [ToBranchId] IS NOT NULL) OR ([TransferType] = 'CostCenter' AND [ToCostCenter] IS NOT NULL))");
                         });
                 });
 #pragma warning restore 612, 618

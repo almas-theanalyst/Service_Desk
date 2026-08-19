@@ -55,8 +55,8 @@ public sealed class DespatchAssetHandler(
             AssetId = request.AssetId,
             HandoverId = request.HandoverId,
             MovementType = request.MovementType,
-            FromLocationId = request.FromLocationId,
-            ToLocationId = request.ToLocationId,
+            FromBranchId = request.FromBranchId,
+            ToBranchId = request.ToBranchId,
             Quantity = request.Quantity,
             Status = MovementStatus.InTransit,
             CourierName = request.CourierName,
@@ -76,10 +76,10 @@ public sealed class DespatchAssetHandler(
             new AssetTimelineEntry(
                 request.AssetId,
                 "Despatched",
-                $"Despatched from branch {request.FromLocationId} to branch {request.ToLocationId}.",
+                $"Despatched from branch {request.FromBranchId} to branch {request.ToBranchId}.",
                 clock.UtcNow,
                 currentUser.Username,
-                LocationId: request.FromLocationId),
+                BranchId: request.FromBranchId),
             ct);
 
         try

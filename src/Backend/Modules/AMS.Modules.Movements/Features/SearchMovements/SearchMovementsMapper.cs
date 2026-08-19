@@ -13,8 +13,8 @@ public static class SearchMovementsMapper
         return new SearchMovementsQuery(
             string.IsNullOrWhiteSpace(request.Status) ? null : request.Status.Trim(),
             request.AssetId,
-            request.FromLocationId,
-            request.ToLocationId,
+            request.FromBranchId,
+            request.ToBranchId,
             request.MovementBatchId,
             request.Skip ?? 0,
             request.Take ?? 50);

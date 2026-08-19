@@ -23,16 +23,16 @@ public static class ResultExtensions
     }
 
     /// <summary>
-    /// 201 with a Location header, for a command that created a row. The slice
+    /// 201 with a Branch header, for a command that created a row. The slice
     /// chooses this deliberately; nothing infers it.
     /// </summary>
-    public static IResult ToCreatedResult<T>(this Result<T> result, Func<T, string> location)
+    public static IResult ToCreatedResult<T>(this Result<T> result, Func<T, string> branch)
     {
         ArgumentNullException.ThrowIfNull(result);
-        ArgumentNullException.ThrowIfNull(location);
+        ArgumentNullException.ThrowIfNull(branch);
 
         return result.IsSuccess
-            ? TypedResults.Created(location(result.Value), result.Value)
+            ? TypedResults.Created(branch(result.Value), result.Value)
             : Failure(result.Error!);
     }
 

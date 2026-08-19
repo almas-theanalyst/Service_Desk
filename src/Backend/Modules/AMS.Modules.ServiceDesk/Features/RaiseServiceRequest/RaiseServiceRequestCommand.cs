@@ -17,7 +17,7 @@ public sealed record RaiseServiceRequestCommand(
     string? ManualAssetText,
     int RequestedByEmployeeId,
     int? OnBehalfOfEmployeeId,
-    int? LocationId,
+    int? BranchId,
     RaiseServiceRequestCommand.NewServiceDetail? NewService) : ICommand<RaiseServiceRequestResponse>
 {
     /// <summary>

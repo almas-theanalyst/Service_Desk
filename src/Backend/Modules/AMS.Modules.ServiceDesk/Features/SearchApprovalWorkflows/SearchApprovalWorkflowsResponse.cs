@@ -13,7 +13,7 @@ public sealed record SearchApprovalWorkflowsResponse(
     /// <param name="VersionNumber">Which version.</param>
     /// <param name="Description">What it is for.</param>
     /// <param name="ServiceTemplateId">The template it belongs to, if it is tied to one.</param>
-    /// <param name="LocationId">The branch it applies at. Null means everywhere.</param>
+    /// <param name="BranchId">The branch it applies at. Null means everywhere.</param>
     /// <param name="Priority">The priority it applies to. Null means all four.</param>
     /// <param name="IsDefault">Whether submissions fall back to it. At most one active route may say yes.</param>
     /// <param name="IsPublished">Whether submissions may pick it up at all.</param>
@@ -27,7 +27,7 @@ public sealed record SearchApprovalWorkflowsResponse(
         int VersionNumber,
         string? Description,
         int? ServiceTemplateId,
-        int? LocationId,
+        int? BranchId,
         string? Priority,
         bool IsDefault,
         bool IsPublished,
@@ -62,7 +62,7 @@ public sealed record SearchApprovalWorkflowsResponse(
     /// <param name="ResolverType">How it finds people.</param>
     /// <param name="ResolverUserId">The named person, for User.</param>
     /// <param name="ResolverRoleId">The role, for Role.</param>
-    /// <param name="ResolverCapabilityName">The capability, for Capability and LocationBranchAdmin.</param>
+    /// <param name="ResolverCapabilityName">The capability, for Capability and BranchAdmin.</param>
     /// <param name="ResolverEmail">The address, for CustomEmail.</param>
     /// <param name="DisplayName">What to call them.</param>
     /// <param name="IsRequired">Whether an All level must wait for them.</param>

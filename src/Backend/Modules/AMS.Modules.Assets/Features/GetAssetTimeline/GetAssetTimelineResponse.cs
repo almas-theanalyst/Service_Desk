@@ -22,8 +22,8 @@ public sealed record GetAssetTimelineResponse(
     /// time stops being a record of what happened and becomes a record of what
     /// is true now.
     /// </param>
-    /// <param name="LocationId">The branch involved, if any.</param>
-    /// <param name="LocationNameSnapshot">Its name AS IT WAS. Survives a rename.</param>
+    /// <param name="BranchId">The branch involved, if any.</param>
+    /// <param name="BranchNameSnapshot">Its name AS IT WAS. Survives a rename.</param>
     /// <param name="QuantityDelta">
     /// Signed, on bulk lines: a receipt of 200 is +200, an issue of 5 is −5. Null
     /// on a unit asset's events. This is what lets the timeline reconcile
@@ -44,8 +44,8 @@ public sealed record GetAssetTimelineResponse(
         string PerformedBy,
         int? EmployeeId,
         string? EmployeeNameSnapshot,
-        int? LocationId,
-        string? LocationNameSnapshot,
+        int? BranchId,
+        string? BranchNameSnapshot,
         decimal? QuantityDelta,
         int? AllocationId,
         int? MovementId,

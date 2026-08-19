@@ -1,10 +1,10 @@
 using AMS.Modules.ServiceLevel.Calendar;
 using AMS.Modules.ServiceLevel.Domain;
 using AMS.Modules.ServiceLevel.Features.CreateHoliday;
-using AMS.Modules.ServiceLevel.Features.GetLocationCalendar;
+using AMS.Modules.ServiceLevel.Features.GetBranchCalendar;
 using AMS.Modules.ServiceLevel.Features.SearchHolidays;
-using AMS.Modules.ServiceLevel.Features.SetHolidayLocations;
-using AMS.Modules.ServiceLevel.Features.SetLocationCalendar;
+using AMS.Modules.ServiceLevel.Features.SetHolidayBranches;
+using AMS.Modules.ServiceLevel.Features.SetBranchCalendar;
 using AMS.Modules.ServiceLevel.Features.UpdateHoliday;
 using AMS.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +51,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
     [Fact]
     public async Task Setting_a_week_twice_edits_rather_than_collides()
     {
-        // UX_LocationOperationalHour_Location allows one calendar per branch,
+        // UX_BranchOperationalHour_Branch allows one calendar per branch,
         // so create and edit are the same act from the screen's point of view.
         await fixture.ResetAsync();
         await SetCalendarAsync(1, start: new TimeOnly(9, 0));
@@ -100,7 +100,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
     {
         await fixture.ResetAsync();
 
-        (await SetCalendarAsync(987654)).Error!.Code.ShouldBe("Location.NotFound");
+        (await SetCalendarAsync(987654)).Error!.Code.ShouldBe("Branch.NotFound");
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         await fixture.ResetAsync();
 
         (await SetCalendarAsync(1, start: new TimeOnly(18, 0), end: new TimeOnly(9, 0)))
-            .Error!.Code.ShouldBe("LocationCalendar.Window");
+            .Error!.Code.ShouldBe("BranchCalendar.Window");
     }
 
     [Fact]
@@ -134,15 +134,15 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         await fixture.ResetAsync();
 
         (await SetCalendarAsync(1, breakStart: new TimeOnly(13, 0)))
-            .Error!.Code.ShouldBe("LocationCalendar.BreakPair");
+            .Error!.Code.ShouldBe("BranchCalendar.BreakPair");
 
         (await SetCalendarAsync(
             1, breakStart: new TimeOnly(19, 0), breakEnd: new TimeOnly(20, 0)))
-            .Error!.Code.ShouldBe("LocationCalendar.BreakOutsideWindow");
+            .Error!.Code.ShouldBe("BranchCalendar.BreakOutsideWindow");
 
         (await SetCalendarAsync(
             1, breakStart: new TimeOnly(14, 0), breakEnd: new TimeOnly(13, 0)))
-            .Error!.Code.ShouldBe("LocationCalendar.BreakOrder");
+            .Error!.Code.ShouldBe("BranchCalendar.BreakOrder");
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
 
         var result = await SetCalendarAsync(1, days: [.. StandardWeek().Take(6)]);
 
-        result.Error!.Code.ShouldBe("LocationCalendar.SevenDays");
+        result.Error!.Code.ShouldBe("BranchCalendar.SevenDays");
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         days[6] = days[6] with { DayOfWeek = 0 };
 
         (await SetCalendarAsync(1, days: days)).Error!.Code
-            .ShouldBe("LocationCalendar.DuplicateDay");
+            .ShouldBe("BranchCalendar.DuplicateDay");
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         days[3] = days[3] with { DayType = CalendarDayType.Custom };
 
         (await SetCalendarAsync(1, days: days)).Error!.Code
-            .ShouldBe("LocationCalendar.CustomTimes");
+            .ShouldBe("BranchCalendar.CustomTimes");
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         await SetCalendarAsync(1, workingSaturdays: [1, 3]);
 
         await using var db = fixture.NewContext();
-        var rules = await db.LocationSaturdayRules
+        var rules = await db.BranchSaturdayRules
             .OrderBy(s => s.Occurrence)
             .ToListAsync(TestContext.Current.CancellationToken);
         rules.Count.ShouldBe(5);
@@ -206,7 +206,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         await SetCalendarAsync(1, workingSaturdays: []);
 
         await using var db = fixture.NewContext();
-        (await db.LocationSaturdayRules.CountAsync(TestContext.Current.CancellationToken))
+        (await db.BranchSaturdayRules.CountAsync(TestContext.Current.CancellationToken))
             .ShouldBe(0);
     }
 
@@ -216,7 +216,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         await fixture.ResetAsync();
 
         (await SetCalendarAsync(1, workingSaturdays: [1, 6])).Error!.Code
-            .ShouldBe("LocationCalendar.SaturdayOccurrence");
+            .ShouldBe("BranchCalendar.SaturdayOccurrence");
     }
 
     [Fact]
@@ -261,20 +261,20 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         var created = await CreateHolidayAsync("Republic Day", new DateOnly(2026, 1, 26), forAll: true);
 
         created.IsSuccess.ShouldBeTrue();
-        created.Value.LocationCount.ShouldBe(0);
-        (await SearchHolidaysAsync()).Value.Rows.Single().AppliesToAllLocations.ShouldBeTrue();
+        created.Value.BranchCount.ShouldBe(0);
+        (await SearchHolidaysAsync()).Value.Rows.Single().AppliesToAllBranches.ShouldBeTrue();
     }
 
     [Fact]
     public async Task A_regional_holiday_attached_to_nothing_is_refused()
     {
         // Observed nowhere, and it looks exactly like it working. The stored
-        // AppliesToAllLocations flag exists so the two cannot be confused.
+        // AppliesToAllBranches flag exists so the two cannot be confused.
         await fixture.ResetAsync();
 
         var result = await CreateHolidayAsync("Regional day", new DateOnly(2026, 4, 14));
 
-        result.Error!.Code.ShouldBe("Holiday.NoLocations");
+        result.Error!.Code.ShouldBe("Holiday.NoBranches");
     }
 
     [Fact]
@@ -368,7 +368,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
 
         (await UpdateHolidayAsync(987654, "Ghost", new DateOnly(2026, 5, 1))).Error!.Code
             .ShouldBe("Holiday.NotFound");
-        (await SetLocationsAsync(987654, [1])).Error!.Code.ShouldBe("Holiday.NotFound");
+        (await SetBranchesAsync(987654, [1])).Error!.Code.ShouldBe("Holiday.NotFound");
     }
 
     [Fact]
@@ -378,10 +378,10 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         var id = (await CreateHolidayAsync(
             "Local festival", new DateOnly(2026, 4, 14), locationIds: [1, 2])).Value.Id;
 
-        var set = await SetLocationsAsync(id, [2, 3]);
+        var set = await SetBranchesAsync(id, [2, 3]);
 
-        set.Value.LocationCount.ShouldBe(2);
-        (await SearchHolidaysAsync()).Value.Rows.Single().LocationIds.ShouldBe([2, 3]);
+        set.Value.BranchCount.ShouldBe(2);
+        (await SearchHolidaysAsync()).Value.Rows.Single().BranchIds.ShouldBe([2, 3]);
     }
 
     [Fact]
@@ -394,7 +394,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         var original = await ObservedSinceAsync(id, locationId: 1);
 
         fixture.Clock.Advance(TimeSpan.FromDays(30));
-        await SetLocationsAsync(id, [1, 3]);
+        await SetBranchesAsync(id, [1, 3]);
 
         (await ObservedSinceAsync(id, locationId: 1)).ShouldBe(original);
     }
@@ -406,7 +406,7 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         var id = (await CreateHolidayAsync(
             "Local festival", new DateOnly(2026, 4, 14), locationIds: [1])).Value.Id;
 
-        (await SetLocationsAsync(id, [])).Error!.Code.ShouldBe("Holiday.NoLocations");
+        (await SetBranchesAsync(id, [])).Error!.Code.ShouldBe("Holiday.NoBranches");
     }
 
     [Fact]
@@ -460,34 +460,34 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         TimeZoneInfo.ConvertTimeToUtc(
             new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Unspecified), India);
 
-    private CalendarLoader NewLoader() => new(fixture.NewContext(), fixture.Locations);
+    private CalendarLoader NewLoader() => new(fixture.NewContext(), fixture.Branches);
 
     private async Task<DateTime> ObservedSinceAsync(int holidayId, int locationId)
     {
         await using var db = fixture.NewContext();
 
-        return await db.HolidayLocations
-            .Where(l => l.HolidayCalendarId == holidayId && l.LocationId == locationId)
+        return await db.HolidayBranches
+            .Where(l => l.HolidayCalendarId == holidayId && l.BranchId == locationId)
             .Select(l => l.CreatedOnUtc)
             .SingleAsync(TestContext.Current.CancellationToken);
     }
 
-    private static List<SetLocationCalendarCommand.Day> StandardWeek() =>
-        [.. Enumerable.Range(0, 7).Select(day => new SetLocationCalendarCommand.Day(
+    private static List<SetBranchCalendarCommand.Day> StandardWeek() =>
+        [.. Enumerable.Range(0, 7).Select(day => new SetBranchCalendarCommand.Day(
             (byte)day,
             day is >= 1 and <= 5,
             CalendarDayType.Standard,
             null, null, null, null))];
 
-    private Task<Result<GetLocationCalendarResponse>> GetCalendarAsync(int locationId)
+    private Task<Result<GetBranchCalendarResponse>> GetCalendarAsync(int locationId)
     {
-        var handler = new GetLocationCalendarHandler(NewLoader());
+        var handler = new GetBranchCalendarHandler(NewLoader());
 
         return handler.HandleAsync(
-            new GetLocationCalendarQuery(locationId), TestContext.Current.CancellationToken);
+            new GetBranchCalendarQuery(locationId), TestContext.Current.CancellationToken);
     }
 
-    private Task<Result<SetLocationCalendarResponse>> SetCalendarAsync(
+    private Task<Result<SetBranchCalendarResponse>> SetCalendarAsync(
         int locationId,
         bool roundTheClock = false,
         TimeOnly? start = null,
@@ -496,15 +496,15 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
         TimeOnly? breakEnd = null,
         int deferFinalMinutes = 0,
         bool deferOnFriday = false,
-        IReadOnlyList<SetLocationCalendarCommand.Day>? days = null,
+        IReadOnlyList<SetBranchCalendarCommand.Day>? days = null,
         IReadOnlyList<int>? workingSaturdays = null)
     {
-        var handler = new SetLocationCalendarHandler(
-            fixture.NewContext(), fixture.Locations, NewLoader(), fixture.Clock,
+        var handler = new SetBranchCalendarHandler(
+            fixture.NewContext(), fixture.Branches, NewLoader(), fixture.Clock,
             fixture.CurrentUser, fixture.SqlErrors);
 
         return handler.HandleAsync(
-            new SetLocationCalendarCommand(
+            new SetBranchCalendarCommand(
                 locationId,
                 roundTheClock,
                 start ?? new TimeOnly(9, 0),
@@ -550,14 +550,14 @@ public sealed class CalendarSliceTests(ServiceLevelFixture fixture)
             TestContext.Current.CancellationToken);
     }
 
-    private Task<Result<SetHolidayLocationsResponse>> SetLocationsAsync(
+    private Task<Result<SetHolidayBranchesResponse>> SetBranchesAsync(
         int id, IReadOnlyList<int> locationIds)
     {
-        var handler = new SetHolidayLocationsHandler(
+        var handler = new SetHolidayBranchesHandler(
             fixture.NewContext(), fixture.Clock, fixture.CurrentUser, fixture.SqlErrors);
 
         return handler.HandleAsync(
-            new SetHolidayLocationsCommand(id, locationIds),
+            new SetHolidayBranchesCommand(id, locationIds),
             TestContext.Current.CancellationToken);
     }
 

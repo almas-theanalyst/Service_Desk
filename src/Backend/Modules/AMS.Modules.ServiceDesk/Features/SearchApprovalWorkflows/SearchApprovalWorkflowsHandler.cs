@@ -84,7 +84,7 @@ public sealed class SearchApprovalWorkflowsHandler(ServiceDeskDbContext db)
             w.VersionNumber,
             w.Description,
             w.ServiceTemplateId,
-            w.LocationId,
+            w.BranchId,
             w.Priority,
             w.IsDefault,
             w.IsPublished,

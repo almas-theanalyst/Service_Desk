@@ -39,13 +39,13 @@ public static class ResolverType
     public const string RequesterManager = "RequesterManager";
 
     /// <summary>Holders of a capability, narrowed to the request's branch.</summary>
-    public const string LocationBranchAdmin = "LocationBranchAdmin";
+    public const string BranchAdmin = "BranchAdmin";
 
     /// <summary>Somebody with no login at all — an external approver, by e-mail.</summary>
     public const string CustomEmail = "CustomEmail";
 
     public static readonly string[] Allowed =
-        [User, Role, Capability, EmployeeManager, RequesterManager, LocationBranchAdmin, CustomEmail];
+        [User, Role, Capability, EmployeeManager, RequesterManager, BranchAdmin, CustomEmail];
 }
 
 /// <summary>Where a run has got to. CK_RequestApprovalInstance_Status.</summary>

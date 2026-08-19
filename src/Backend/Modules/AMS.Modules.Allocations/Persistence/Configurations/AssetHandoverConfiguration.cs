@@ -27,7 +27,7 @@ public sealed class AssetHandoverConfiguration : IEntityTypeConfiguration<AssetH
         builder.Property(x => x.AllocationId).IsRequired();
         builder.Property(x => x.AssetId).IsRequired();
         builder.Property(x => x.FromEmployeeId).IsRequired();
-        builder.Property(x => x.BranchLocationId).IsRequired();
+        builder.Property(x => x.BranchId).IsRequired();
         builder.Property(x => x.Status).HasMaxLength(30).IsRequired();
         builder.Property(x => x.ReturnCondition).HasMaxLength(20).IsRequired();
         builder.Property(x => x.Remarks).HasMaxLength(500).IsRequired();
@@ -56,7 +56,7 @@ public sealed class AssetHandoverConfiguration : IEntityTypeConfiguration<AssetH
             .HasFilter("[CancelledOnUtc] IS NULL")
             .HasDatabaseName("UX_AssetHandover_OnePerAllocation");
 
-        builder.HasIndex(x => new { x.BranchLocationId, x.Status })
+        builder.HasIndex(x => new { x.BranchId, x.Status })
             .HasDatabaseName("IX_AssetHandover_BranchQueue");
 
         builder.HasIndex(x => new { x.Status, x.DispatchedOnUtc })

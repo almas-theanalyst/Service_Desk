@@ -31,8 +31,8 @@ public sealed class AssetAllocationConfiguration : IEntityTypeConfiguration<Asse
             .HasFilter("[ReturnedOnUtc] IS NULL")
             .HasDatabaseName("UX_AssetAllocation_OneActivePerAsset");
 
-        builder.HasIndex(x => new { x.LocationId, x.EmployeeId })
-            .HasDatabaseName("IX_AssetAllocation_LocationEmployee");
+        builder.HasIndex(x => new { x.BranchId, x.EmployeeId })
+            .HasDatabaseName("IX_AssetAllocation_BranchEmployee");
 
         builder.HasIndex(x => x.ExpectedReturnDate)
             .HasFilter("[ReturnedOnUtc] IS NULL")

@@ -43,7 +43,7 @@ public sealed class RaiseTransferHandler(
         {
             TransferType.Employee => request.ToEmployeeId is null,
             TransferType.Department => request.ToDepartmentId is null,
-            TransferType.Branch => request.ToLocationId is null,
+            TransferType.Branch => request.ToBranchId is null,
             _ => string.IsNullOrWhiteSpace(request.ToCostCenter),
         };
         if (destinationMissing)
@@ -81,8 +81,8 @@ public sealed class RaiseTransferHandler(
             ToEmployeeId = request.ToEmployeeId,
             FromDepartmentId = snapshot.DepartmentId,
             ToDepartmentId = request.ToDepartmentId,
-            FromLocationId = snapshot.CurrentLocationId,
-            ToLocationId = request.ToLocationId,
+            FromBranchId = snapshot.CurrentBranchId,
+            ToBranchId = request.ToBranchId,
             FromCostCenter = snapshot.CostCenter,
             ToCostCenter = request.ToCostCenter,
             RequestedByUserId = currentUser.Id,

@@ -6,7 +6,7 @@ namespace AMS.Modules.Allocations.Features.SearchAllocations;
 public sealed record SearchAllocationsRequest(
     int? AssetId,
     int? EmployeeId,
-    int? LocationId,
+    int? BranchId,
     bool? OpenOnly,
     bool? OverdueOnly,
     int? Skip,

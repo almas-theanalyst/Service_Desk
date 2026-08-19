@@ -24,7 +24,7 @@ public static class SubmitVerificationMapper
             request.GpsLatitude,
             request.GpsLongitude,
             string.IsNullOrWhiteSpace(request.PhotoPath) ? null : request.PhotoPath.Trim(),
-            request.LocationId,
+            request.BranchId,
             request.HolderEmployeeId,
             request.VerifiedOnUtc,
             string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim());

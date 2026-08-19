@@ -276,7 +276,7 @@ public sealed class DecideApprovalHandler(
         var resolved = await resolver.ResolveAsync(
             rules,
             new ApprovalContext(
-                ticket.RequestedByEmployeeId, ticket.OnBehalfOfEmployeeId, ticket.LocationId),
+                ticket.RequestedByEmployeeId, ticket.OnBehalfOfEmployeeId, ticket.BranchId),
             ct);
 
         foreach (var (rule, approver) in resolved)

@@ -19,11 +19,11 @@ public sealed class DespatchAssetValidator : AbstractValidator<DespatchAssetRequ
     {
         RuleFor(x => x.AssetId).GreaterThan(0);
         RuleFor(x => x.MovementType).NotEmpty().MaximumLength(20);
-        RuleFor(x => x.FromLocationId).GreaterThan(0);
-        RuleFor(x => x.ToLocationId).GreaterThan(0);
+        RuleFor(x => x.FromBranchId).GreaterThan(0);
+        RuleFor(x => x.ToBranchId).GreaterThan(0);
         // CK_AssetMovement_DifferentBranches says the same thing. Saying it
         // here turns a 500 into a message beside the field.
-        RuleFor(x => x.ToLocationId).NotEqual(x => x.FromLocationId)
+        RuleFor(x => x.ToBranchId).NotEqual(x => x.FromBranchId)
             .WithMessage("An asset cannot be sent to the branch it is leaving.");
         RuleFor(x => x.Quantity).GreaterThan(0).When(x => x.Quantity.HasValue);
         RuleFor(x => x.CourierName).MaximumLength(100);

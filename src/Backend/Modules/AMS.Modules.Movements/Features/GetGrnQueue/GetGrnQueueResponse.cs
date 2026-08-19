@@ -14,8 +14,8 @@ public sealed record GetGrnQueueResponse(
     /// <param name="AssetId">What is arriving. Id only.</param>
     /// <param name="MovementBatchId">Its consignment, or null.</param>
     /// <param name="BatchNumber">The consignment number, for the paperwork on the box.</param>
-    /// <param name="FromLocationId">Who sent it.</param>
-    /// <param name="ToLocationId">Where it is going.</param>
+    /// <param name="FromBranchId">Who sent it.</param>
+    /// <param name="ToBranchId">Where it is going.</param>
     /// <param name="Quantity">How much is arriving.</param>
     /// <param name="CourierName">Who is carrying it.</param>
     /// <param name="TrackingNumber">Their reference.</param>
@@ -30,8 +30,8 @@ public sealed record GetGrnQueueResponse(
         int AssetId,
         int? MovementBatchId,
         string? BatchNumber,
-        int FromLocationId,
-        int ToLocationId,
+        int FromBranchId,
+        int ToBranchId,
         decimal Quantity,
         string? CourierName,
         string? TrackingNumber,

@@ -29,7 +29,7 @@ public sealed class SlaWatchList(ServiceDeskDbContext db, IClock clock) : ISlaWa
                 r.Priority,
                 s.StatusName,
                 r.SlaPolicyId!.Value,
-                r.LocationId,
+                r.BranchId,
                 r.ResponseDueOnUtc,
                 r.ResolutionDueOnUtc,
                 r.FirstResponseOnUtc,

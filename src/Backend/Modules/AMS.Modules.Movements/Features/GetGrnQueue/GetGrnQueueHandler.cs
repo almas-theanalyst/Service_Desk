@@ -37,12 +37,12 @@ public sealed class GetGrnQueueHandler(
         if (!currentUser.HasAllBranches)
         {
             var branches = currentUser.BranchIds;
-            query = query.Where(m => branches.Contains(m.ToLocationId));
+            query = query.Where(m => branches.Contains(m.ToBranchId));
         }
 
-        if (request.ToLocationId.HasValue)
+        if (request.ToBranchId.HasValue)
         {
-            query = query.Where(m => m.ToLocationId == request.ToLocationId.Value);
+            query = query.Where(m => m.ToBranchId == request.ToBranchId.Value);
         }
 
         var total = await query.CountAsync(ct);
@@ -58,8 +58,8 @@ public sealed class GetGrnQueueHandler(
                 m.MovementBatchId,
                 db.MovementBatches.Where(b => b.Id == m.MovementBatchId)
                     .Select(b => b.BatchNumber).FirstOrDefault(),
-                m.FromLocationId,
-                m.ToLocationId,
+                m.FromBranchId,
+                m.ToBranchId,
                 m.Quantity,
                 m.CourierName,
                 m.TrackingNumber,

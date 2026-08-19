@@ -59,7 +59,7 @@ public sealed class CompleteTransferHandler(
             transfer.AssetId,
             transfer.TransferType == TransferType.Employee ? transfer.ToEmployeeId : null,
             transfer.TransferType == TransferType.Department ? transfer.ToDepartmentId : null,
-            transfer.TransferType == TransferType.Branch ? transfer.ToLocationId : null,
+            transfer.TransferType == TransferType.Branch ? transfer.ToBranchId : null,
             transfer.TransferType == TransferType.CostCenter ? transfer.ToCostCenter : null,
             ct);
         if (!applied)
@@ -84,7 +84,7 @@ public sealed class CompleteTransferHandler(
                 clock.UtcNow,
                 currentUser.Username,
                 EmployeeId: transfer.ToEmployeeId,
-                LocationId: transfer.ToLocationId ?? transfer.FromLocationId,
+                BranchId: transfer.ToBranchId ?? transfer.FromBranchId,
                 MovementId: request.MovementId),
             ct);
 

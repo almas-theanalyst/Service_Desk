@@ -33,7 +33,7 @@ public sealed class PhysicalVerification
 
     public string? PhotoPath { get; set; }
 
-    public int? LocationId { get; set; }
+    public int? BranchId { get; set; }
 
     public int? HolderEmployeeId { get; set; }
 

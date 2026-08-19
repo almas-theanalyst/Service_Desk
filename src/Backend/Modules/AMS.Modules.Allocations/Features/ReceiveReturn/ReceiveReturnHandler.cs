@@ -61,7 +61,7 @@ public sealed class ReceiveReturnHandler(
                 clock.UtcNow,
                 currentUser.Username,
                 EmployeeId: allocation.EmployeeId,
-                LocationId: allocation.LocationId,
+                BranchId: allocation.BranchId,
                 AllocationId: allocation.Id),
             ct);
 

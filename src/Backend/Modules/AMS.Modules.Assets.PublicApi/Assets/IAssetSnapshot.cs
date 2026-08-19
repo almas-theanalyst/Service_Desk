@@ -28,9 +28,9 @@ public interface IAssetSnapshot
 /// <param name="AssetId">The asset.</param>
 /// <param name="AssetNumber">For a message a person has to read.</param>
 /// <param name="CurrentEmployeeId">Who holds it, or null.</param>
-/// <param name="CurrentLocationId">
+/// <param name="CurrentBranchId">
 /// Which branch, or null. Null is normal and means something: a bulk line has
-/// no single location, and an asset in transit belongs to neither end.
+/// no single branch, and an asset in transit belongs to neither end.
 /// </param>
 /// <param name="DepartmentId">Which department, or null.</param>
 /// <param name="CostCenter">Which cost centre carries it, or null.</param>
@@ -39,7 +39,7 @@ public sealed record AssetSnapshot(
     int AssetId,
     string AssetNumber,
     int? CurrentEmployeeId,
-    int? CurrentLocationId,
+    int? CurrentBranchId,
     int? DepartmentId,
     string? CostCenter,
     bool IsBulk);

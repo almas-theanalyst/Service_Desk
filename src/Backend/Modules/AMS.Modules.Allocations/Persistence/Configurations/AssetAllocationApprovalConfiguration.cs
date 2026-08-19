@@ -30,7 +30,7 @@ public sealed class AssetAllocationApprovalConfiguration : IEntityTypeConfigurat
         builder.Property(x => x.CreatedBy).HasMaxLength(100);
         builder.Property(x => x.ModifiedBy).HasMaxLength(100);
 
-        builder.HasIndex(x => new { x.Status, x.LocationId })
+        builder.HasIndex(x => new { x.Status, x.BranchId })
             .HasDatabaseName("IX_AssetAllocationApproval_Queue");
     }
 }

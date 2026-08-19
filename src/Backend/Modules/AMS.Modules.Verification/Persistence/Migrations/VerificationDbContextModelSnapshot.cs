@@ -34,6 +34,9 @@ namespace AMS.Modules.Verification.Persistence.Migrations
                     b.Property<int>("AssetId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("ClientCaptureId")
                         .HasColumnType("uniqueidentifier");
 
@@ -67,12 +70,8 @@ namespace AMS.Modules.Verification.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("IsBulkCount")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValueSql("0", "DF_PhysicalVerification_IsBulkCount");
-
-                    b.Property<int?>("LocationId")
-                        .HasColumnType("int");
 
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(100)
@@ -121,7 +120,7 @@ namespace AMS.Modules.Verification.Persistence.Migrations
                         .HasDatabaseName("UX_PhysicalVerification_ClientCapture")
                         .HasFilter("[ClientCaptureId] IS NOT NULL");
 
-                    b.HasIndex("LocationId", "WorkingCondition")
+                    b.HasIndex("BranchId", "WorkingCondition")
                         .HasDatabaseName("IX_PhysicalVerification_Exceptions");
 
                     b.HasIndex("PhysicalVerificationCycleId", "AssetId")
@@ -129,7 +128,7 @@ namespace AMS.Modules.Verification.Persistence.Migrations
                         .HasDatabaseName("UX_PhysicalVerification_OnePerUnitAssetPerCycle")
                         .HasFilter("[IsBulkCount] = 0");
 
-                    b.HasIndex("PhysicalVerificationCycleId", "AssetId", "LocationId")
+                    b.HasIndex("PhysicalVerificationCycleId", "AssetId", "BranchId")
                         .IsUnique()
                         .HasDatabaseName("UX_PhysicalVerification_OneBulkCountPerPlacePerCycle")
                         .HasFilter("[IsBulkCount] = 1");

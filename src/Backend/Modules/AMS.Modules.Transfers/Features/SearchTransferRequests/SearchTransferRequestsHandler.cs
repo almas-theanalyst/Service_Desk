@@ -29,9 +29,9 @@ public sealed class SearchTransferRequestsHandler(
         {
             var branches = currentUser.BranchIds;
             query = query.Where(r =>
-                (r.FromLocationId == null && r.ToLocationId == null)
-                || (r.FromLocationId != null && branches.Contains(r.FromLocationId.Value))
-                || (r.ToLocationId != null && branches.Contains(r.ToLocationId.Value)));
+                (r.FromBranchId == null && r.ToBranchId == null)
+                || (r.FromBranchId != null && branches.Contains(r.FromBranchId.Value))
+                || (r.ToBranchId != null && branches.Contains(r.ToBranchId.Value)));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Status))
@@ -65,7 +65,7 @@ public sealed class SearchTransferRequestsHandler(
                 r.Id, r.AssetId, r.TransferType, r.Status,
                 r.FromEmployeeId, r.ToEmployeeId,
                 r.FromDepartmentId, r.ToDepartmentId,
-                r.FromLocationId, r.ToLocationId,
+                r.FromBranchId, r.ToBranchId,
                 r.FromCostCenter, r.ToCostCenter,
                 r.RequestedByUserId, r.RequestedOnUtc,
                 r.ApprovedByUserId, r.ApprovedOnUtc, r.CompletedOnUtc,

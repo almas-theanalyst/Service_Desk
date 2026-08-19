@@ -12,7 +12,7 @@ namespace AMS.Modules.ServiceLevel.Features.UpdateHoliday;
 /// <summary>Edit a holiday or retire it. Catalogue: Holiday Calendar.</summary>
 /// <remarks>
 /// The branches are not edited here — that is
-/// <c>SetHolidayLocations</c>. Changing the date and the branch list in one
+/// <c>SetHolidayBranches</c>. Changing the date and the branch list in one
 /// call would make a partial failure ambiguous, and the two are separate acts
 /// on the screen anyway.
 /// </remarks>
@@ -35,13 +35,13 @@ public sealed class UpdateHolidayHandler(
             return Error.NotFound("Holiday", request.Id);
         }
 
-        var attached = await db.HolidayLocations
+        var attached = await db.HolidayBranches
             .Where(l => l.HolidayCalendarId == holiday.Id)
-            .Select(l => l.LocationId)
+            .Select(l => l.BranchId)
             .ToListAsync(ct);
 
         var invalid = HolidayRules.Validate(
-            request.HolidayType, request.HolidayDate, request.AppliesToAllLocations, attached);
+            request.HolidayType, request.HolidayDate, request.AppliesToAllBranches, attached);
 
         if (invalid is not null)
         {
@@ -52,7 +52,7 @@ public sealed class UpdateHolidayHandler(
         holiday.HolidayDate = request.HolidayDate;
         holiday.HolidayYear = request.HolidayDate.Year;
         holiday.HolidayType = request.HolidayType;
-        holiday.AppliesToAllLocations = request.AppliesToAllLocations;
+        holiday.AppliesToAllBranches = request.AppliesToAllBranches;
         holiday.IsRecurringAnnually = request.IsRecurringAnnually;
         holiday.RecurrenceMonth = request.IsRecurringAnnually ? (byte)request.HolidayDate.Month : null;
         holiday.RecurrenceDay = request.IsRecurringAnnually ? (byte)request.HolidayDate.Day : null;

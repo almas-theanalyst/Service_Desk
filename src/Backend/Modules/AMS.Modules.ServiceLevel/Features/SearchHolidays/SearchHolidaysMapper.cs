@@ -13,7 +13,7 @@ public static class SearchHolidaysMapper
         return new SearchHolidaysQuery(
             request.Year,
             string.IsNullOrWhiteSpace(request.HolidayType) ? null : request.HolidayType.Trim(),
-            request.LocationId,
+            request.BranchId,
             request.ActiveOnly ?? true);
     }
 }

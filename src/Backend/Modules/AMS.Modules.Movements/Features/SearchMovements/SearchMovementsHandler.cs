@@ -26,8 +26,8 @@ public sealed class SearchMovementsHandler(MovementsDbContext db, ICurrentUser c
         if (!currentUser.HasAllBranches)
         {
             var branches = currentUser.BranchIds;
-            query = query.Where(m => branches.Contains(m.FromLocationId)
-                                  || branches.Contains(m.ToLocationId));
+            query = query.Where(m => branches.Contains(m.FromBranchId)
+                                  || branches.Contains(m.ToBranchId));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Status))
@@ -40,14 +40,14 @@ public sealed class SearchMovementsHandler(MovementsDbContext db, ICurrentUser c
             query = query.Where(m => m.AssetId == request.AssetId.Value);
         }
 
-        if (request.FromLocationId.HasValue)
+        if (request.FromBranchId.HasValue)
         {
-            query = query.Where(m => m.FromLocationId == request.FromLocationId.Value);
+            query = query.Where(m => m.FromBranchId == request.FromBranchId.Value);
         }
 
-        if (request.ToLocationId.HasValue)
+        if (request.ToBranchId.HasValue)
         {
-            query = query.Where(m => m.ToLocationId == request.ToLocationId.Value);
+            query = query.Where(m => m.ToBranchId == request.ToBranchId.Value);
         }
 
         if (request.MovementBatchId.HasValue)
@@ -64,7 +64,7 @@ public sealed class SearchMovementsHandler(MovementsDbContext db, ICurrentUser c
             .Take(request.Take)
             .Select(m => new SearchMovementsResponse.Row(
                 m.Id, m.AssetId, m.MovementBatchId, m.MovementType,
-                m.FromLocationId, m.ToLocationId, m.Status, m.Quantity,
+                m.FromBranchId, m.ToBranchId, m.Status, m.Quantity,
                 m.CourierName, m.TrackingNumber, m.ChallanNumber,
                 m.ShippedOnUtc, m.ReceivedOnUtc, m.ReceiptRemarks))
             .ToListAsync(ct);

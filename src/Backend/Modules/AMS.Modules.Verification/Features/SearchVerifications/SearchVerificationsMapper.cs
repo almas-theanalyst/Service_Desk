@@ -12,7 +12,7 @@ public static class SearchVerificationsMapper
 
         return new SearchVerificationsQuery(
             request.CycleId,
-            request.LocationId,
+            request.BranchId,
             string.IsNullOrWhiteSpace(request.WorkingCondition) ? null : request.WorkingCondition.Trim(),
             request.ExceptionsOnly ?? false,
             request.MismatchesOnly ?? false,

@@ -321,7 +321,7 @@ public sealed class ApprovalTests(ServiceDeskFixture fixture)
             "Branch admin",
             Stage("Local admin", ApprovalMode.Any,
                 new CreateApprovalWorkflowCommand.Rule(
-                    ResolverType.LocationBranchAdmin, null, null, "asset.manage", null, null, true)));
+                    ResolverType.BranchAdmin, null, null, "asset.manage", null, null, true)));
         var ticket = await RaiseNewServiceAsync(locationId: 2);
 
         await SubmitAsync(ticket);

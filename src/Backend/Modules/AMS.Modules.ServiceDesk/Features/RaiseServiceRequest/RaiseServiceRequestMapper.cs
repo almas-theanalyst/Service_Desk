@@ -24,7 +24,7 @@ public static class RaiseServiceRequestMapper
             string.IsNullOrWhiteSpace(request.ManualAssetText) ? null : request.ManualAssetText.Trim(),
             request.RequestedByEmployeeId,
             request.OnBehalfOfEmployeeId,
-            request.LocationId,
+            request.BranchId,
             request.NewService is null ? null : new RaiseServiceRequestCommand.NewServiceDetail(
                 request.NewService.NeedsEmail,
                 request.NewService.NeedsErp,
